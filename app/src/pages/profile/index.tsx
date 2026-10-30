@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, Input, Button, Picker, Textarea, Image } from '@tarojs/components';
+import { View, Text, Input, Button, Picker, Textarea, Image, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { UserOutlined, ArrowRight, Aim, RecordsOutlined, CalendarOutlined, LikeOutlined, InfoOutlined, AppsOutlined, Award, GuideOutlined, BagOutlined, SettingOutlined, ChatOutlined, PhoneOutlined, BillOutlined, WechatMoments } from '@taroify/icons';
 import { useAsync } from '@/hooks/useAsync';
@@ -167,7 +167,8 @@ export default function ProfilePage(){
     </View>)}
     {dietEditing&&<View className="mask" onClick={()=>!savingDiet&&setDietEditing(false)}><View className="edit-sheet" catchMove onClick={e=>e.stopPropagation()}><View className="sheet-handle" /><Text className="sheet-title">编辑饮食偏好</Text><Text className="diet-help">填写口味、忌口及过敏原；留空可清除偏好。</Text><Textarea className="diet-input" value={diet} maxlength={500} onInput={e=>setDiet(e.detail.value)} placeholder="请输入你的饮食偏好"/><Text className="diet-count">{diet.length}/500</Text>{dietError&&<Text className="diet-error">{dietError}</Text>}<Button className="sheet-save" loading={savingDiet} disabled={savingDiet} onClick={saveDiet}>保存偏好</Button><Button className="sheet-cancel" disabled={savingDiet} onClick={()=>setDietEditing(false)}>取消</Button></View></View>}
     {nickEditing&&<View className="mask" onClick={()=>!savingNick&&setNickEditing(false)}><View className="edit-sheet" catchMove onClick={e=>e.stopPropagation()}><View className="sheet-handle" /><Text className="sheet-title">设置昵称</Text><Text className="diet-help">点击键盘上方的微信昵称可一键填入。</Text><Input className="nick-input" type="nickname" value={nick} maxlength={30} onInput={e=>setNick(e.detail.value)} placeholder="输入昵称"/>{nickError&&<Text className="diet-error">{nickError}</Text>}<Button className="sheet-save" loading={savingNick} disabled={savingNick} onClick={saveNick}>保存昵称</Button><Button className="sheet-cancel" disabled={savingNick} onClick={()=>setNickEditing(false)}>取消</Button></View></View>}
-    {editing&&<View className="mask" onClick={()=>!savingBody&&setEditing(false)}><View className="edit-sheet body-sheet" catchMove onClick={e=>e.stopPropagation()}>
+    {/* 身体信息这一张内容最高,小程序里 CSS overflow-y 滚不动 → ScrollView(无 flex 布局,子节点直挂) */}
+    {editing&&<View className="mask" onClick={()=>!savingBody&&setEditing(false)}><ScrollView scrollY className="edit-sheet body-sheet" onClick={e=>e.stopPropagation()}>
       <View className="sheet-handle" />
       <Text className="sheet-title">编辑身体信息</Text>
       <Text className="diet-help">出生日期、身高、体重都填上，才能算出基础代谢和每日消耗；留空会清除对应信息。</Text>
@@ -178,7 +179,7 @@ export default function ProfilePage(){
       <Field label="活动水平"><Picker mode="selector" range={ACTIVITY.map(a=>a.label)} value={actIdx} onChange={e=>setActIdx(Number(e.detail.value))}><View className="picker-value">{ACTIVITY[actIdx].label}</View></Picker></Field>
       {bodyError&&<Text className="diet-error">{bodyError}</Text>}
       <Button className="sheet-save" loading={savingBody} disabled={savingBody} onClick={save}>保存身体信息</Button><Button className="sheet-cancel" disabled={savingBody} onClick={()=>setEditing(false)}>取消</Button>
-    </View></View>}
+    </ScrollView></View>}
   </Screen>;
 }
 function Field({label,children}:{label:string;children:React.ReactNode}){return <View className="field-row"><Text>{label}</Text>{children}</View>}

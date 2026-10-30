@@ -1,6 +1,6 @@
 import { themedColor } from '@/utils/theme';
 import { useState } from 'react';
-import { View, Text, Button, Image, Input, Switch, Textarea } from '@tarojs/components';
+import { View, Text, Button, Image, Input, Switch, Textarea, ScrollView } from '@tarojs/components';
 import dumbbellIcon from '@/assets/icons/dumbbell.png';
 import Taro, { useDidShow } from '@tarojs/taro';
 import Screen from '@/components/Screen';
@@ -561,7 +561,9 @@ export default function CoachPage() {
       {/* 对话页的更多 */}
       {menuOpen && <>
         <View className="ch-mask" onClick={() => setMenuOpen(false)} catchMove />
-        <View className="ch-sheet" catchMove>
+        {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+        <ScrollView scrollY className="ch-sheet">
+          <View className="ch-sheet__inner">
           <View className="ch-sheet-head">
             <Text className="ch-sheet-title">教练</Text>
             <Text className="ch-sheet-close" onClick={() => setMenuOpen(false)}>✕</Text>
@@ -592,13 +594,16 @@ export default function CoachPage() {
               <Text className="ch-menu-t ch-menu-t--danger">丢弃当前这一版</Text>
             </View>
           )}
-        </View>
+          </View>
+        </ScrollView>
       </>}
 
       {/* 提案记录 */}
       {historyOpen && <>
         <View className="ch-mask" onClick={() => setHistoryOpen(false)} catchMove />
-        <View className="ch-sheet" catchMove>
+        {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+        <ScrollView scrollY className="ch-sheet">
+          <View className="ch-sheet__inner">
           <View className="ch-sheet-head">
             <View>
               <Text className="ch-sheet-title">提案记录</Text>
@@ -639,7 +644,8 @@ export default function CoachPage() {
           )) : (
             <Text className="ch-empty">还没有定下来的方案。上面排一版,导入或丢弃之后都会记在这儿。</Text>
           )}
-        </View>
+          </View>
+        </ScrollView>
       </>}
     </Screen>
   );

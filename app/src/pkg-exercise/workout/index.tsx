@@ -1549,7 +1549,8 @@ export default function Workout() {
         const doneN = row.sets.filter((s) => s.done).length;
         const curIdx = Math.max(0, row.sets.findIndex((s) => !s.done));
         return (
-          <View className="wk-focus">
+          <ScrollView scrollY className="wk-focus">
+            <View className="wk-focus__inner">
             <View className="wk-focus-top">
               <Text className="wk-focus-close" onClick={() => setFocus(null)}>退出专注</Text>
               {/* 专注模式是这个动作占满整屏的时候 —— 也正是在这一步最容易想起「等等,手肘朝哪」 */}
@@ -1716,7 +1717,8 @@ export default function Workout() {
                 下一个 →
               </Text>
             </View>
-          </View>
+            </View>
+          </ScrollView>
         );
       })()}
 
@@ -1758,7 +1760,8 @@ export default function Workout() {
       {rating && (
         <>
           <View className="wk-mask" onClick={() => setRating(null)} catchMove />
-          <View className="wk-rate" catchMove>
+          <ScrollView scrollY className="wk-rate">
+            <View className="wk-rate__inner">
             <View className="wk-rate-head">
               <View className="wk-rate-title">
                 <Text className="fs-h1">这组还能再做几次?</Text>
@@ -1791,7 +1794,8 @@ export default function Workout() {
             <Text className="fs-mini text-secondary wk-rate-foot">
               评分可选;记了它,才能真正看出练得够不够狠、该不该加重。
             </Text>
-          </View>
+            </View>
+          </ScrollView>
         </>
       )}
 
@@ -1799,7 +1803,8 @@ export default function Workout() {
       {ops != null && rows[ops] && (
         <>
           <View className="wk-mask" onClick={() => setOps(null)} catchMove />
-          <View className="wk-panel" catchMove>
+          <ScrollView scrollY className="wk-panel">
+            <View className="wk-panel__inner">
             <View className="wk-panel-head">
               <View className="wk-panel-title">
                 <Text className="fs-h1">{rows[ops].nameZh}</Text>
@@ -1842,7 +1847,8 @@ export default function Workout() {
               )}
               <Text className="wk-op-row danger" onClick={() => delRow(ops)}>本次不练这个</Text>
             </View>
-          </View>
+            </View>
+          </ScrollView>
         </>
       )}
 
@@ -1859,7 +1865,8 @@ export default function Workout() {
         return (
           <>
             <View className="wk-mask" onClick={closeSwap} catchMove />
-            <View className="wk-panel" catchMove>
+            <ScrollView scrollY className="wk-panel">
+            <View className="wk-panel__inner">
               <View className="wk-panel-head">
                 <View className="wk-panel-title">
                   <Text className="fs-h1">{adding ? '加练哪个动作?' : '换成哪个动作?'}</Text>
@@ -1907,6 +1914,7 @@ export default function Workout() {
                 })}
               </View>
             </View>
+          </ScrollView>
           </>
         );
       })()}
@@ -1915,7 +1923,8 @@ export default function Workout() {
       {noteFor && (
         <>
           <View className="wk-mask" onClick={() => setNoteFor(null)} catchMove />
-          <View className="wk-panel" catchMove>
+          <ScrollView scrollY className="wk-panel">
+            <View className="wk-panel__inner">
             <View className="wk-panel-head">
               <View className="wk-panel-title">
                 <Text className="fs-h1">备注「{findExercise(noteFor)?.nameZh ?? ''}」</Text>
@@ -1933,7 +1942,8 @@ export default function Workout() {
             />
             <Button className="btn btn--primary btn--block" onClick={saveNote}>保存备注</Button>
             <Text className="fs-mini text-secondary wk-panel-empty">清空内容再保存 = 删除这条备注</Text>
-          </View>
+            </View>
+          </ScrollView>
         </>
       )}
 
@@ -1944,7 +1954,8 @@ export default function Workout() {
         return (
           <>
             <View className="wk-mask" onClick={() => setHist(null)} catchMove />
-            <View className="wk-panel" catchMove>
+            <ScrollView scrollY className="wk-panel">
+            <View className="wk-panel__inner">
               <View className="wk-panel-head">
                 <View className="wk-panel-title">
                   <Text className="fs-h1">{r.nameZh} 的历史</Text>
@@ -1981,6 +1992,7 @@ export default function Workout() {
                 </Text>
               )}
             </View>
+          </ScrollView>
           </>
         );
       })()}
@@ -1992,7 +2004,8 @@ export default function Workout() {
         return (
           <>
             <View className="wk-mask" onClick={() => setHowTo(null)} catchMove />
-            <View className="wk-panel" catchMove>
+            <ScrollView scrollY className="wk-panel">
+            <View className="wk-panel__inner">
               <View className="wk-panel-head">
                 <View className="wk-panel-title">
                   <Text className="fs-h1">{row.nameZh}</Text>
@@ -2009,6 +2022,7 @@ export default function Workout() {
                 </Text>
               )}
             </View>
+          </ScrollView>
           </>
         );
       })()}
@@ -2026,7 +2040,8 @@ export default function Workout() {
       {summary && (
         <>
           <View className="wk-mask" onClick={closeSummary} catchMove />
-          <View className="wk-sheet" catchMove>
+          <ScrollView scrollY className="wk-sheet">
+            <View className="wk-sheet__inner">
             <Image className="wk-sheet-icon" src={checkIcon} mode="aspectFit" />
             <Text className="wk-sheet-title">训练完成!</Text>
             <View className="wk-sheet-stats">
@@ -2122,7 +2137,8 @@ export default function Workout() {
               <Button className="btn btn--secondary wk-sheet-op" onClick={copySummaryText}>复制成文字</Button>
               <Button className="btn btn--primary wk-sheet-op" onClick={closeSummary}>回到计划</Button>
             </View>
-          </View>
+            </View>
+          </ScrollView>
         </>
       )}
     </Screen>

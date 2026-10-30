@@ -534,14 +534,18 @@
   z-index: 131;
   box-sizing: border-box;
   max-height: 80vh;
-  overflow-y: auto;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  background: $color-bg-card;
+  border-radius: $radius-lg $radius-lg 0 0;
+}
+
+/* 小程序里 CSS overflow-y 滚不动:根节点是 ScrollView,flex/gap 下沉到这里
+   (scroll-view 宿主上的 flex 作用不到真实子节点) */
+.wk-sheet__inner {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
-  background: $color-bg-card;
-  border-radius: $radius-lg $radius-lg 0 0;
 
   .wk-sheet-icon {
     width: 56px; height: 56px;
@@ -653,12 +657,14 @@
   left: 0; top: 0; right: 0; bottom: 0;
   z-index: 120;
   box-sizing: border-box;
+  padding: calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background: $color-bg;
+}
+
+.wk-focus__inner {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
-  background: $color-bg;
-  overflow-y: auto;
 
   .wk-focus-top {
     display: flex;
@@ -822,13 +828,15 @@
   z-index: 131;
   box-sizing: border-box;
   max-height: 84vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
   background: $color-bg-card;
   border-radius: $radius-lg $radius-lg 0 0;
+}
+
+.wk-panel__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 
   .wk-panel-head {
     display: flex;
@@ -930,13 +938,15 @@
   z-index: 131;
   box-sizing: border-box;
   max-height: 82vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
   background: $color-bg-card;
   border-radius: $radius-lg $radius-lg 0 0;
+}
+
+.wk-rate__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 
   .wk-rate-head {
     display: flex;

@@ -1,6 +1,6 @@
 import { themedColor } from '@/utils/theme';
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, Input, Image } from '@tarojs/components';
+import { View, Text, Input, Image, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { mediaUrl } from '@/services/training';
 import { demoUrl } from '../engine/ex-media';
@@ -722,7 +722,8 @@ export default function ExerciseLibrary() {
     {/* 动作详情弹层(fixed 样式在页面类作用域外,见 recipes 先例) */}
     {detail && <>
       <View className="exlib-mask" onClick={close} catchMove />
-      <View className="exlib-sheet" catchMove>
+      {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView(无 flex/gap,子节点直挂) */}
+      <ScrollView scrollY className="exlib-sheet">
         <View className="exlib-grab" />
         {setup ? <>
           {/* 第二步:先把这一项的参数定下来再加进去。标题里写清加到哪里,
@@ -858,7 +859,7 @@ export default function ExerciseLibrary() {
             </Text>
           </>}
         </>}
-      </View>
+      </ScrollView>
     </>}
     <Text className="ex-credit">动作演示图 © Gym visual · gymvisual.com</Text>
   </Screen>;

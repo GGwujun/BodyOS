@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Image, Input, Picker, Text, View } from '@tarojs/components';
+import { Button, Image, Input, Picker, Text, View, ScrollView } from '@tarojs/components';
 import rulerIcon from '@/assets/icons/ruler.png';
 import Taro, { useDidShow } from '@tarojs/taro';
 import { Delete } from '@taroify/icons';
@@ -297,7 +297,8 @@ export default function MeasurePage() {
 
       {sheetOpen && (
         <View className="mc-mask" onClick={() => !saving && setSheetOpen(false)}>
-          <View className="mc-sheet" catchMove onClick={(e) => e.stopPropagation()}>
+          {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+          <ScrollView scrollY className="mc-sheet" onClick={(e) => e.stopPropagation()}>
             <View className="mc-handle" />
             <Text className="mc-sheet-title">记录围度 · 体脂</Text>
             <Text className="fs-mini text-secondary mc-sheet-tip">
@@ -338,13 +339,13 @@ export default function MeasurePage() {
                 {saving ? '正在保存…' : '保存记录'}
               </Button>
             )}
-          </View>
+          </ScrollView>
         </View>
       )}
 
       {manageOpen && (
         <View className="mc-mask" onClick={() => setManageOpen(false)}>
-          <View className="mc-sheet mc-sheet--manage" catchMove onClick={(e) => e.stopPropagation()}>
+          <ScrollView scrollY className="mc-sheet mc-sheet--manage" onClick={(e) => e.stopPropagation()}>
             <View className="mc-handle" />
             <Text className="mc-sheet-title">部位管理</Text>
             <Text className="fs-mini text-secondary mc-sheet-tip">
@@ -397,7 +398,7 @@ export default function MeasurePage() {
             <Text className="fs-mini text-secondary mc-mg-foot">
               自建部位跟着账号同步 —— 换台设备登录,名字和显隐都在。
             </Text>
-          </View>
+          </ScrollView>
         </View>
       )}
     </Screen>

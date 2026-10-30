@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { View, Text, Input, Button } from '@tarojs/components';
+import { View, Text, Input, Button, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { track } from '@/services/analytics';
@@ -359,7 +359,9 @@ export default function PlanEdit() {
       {sheet?.t === 'day' && (
         <>
           <View className="pe-mask" onClick={closeSheet} catchMove />
-          <View className="pe-sheet" catchMove>
+          {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+          <ScrollView scrollY className="pe-sheet">
+            <View className="pe-sheet__inner">
             <View className="pe-sheet-head">
               <View className="pe-sheet-title">
                 <Text className="fs-h1">训练日设置</Text>
@@ -421,7 +423,8 @@ export default function PlanEdit() {
             >
               删除这一训练日
             </Button>
-          </View>
+            </View>
+          </ScrollView>
         </>
       )}
 
@@ -433,7 +436,8 @@ export default function PlanEdit() {
         return (
           <>
             <View className="pe-mask" onClick={closeSheet} catchMove />
-            <View className="pe-sheet" catchMove>
+            <ScrollView scrollY className="pe-sheet">
+              <View className="pe-sheet__inner">
               <View className="pe-sheet-head">
                 <Text className="fs-h1">{it.nameZh}</Text>
                 <Text className="pe-sheet-close" onClick={closeSheet}>✕</Text>
@@ -465,7 +469,8 @@ export default function PlanEdit() {
                 <Text className="pe-sheet-op" onClick={() => setSheet({ t: 'pick', di: sheet.di, ii: sheet.ii, pid: it.patternId })}>换个动作</Text>
                 <Text className="pe-sheet-op danger" onClick={() => delItem(sheet.di, sheet.ii)}>删除</Text>
               </View>
-            </View>
+              </View>
+            </ScrollView>
           </>
         );
       })()}
@@ -474,7 +479,9 @@ export default function PlanEdit() {
       {sheet?.t === 'max' && (
         <>
           <View className="pe-mask" onClick={closeSheet} catchMove />
-          <View className="pe-sheet" catchMove>
+          {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+          <ScrollView scrollY className="pe-sheet">
+            <View className="pe-sheet__inner">
             <View className="pe-sheet-head">
               <View className="pe-sheet-title">
                 <Text className="fs-h1">{sheet.ex.nameZh}</Text>
@@ -514,7 +521,8 @@ export default function PlanEdit() {
                 清除基准
               </Text>
             </View>
-          </View>
+            </View>
+          </ScrollView>
         </>
       )}
 
@@ -526,7 +534,9 @@ export default function PlanEdit() {
         return (
           <>
             <View className="pe-mask" onClick={closeSheet} catchMove />
-            <View className="pe-sheet pe-sheet--pick" catchMove>
+            {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+            <ScrollView scrollY className="pe-sheet pe-sheet--pick">
+              <View className="pe-sheet__inner">
               <View className="pe-sheet-head">
                 <View className="pe-sheet-title">
                   <Text className="fs-h1">{sheet.ii == null ? '添加动作' : '换个动作'}</Text>
@@ -584,7 +594,8 @@ export default function PlanEdit() {
                   </Text>
                 )}
               </View>
-            </View>
+              </View>
+            </ScrollView>
           </>
         );
       })()}

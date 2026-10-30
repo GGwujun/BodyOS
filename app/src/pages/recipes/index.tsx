@@ -1,6 +1,6 @@
 import { themedColor } from '@/utils/theme';
 import { useMemo, useState } from 'react';
-import { View, Text, Button } from '@tarojs/components';
+import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { THEME } from '@/constants/theme';
@@ -72,7 +72,9 @@ export default function Recipes() {
 
     {detail && (
       <View className="recipes-mask" onClick={() => !saving && setDetail(null)}>
-        <View className="recipes-detail-sheet" catchMove onClick={(e) => e.stopPropagation()}>
+        {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+        <ScrollView scrollY className="recipes-detail-sheet" onClick={(e) => e.stopPropagation()}>
+          <View className="recipes-detail-sheet__inner">
           <View className="sheet-handle" />
           <View className="detail-head">
             <View className="col flex-1">
@@ -116,7 +118,8 @@ export default function Recipes() {
             ))}
           </View>
           <Button className="log-btn" loading={saving} disabled={saving} onClick={logRecipe}>记为这一餐</Button>
-        </View>
+          </View>
+        </ScrollView>
       </View>
     )}
   </Screen>;

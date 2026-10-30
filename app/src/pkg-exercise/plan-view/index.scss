@@ -381,14 +381,16 @@
     right: 0;
     bottom: 0;
     z-index: 21;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
     max-height: 78vh;
-    overflow-y: auto;
     padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
     border-radius: $radius-lg $radius-lg 0 0;
     background: $color-bg-card;
+  }
+  /* 小程序里 CSS overflow-y 滚不动:根节点是 ScrollView,flex/gap 下沉到这里 */
+  .pv-sheet__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
   .pv-sheet-head {
     display: flex;

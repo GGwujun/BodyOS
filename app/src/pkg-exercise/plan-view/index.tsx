@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, Button, Image } from '@tarojs/components';
+import { View, Text, Button, Image, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { THEME } from '@/constants/theme';
@@ -970,7 +970,9 @@ export default function PlanView() {
       {/* ============ 固定周:这一天练什么 ============ */}
       {assignSheet && <>
         <View className="pv-sheet-mask" onClick={() => setAssignSheet(null)} catchMove />
-        <View className="pv-sheet" catchMove>
+        {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+        <ScrollView scrollY className="pv-sheet">
+          <View className="pv-sheet__inner">
           <View className="pv-sheet-head">
             <View>
               <Text className="fs-h1">{WEEKDAY_ZH[assignSheet.dow]}练什么?</Text>
@@ -1005,13 +1007,16 @@ export default function PlanView() {
               保存{assignSheet.keys.length ? `(${assignSheet.keys.length})` : ''}
             </Text>
           </View>
-        </View>
+          </View>
+        </ScrollView>
       </>}
 
       {/* ============ 加到轮转 ============ */}
       {addLoop && <>
         <View className="pv-sheet-mask" onClick={() => setAddLoop(false)} catchMove />
-        <View className="pv-sheet" catchMove>
+        {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+        <ScrollView scrollY className="pv-sheet">
+          <View className="pv-sheet__inner">
           <View className="pv-sheet-head">
             <View>
               <Text className="fs-h1">加到轮转</Text>
@@ -1030,7 +1035,8 @@ export default function PlanView() {
           )) : (
             <Text className="fs-mini text-secondary">所有训练日都已在轮转里了。</Text>
           )}
-        </View>
+          </View>
+        </ScrollView>
       </>}
     </Screen>
   );

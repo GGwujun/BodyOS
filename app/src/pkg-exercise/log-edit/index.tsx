@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, Input, Button, Picker } from '@tarojs/components';
+import { View, Text, Input, Button, Picker, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { track } from '@/services/analytics';
@@ -498,7 +498,9 @@ export default function LogEdit() {
       {picking && (
         <>
           <View className="le-mask" onClick={() => setPicking(false)} catchMove />
-          <View className="le-sheet" catchMove>
+          {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView;flex/gap 下沉到 __inner(scroll-view 宿主上的 flex 作用不到真实子节点) */}
+          <ScrollView scrollY className="le-sheet">
+            <View className="le-sheet__inner">
             <View className="le-sheet-head">
               <View className="le-sheet-title">
                 <Text className="fs-h1">添加动作</Text>
@@ -535,7 +537,8 @@ export default function LogEdit() {
                 );
               })}
             </View>
-          </View>
+            </View>
+          </ScrollView>
         </>
       )}
     </Screen>

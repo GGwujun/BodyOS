@@ -514,13 +514,15 @@
     z-index: 111;
     box-sizing: border-box;
     max-height: 82vh;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
     padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
     background: $color-bg-card;
     border-radius: $radius-lg $radius-lg 0 0;
+  }
+  /* 小程序里 CSS overflow-y 滚不动:根节点是 ScrollView,flex/gap 下沉到这里 */
+  .ch-sheet__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
   .ch-sheet-head {
     display: flex;

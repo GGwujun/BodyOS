@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Text, View } from '@tarojs/components';
+import { Button, Text, View, ScrollView } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import WeightSheet from '@/components/WeightSheet';
@@ -294,7 +294,8 @@ export default function PlanPage() {
             <View className="pl-handle" />
             <Text className="pl-title">历史方案</Text>
             {!archived.length && <Text className="pl-empty">暂无历史方案</Text>}
-            <View className="pl-list">
+            {/* scroll-view:小程序里 CSS overflow-y 滚不动,这截历史列表要用 ScrollView */}
+            <ScrollView scrollY className="pl-list">
               {archived.map((g) => (
                 <View className="pl-row" key={g.id}>
                   <View className="pl-row__main">
@@ -304,7 +305,7 @@ export default function PlanPage() {
                   <Text className="pl-row__state">已结束</Text>
                 </View>
               ))}
-            </View>
+            </ScrollView>
           </View>
         </View>
       )}

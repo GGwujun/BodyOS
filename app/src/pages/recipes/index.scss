@@ -7,10 +7,13 @@
   display: flex; align-items: flex-end;
 }
 .recipes-detail-sheet {
-  width: 100%; max-height: 82vh; overflow-y: auto;
+  width: 100%; max-height: 82vh;
   background: $color-bg-card; border-radius: $radius-lg $radius-lg 0 0;
   padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
   box-sizing: border-box;
+}
+/* 小程序里 CSS overflow-y 滚不动:根节点是 ScrollView,flex/gap 下沉到这里 */
+.recipes-detail-sheet__inner {
   display: flex; flex-direction: column; gap: 12px;
 }
 

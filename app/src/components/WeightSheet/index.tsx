@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Input, Text, View } from '@tarojs/components';
+import { Button, Input, Text, View, ScrollView } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import { Delete } from '@taroify/icons';
 import { bodyApi } from '@/services';
@@ -110,7 +110,8 @@ export default function WeightSheet({ open, onClose, onSaved, history = true }: 
           {!listLoading && list == null && (
             <Text className="ws-history__empty" onClick={loadList}>历史加载失败，点击重试</Text>
           )}
-          <View className="ws-history__list">
+          {/* scroll-view:小程序里 CSS overflow-y 滚不动,历史列表要用 ScrollView */}
+          <ScrollView scrollY className="ws-history__list">
             {(list ?? []).map((m) => (
               <View className="ws-history__row" key={m.id}>
                 <Text className="ws-history__date">{fmtMeasured(m.measuredAt)}</Text>
@@ -123,7 +124,7 @@ export default function WeightSheet({ open, onClose, onSaved, history = true }: 
                 </Text>
               </View>
             ))}
-          </View>
+          </ScrollView>
         </View>}
       </View>
     </View>
