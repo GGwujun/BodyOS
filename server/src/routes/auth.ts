@@ -72,6 +72,11 @@ router.post('/wechat', async (req, res, next) => {
     const isNewUser = user.createdAt.getTime() > Date.now() - 60 * 1000;
 
     const token = await issueToken(user.id, session.session_key);
+    // 登录即落一条 activation 事件:有用户在启动遮罩阶段就退出,客户端埋点一条都发不出来,
+    // 只有服务端看得见 —— 这条是活跃漏斗的分母(独立于客户端的 DAU 口径)。失败不阻塞登录。
+    prisma.analyticsEvent.create({
+      data: { userId: user.id, name: 'login', category: 'activation', props: { new: isNewUser } }
+    }).catch((e) => logError('auth', '登录事件落库失败', e));
     // 每次登录都会轮换 session_key —— 线上同步失败时,先看这里是不是刚轮换过
     logInfo('auth', '微信登录成功', {
       userId: user.id,

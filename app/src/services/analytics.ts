@@ -32,17 +32,18 @@ export function track(name: string, category: EventCategory = 'other', props?: R
 export async function flush(): Promise<void> {
   const queue = readQueue();
   if (queue.length === 0) return;
-  Taro.setStorageSync(QUEUE_KEY, []);
   try {
     await request({
       url: '/analytics/track-batch',
       method: 'POST',
       data: queue.map((e) => ({ name: e.name, category: e.category, props: e.props }))
     });
-  } catch {
-    // 失败放回队列,下次重试
+    // 成功才清队列:小程序进程可能在请求中途被杀,先清后发会把没送达的事件两头丢光
+    // (切后台的 flush 尤其如此)。极端情况下响应丢失会重发产生少量重复 —— 分析场景宁可重复不可丢。
     const cur = readQueue();
-    Taro.setStorageSync(QUEUE_KEY, [...queue, ...cur]);
+    Taro.setStorageSync(QUEUE_KEY, cur.slice(queue.length));
+  } catch {
+    // 失败保留队列,下次再试
   }
 }
 
