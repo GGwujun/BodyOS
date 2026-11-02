@@ -10,7 +10,6 @@ import scaleIcon from '@/assets/icons/scale.png';
 import rulerIcon from '@/assets/icons/ruler.png';
 import cameraIcon from '@/assets/icons/camera.png';
 import dropIcon from '@/assets/icons/drop.png';
-import recipeIcon from '@/assets/icons/recipe.png';
 import { RoutePath, TAB_PAGES } from '@/constants/routes';
 import WaterQuickAdd from '@/components/WaterQuickAdd';
 import WeightSheet from '@/components/WeightSheet';
@@ -67,8 +66,9 @@ export default function Record() {
     /* 照片以前只在「我的 → 健康工具箱」里有一格 —— 但它是**记一笔**(拍一张),
        和围度是同一种东西:记在记录页,看变化在趋势页(那边身体那一行有入口) */
     { label: '进度照片', desc: '拍一张 · 前后对比照', path: null, href: '/pages/photos/index', sheet: null, icon: <Image className="entry-icon__img" src={cameraIcon} mode="aspectFit" />, tone: 'sky' },
-    { label: '喝水打卡', desc: '记录每日饮水进度', path: null, sheet: 'water', icon: <Image className="entry-icon__img" src={dropIcon} mode="aspectFit" />, tone: 'sky' },
-    { label: '推荐食谱', desc: '照着吃 · 一键记一餐', path: RoutePath.Recipes, sheet: null, icon: <Image className="entry-icon__img" src={recipeIcon} mode="aspectFit" />, tone: 'warm' }
+    { label: '喝水打卡', desc: '记录每日饮水进度', path: null, sheet: 'water', icon: <Image className="entry-icon__img" src={dropIcon} mode="aspectFit" />, tone: 'sky' }
+    /* 推荐食谱不在这儿了:它是「照着吃」的浏览页,不是记录。入口留在
+       工具箱(三餐照着吃)和饮食计划页(每餐推荐位 + 查看全部食谱) */
   ];
 
   /**

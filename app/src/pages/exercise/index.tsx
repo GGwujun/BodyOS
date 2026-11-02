@@ -19,7 +19,6 @@ import {
 import type { Activity } from '@/services/types';
 import './index.scss';
 import { createSubmissionGate } from '@/utils/submissionGate';
-import { navigate } from '@/utils/nav';
 
 /** 新增的类型一律**追加**在末尾:编辑时按 `indexOf` 反查,Picker 的 value 也是下标 */
 const EX_TYPES = ['跑步', '快走', '骑行', '力量训练', '游泳', '瑜伽', '跳绳', '球类', '徒步', '其他'];
@@ -31,19 +30,13 @@ export default function Exercise() {
   const activities=data?.items ?? [];
   const [aiText, setAiText] = useState('');
   const [parsing, setParsing] = useState(false);
-  const [mode, setMode] = useState<'manual' | 'sync' | 'devices'>('sync');
-  // 列表按模式过滤(同步模式显示设备来源,手动模式显示手动/描述来源),统计口径与列表保持一致
-  // 「训练」那一档归到手动这边:它不是设备喂进来的,是用户自己练的
-  // (力量训练模块练完回写的那条,见 pkg-exercise/engine/workout-energy)。
-  // 归错边的后果是它躺在「自动同步」里、身边全是「拉取微信运动步数」——看着像个来路不明的东西
-  const shownActivities = mode === 'sync'
-    ? activities.filter((a) => !['manual', 'ai_text', 'training'].includes(a.source ?? 'manual'))
-    : activities.filter((a) => ['manual', 'ai_text', 'training'].includes(a.source ?? 'manual'));
+  // 列表不再按模式过滤(以前分「自动同步/手动」两档看,切错档看着像记录丢了):
+  // 每条自带「来源:」标签,设备来的和自己记的一屏看完。
+  // 「训练」那一档(力量训练模块练完回写的那条,见 pkg-exercise/engine/workout-energy)
+  // 在来源标签里就叫「训练」。
 
   // 手动记录表单
   const [showForm, setShowForm] = useState(false);
-  /** 「手动记录」tab 仅首次进入自动展开表单,避免从编辑切回时突兀弹层 */
-  const manualTabSeen = useRef(false);
   const [typeIdx, setTypeIdx] = useState(0);
   const [duration, setDuration] = useState('');
   const [calories, setCalories] = useState('');
@@ -173,7 +166,6 @@ export default function Exercise() {
     setDistance(a.distanceM != null ? String(Math.round(a.distanceM / 100) / 10) : '');
     setIncline(a.inclinePct != null ? String(a.inclinePct) : '');
     setEditId(a.id);
-    setMode('manual');
     setShowForm(true);
   };
   const cancelEdit = () => {
@@ -225,12 +217,8 @@ export default function Exercise() {
 
   return (
     <Screen className="exercise-page">
-      <View className="mode-tabs">{([{key:'manual',label:'手动记录'},{key:'sync',label:'自动同步'},{key:'devices',label:'数据来源'}] as const).map(tab => <Text key={tab.key} className={mode === tab.key ? 'active' : ''} onClick={() => { setMode(tab.key); if(tab.key === 'manual' && !manualTabSeen.current) { manualTabSeen.current = true; setShowForm(true); } }}>{tab.label}</Text>)}</View>
-      {mode === 'devices' && <View className="card"><Text className="fs-h1">数据来源</Text><Text>查看支持的数据来源及连接状态。</Text><Button className="btn btn--secondary btn--block" onClick={() => navigate('/pages/data-sources/index')}>管理数据来源</Button></View>}
-      {mode === 'sync' && <View className="card"><Text className="fs-h1">今日自动同步</Text><Text>拉取微信运动步数，自动生成运动记录。</Text><Button className="btn btn--primary btn--block" loading={syncing} disabled={syncing} onClick={syncNow}>{syncing?'正在同步…':'立即同步'}</Button></View>}
-
       {/* AI 自然语言 */}
-      {mode === 'manual' && <><View className="card ai-entry">
+      <View className="card ai-entry">
         <FireOutlined className="card-accent" />
         <Text className="fs-h1">用一句话描述</Text>
         <Textarea
@@ -321,8 +309,13 @@ export default function Exercise() {
         )}
       </View>
 
-      </>}
-      {mode !== 'devices' && <>
+      {/* 微信运动同步:以前是页头三格分段里的一档整卡,现在降成一行 ——
+          它是「拉数据」不是「记一笔」,不该和记录入口长得一样大。
+          数据来源管理不在这儿了:记录页「自动采集数据」区块和我的页都有那个入口 */}
+      <Text className="ex-sync-link" onClick={() => !syncing && syncNow()}>
+        {syncing ? '正在同步微信运动…' : '同步微信运动步数 ›'}
+      </Text>
+
       {/* 今日运动列表 */}
       <Text className="section-title">运动历史</Text>
       {loading&&<Text>正在加载运动记录…</Text>}
@@ -330,10 +323,10 @@ export default function Exercise() {
       {!loading&&!error&&<View className="card">
         <View className="between">
           <Text className="fs-h1">今日运动</Text>
-          <Text className="fs-mini text-secondary">{shownActivities.length} 条</Text>
+          <Text className="fs-mini text-secondary">{activities.length} 条</Text>
         </View>
-        {shownActivities.length === 0 && <Text className="fs-mini text-secondary">当前分类还没有运动记录</Text>}
-        {shownActivities.map((a) => {
+        {activities.length === 0 && <Text className="fs-mini text-secondary">今天还没有运动记录</Text>}
+        {activities.map((a) => {
           /* 训练模块回写的那条**不给改也不给删**:这条记录是训练日志的派生物,
              真身在训练那边(组数/次数/时长)。在这儿改完,下次练完或改时长会按日志
              重新算一遍把它盖回去;删掉也一样 —— 补写会认出「这条日志还没进账」再建一条。
@@ -361,7 +354,6 @@ export default function Exercise() {
           );
         })}
       </View>}
-      </>}
     </Screen>
   );
 }

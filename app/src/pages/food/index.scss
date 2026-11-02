@@ -6,19 +6,6 @@
   padding: 4px 16px calc(24px + env(safe-area-inset-bottom));
   gap: 12px;
 
-  /* 模式切换(白底胶囊分段) */
-  .mode-tabs {
-    display: flex; padding: 3px;
-    background: $color-bg-card; border: 1px solid $color-border;
-    border-radius: $radius-md; box-shadow: $shadow-card;
-  }
-  .mode-tabs text, .mode-tabs taro-text-core {
-    flex: 1; text-align: center; padding: 7px 0;
-    font-size: $fs-small; color: $color-text-secondary;
-    border-radius: $radius-sm;
-  }
-  .mode-tabs .active { background: $color-primary; color: $color-text-inverse; font-weight: $fw-bold; }
-
   /* 餐次胶囊 */
   .meal-tabs { display: flex; gap: 6px; }
   .meal-tab {
@@ -141,7 +128,43 @@
     border-color: $color-primary-light; font-weight: $fw-bold;
   }
   .lib-more { display: block; margin-top: 8px; text-align: center; }
+
+  /* 次要入口一行小字:常用/食物库/手动都是「往本餐加东西」的辅助路径,
+     以前是页头四格分段控件,降级后不该再长得像主入口 */
+  .fd-links { display: flex; justify-content: center; align-items: center; gap: 2px; }
+  .fd-link { padding: 5px 8px; font-size: $fs-small; color: $color-primary-dark; }
+  .fd-dot { font-size: $fs-mini; color: $color-text-tertiary; }
 }
+
+/* ---- 食物库/常用食物底部弹层(样式参照围度页 mc-sheet 那一套) ---- */
+.fd-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 43, 41, .45);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+}
+.fd-sheet {
+  width: 100%;
+  max-height: 84vh;
+  background: $color-bg-card;
+  border-radius: $radius-lg $radius-lg 0 0;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.fd-handle {
+  width: 36px; height: 4px; border-radius: 2px;
+  background: $color-fill;
+  margin: 0 auto 16px;
+}
+.fd-sheet-title {
+  display: block; font-size: $fs-h2; font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.fd-sheet-sub { display: block; margin-top: 6px; }
+/* 弹层里的「今日吃过」小标题(原来带内联样式,搬进弹层顺手落成类) */
+.fd-today-head { display: block; margin-top: 10px; }
 
 /* ---- 深色模式:识别中那张浅蓝卡翻成信息蓝的深底 ---- */
 @media (prefers-color-scheme: dark) {

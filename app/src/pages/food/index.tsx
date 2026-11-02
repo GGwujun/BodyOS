@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { View, Text, Textarea, Button, Input } from '@tarojs/components';
+import { View, Text, Textarea, Button, Input, ScrollView } from '@tarojs/components';
 import Taro, { usePullDownRefresh } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { FOOD_CATEGORIES, FOOD_LIBRARY } from '@/data/foods';
@@ -28,7 +28,10 @@ type ParseState = 'idle' | 'parsing' | 'need_confirm' | 'failed';
 export default function Food() {
   const today = todayStr();
   const [meal, setMeal] = useState<Meal>('breakfast');
-  const [mode, setMode] = useState<'ai' | 'library' | 'manual' | 'frequent'>('ai');
+  /** 食物库/常用食物弹层。以前这两样和「快速识别」并排当页头四格分段,
+   *  现在快速识别是页面唯一主体,它们降级成一行小字点开的弹层 */
+  const [libOpen, setLibOpen] = useState(false);
+  const [freqOpen, setFreqOpen] = useState(false);
   const [source, setSource] = useState<FoodLog['source']>('manual');
   const [text, setText] = useState('');
   const [state, setState] = useState<ParseState>('idle');
@@ -62,7 +65,7 @@ export default function Food() {
   const [kcalDraft, setKcalDraft] = useState<Record<number, string>>({});
   const [editId, setEditId] = useState<string | null>(null);
 
-  // 常用食物库:首次切到该 tab 懒加载(近 30 天频次聚合),失败可点击重试
+  // 常用食物库:首次打开弹层懒加载(近 30 天频次聚合),失败可点击重试
   const [frequent, setFrequent] = useState<FrequentFood[] | null>(null);
   const [frequentError, setFrequentError] = useState(false);
   const loadFrequent = () => {
@@ -71,10 +74,10 @@ export default function Food() {
       .catch(() => { setFrequent([]); setFrequentError(true); });
   };
   useEffect(() => {
-    if (mode !== 'frequent' || frequent !== null) return;
+    if (!freqOpen || frequent !== null) return;
     loadFrequent();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, frequent]);
+  }, [freqOpen, frequent]);
 
   // 内置食物库:本地静态数据,搜索 + 分类筛选
   const [libKw, setLibKw] = useState('');
@@ -84,15 +87,15 @@ export default function Food() {
     return FOOD_LIBRARY.filter((f) => (libCat === '全部' || f.category === libCat) && (!kw || f.name.includes(kw)));
   }, [libKw, libCat]);
 
-  // 我的食物(自己存的条目):切到「我的」分组时懒加载,失败给空列表(下次进来重试)
+  // 我的食物(自己存的条目):弹层里切到「我的」分组时懒加载,失败给空列表(下次进来重试)
   const [myFoods, setMyFoods] = useState<CustomFood[] | null>(null);
   useEffect(() => {
-    if (mode !== 'library' || libCat !== '我的' || myFoods !== null) return;
+    if (!libOpen || libCat !== '我的' || myFoods !== null) return;
     foodApi.listCustomFoods()
       .then((r) => setMyFoods(r.items))
       .catch(() => setMyFoods([]));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, libCat, myFoods]);
+  }, [libOpen, libCat, myFoods]);
   const myFiltered = useMemo(() => {
     const kw = libKw.trim();
     return (myFoods ?? []).filter((f) => !kw || f.name.includes(kw));
@@ -205,6 +208,21 @@ export default function Food() {
     setState('need_confirm');
   };
 
+  /** 轻入口「手动记一条」:还没有待保存卡时新起一张空的,已经在核对识别结果时
+   *  只是把卡里那行「+ 手动添加一条」展开 —— 两种情况落进同一个编辑器 */
+  const startManual = () => {
+    if (state === 'parsing') return;
+    if (state !== 'need_confirm') {
+      setSource('manual');
+      setResultConf(null);
+      setItems([]);
+      setKcalDraft({});
+      setEditId(null);
+      setState('need_confirm');
+    }
+    setManualOpen(true);
+  };
+
   const updateItem = (i: number, patch: Partial<FoodItem>) => {
     markAiEdited();
     setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
@@ -295,8 +313,6 @@ export default function Food() {
 
   return (
     <Screen className="food-page">
-      <View className="mode-tabs">{([{key:'ai',label:'快速识别'},{key:'library',label:'食物库'},{key:'frequent',label:'常用食物'},{key:'manual',label:'手动'}] as const).map(tab => <Text key={tab.key} className={mode === tab.key ? 'active' : ''} onClick={() => setMode(tab.key)}>{tab.label}</Text>)}</View>
-
       {/* 餐次选择 */}
       <View className="meal-tabs">
         {MEALS.map((m) => (
@@ -311,7 +327,7 @@ export default function Food() {
       </View>
 
       {/* 文本输入 */}
-      {mode === 'ai' && <View className="food-prompt">
+      <View className="food-prompt">
         <View className="prompt-title"><BulbOutlined /><Text>说说你吃了什么</Text></View>
         <Textarea
           className="food-input"
@@ -331,83 +347,17 @@ export default function Food() {
             立即识别
           </Button>
         </View>
-      </View>}
+      </View>
 
-      {mode === 'library' && <View className="card">
-        <Text className="fs-h1">食物库</Text>
-        <Text className="fs-mini text-secondary">{libCat === '我的' ? '你自己存下的条目,一键加回本餐。' : '180+ 种常见食物,热量按常见份量估算,一键加入本餐。'}</Text>
-        <Text className="lib-tool-link" onClick={() => navigate('/pages/food-tools/index')}>小工具:食物对比 · 估重参考 · 红黑榜 ›</Text>
-        <Input className="lib-search" placeholder="搜索食物名称,如:鸡胸肉" value={libKw} onInput={(e) => setLibKw(e.detail.value)} />
-        <View className="lib-chips">
-          {['我的', ...FOOD_CATEGORIES].map((c) => <Text key={c} className={`lib-chip${libCat === c ? ' active' : ''}`} onClick={() => setLibCat(c)}>{c}</Text>)}
-        </View>
-        {/* 「我的」是服务端数据,其余分组是本地静态库 —— 两边行长相近,但「我的」多一个删除 */}
-        {libCat === '我的' && <>
-          {myFoods === null && <Text className="fs-mini text-secondary">正在加载…</Text>}
-          {myFoods !== null && myFoods.length === 0 && <Text className="fs-mini text-secondary">还没有存过的食物。记一餐时点行尾的「存」,下次就能在这里一键加回。</Text>}
-          {myFoods !== null && myFoods.length > 0 && myFiltered.length === 0 && <Text className="fs-mini text-secondary">「我的」里没有匹配的,换个关键词试试。</Text>}
-          {myFiltered.map((f) => (
-            <View className="edit-item" key={f.id}>
-              <View className="col flex-1">
-                <Text className="fs-caption">{f.name} · 约 {Math.round(f.calories)} kcal</Text>
-                <Text className="fs-mini text-secondary">{f.amount || '1 份'} · 蛋白 {Math.round(f.proteinG)}g / 碳水 {Math.round(f.carbG)}g / 脂肪 {Math.round(f.fatG)}g</Text>
-              </View>
-              <View className="row" style={{ gap: 8, alignItems: 'center' }}>
-                <Button className="btn btn--mini btn--secondary" onClick={() => addFromLibrary({ name: f.name, amount: f.amount || '1 份', calories: f.calories, proteinG: f.proteinG, carbG: f.carbG, fatG: f.fatG, category: '我的' })}>加入</Button>
-                <Text className="edit-del" onClick={() => { void delMyFood(f.id); }}>✕</Text>
-              </View>
-            </View>
-          ))}
-        </>}
-        {libCat !== '我的' && <>
-          {libFiltered.length === 0 && <Text className="fs-mini text-secondary">没有找到相关食物,换个关键词试试。</Text>}
-          {libFiltered.slice(0, 60).map((f) => (
-            <View className="edit-item" key={`${f.category}-${f.name}`}>
-              <View className="col flex-1">
-                <Text className="fs-caption">{f.name} · 约 {f.calories} kcal</Text>
-                <Text className="fs-mini text-secondary">{f.amount} · 蛋白 {f.proteinG}g / 碳水 {f.carbG}g / 脂肪 {f.fatG}g</Text>
-              </View>
-              <Button className="btn btn--mini btn--secondary" onClick={() => addFromLibrary(f)}>加入</Button>
-            </View>
-          ))}
-          {libFiltered.length > 60 && <Text className="lib-more fs-mini text-secondary">共 {libFiltered.length} 条,仅显示前 60 条,输入名称可精确搜索</Text>}
-        </>}
-      </View>}
-
-      {mode === 'manual' && <View className="card">
-        <Text className="fs-h1">手动录入食物</Text>
-        <View className="manual-row">
-          <Input className="edit-name" placeholder="食物名" value={manualName} onInput={e => setManualName(e.detail.value)} />
-          <Input className="edit-kcal" type="digit" placeholder="热量" value={manualKcal} onInput={e => setManualKcal(e.detail.value)} />
-          <Button className="btn btn--mini btn--secondary" onClick={addManual}>加入本餐</Button>
-        </View>
-      </View>}
-      {mode === 'frequent' && <View className="card">
-        <Text className="fs-h1">常用食物</Text>
-        <Text className="fs-mini text-secondary">根据你近 30 天的记录自动沉淀，一键加入本餐。</Text>
-        {frequent === null && <Text className="fs-mini text-secondary">正在加载…</Text>}
-        {frequentError && <Text className="fs-mini text-secondary" onClick={loadFrequent}>常用食物加载失败，点击重试</Text>}
-        {frequent !== null && !frequentError && frequent.length === 0 && <>
-          <Text className="fs-mini text-secondary">还没有常用食物,多记录几天就会出现在这里。</Text>
-          {logs.length > 0 && <Text className="fs-h2" style={{ display: 'block', marginTop: 10 }}>今日吃过</Text>}
-        </>}
-        {(frequent ?? []).map((f) => <View className="edit-item" key={f.name}>
-          <View className="col flex-1">
-            <Text className="fs-caption">{f.name} · 约 {f.calories} kcal</Text>
-            <Text className="fs-mini text-secondary">{f.amount || '1 份'} · 近 30 天 {f.count} 次</Text>
-          </View>
-          <Button className="btn btn--mini btn--secondary" onClick={() => {
-            setSource('manual');
-            setResultConf(null);
-            setItems(prev => [...prev, { name: f.name, amount: f.amount || '1 份', calories: f.calories, proteinG: f.proteinG, carbG: f.carbG, fatG: f.fatG }]);
-            setState('need_confirm');
-          }}>加入本餐</Button>
-        </View>)}
-        {frequent !== null && frequent.length === 0 && Array.from(new Map(logs.flatMap(log => log.items).map(item => [item.name, item])).values()).map(item => <View className="edit-item" key={item.name}>
-          <Text className="fs-caption">{item.name} · {item.calories} kcal</Text>
-          <Button className="btn btn--mini btn--secondary" onClick={() => { setSource('manual'); setResultConf(null); setItems(prev => [...prev, {...item}]); setState('need_confirm'); }}>加入本餐</Button>
-        </View>)}
-      </View>}
+      {/* 次要入口:三个都是「往本餐里加东西」的辅助路径,降级成一行小字 ——
+          「加入本餐」都依赖上面选中的餐次,所以留在本页,不搬去个人中心 */}
+      <View className="fd-links">
+        <Text className="fd-link" onClick={() => setFreqOpen(true)}>常用食物</Text>
+        <Text className="fd-dot">·</Text>
+        <Text className="fd-link" onClick={() => setLibOpen(true)}>食物库</Text>
+        <Text className="fd-dot">·</Text>
+        <Text className="fd-link" onClick={startManual}>手动记一条</Text>
+      </View>
 
       {state === 'parsing' && (
         <View className="card ai-card">
@@ -548,6 +498,88 @@ export default function Food() {
           );
         })}
       </View>
+
+      {/* 食物库弹层:搜索 + 分类筛选 + 「我的」。行内的「加入」都进当前餐次 */}
+      {libOpen && (
+        <View className="fd-mask" onClick={() => setLibOpen(false)}>
+          {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
+          <ScrollView scrollY className="fd-sheet" onClick={(e) => e.stopPropagation()}>
+            <View className="fd-handle" />
+            <Text className="fd-sheet-title">食物库</Text>
+            <Text className="fs-mini text-secondary fd-sheet-sub">{libCat === '我的' ? '你自己存下的条目,一键加回本餐。' : '180+ 种常见食物,热量按常见份量估算,一键加入本餐。'}</Text>
+            <Text className="lib-tool-link" onClick={() => navigate('/pages/food-tools/index')}>小工具:食物对比 · 估重参考 · 红黑榜 ›</Text>
+            <Input className="lib-search" placeholder="搜索食物名称,如:鸡胸肉" value={libKw} onInput={(e) => setLibKw(e.detail.value)} />
+            <View className="lib-chips">
+              {['我的', ...FOOD_CATEGORIES].map((c) => <Text key={c} className={`lib-chip${libCat === c ? ' active' : ''}`} onClick={() => setLibCat(c)}>{c}</Text>)}
+            </View>
+            {/* 「我的」是服务端数据,其余分组是本地静态库 —— 两边行长相近,但「我的」多一个删除 */}
+            {libCat === '我的' && <>
+              {myFoods === null && <Text className="fs-mini text-secondary">正在加载…</Text>}
+              {myFoods !== null && myFoods.length === 0 && <Text className="fs-mini text-secondary">还没有存过的食物。记一餐时点行尾的「存」,下次就能在这里一键加回。</Text>}
+              {myFoods !== null && myFoods.length > 0 && myFiltered.length === 0 && <Text className="fs-mini text-secondary">「我的」里没有匹配的,换个关键词试试。</Text>}
+              {myFiltered.map((f) => (
+                <View className="edit-item" key={f.id}>
+                  <View className="col flex-1">
+                    <Text className="fs-caption">{f.name} · 约 {Math.round(f.calories)} kcal</Text>
+                    <Text className="fs-mini text-secondary">{f.amount || '1 份'} · 蛋白 {Math.round(f.proteinG)}g / 碳水 {Math.round(f.carbG)}g / 脂肪 {Math.round(f.fatG)}g</Text>
+                  </View>
+                  <View className="row" style={{ gap: 8, alignItems: 'center' }}>
+                    <Button className="btn btn--mini btn--secondary" onClick={() => { addFromLibrary({ name: f.name, amount: f.amount || '1 份', calories: f.calories, proteinG: f.proteinG, carbG: f.carbG, fatG: f.fatG, category: '我的' }); setLibOpen(false); }}>加入</Button>
+                    <Text className="edit-del" onClick={() => { void delMyFood(f.id); }}>✕</Text>
+                  </View>
+                </View>
+              ))}
+            </>}
+            {libCat !== '我的' && <>
+              {libFiltered.length === 0 && <Text className="fs-mini text-secondary">没有找到相关食物,换个关键词试试。</Text>}
+              {libFiltered.slice(0, 60).map((f) => (
+                <View className="edit-item" key={`${f.category}-${f.name}`}>
+                  <View className="col flex-1">
+                    <Text className="fs-caption">{f.name} · 约 {f.calories} kcal</Text>
+                    <Text className="fs-mini text-secondary">{f.amount} · 蛋白 {f.proteinG}g / 碳水 {f.carbG}g / 脂肪 {f.fatG}g</Text>
+                  </View>
+                  <Button className="btn btn--mini btn--secondary" onClick={() => { addFromLibrary(f); setLibOpen(false); }}>加入</Button>
+                </View>
+              ))}
+              {libFiltered.length > 60 && <Text className="lib-more fs-mini text-secondary">共 {libFiltered.length} 条,仅显示前 60 条,输入名称可精确搜索</Text>}
+            </>}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* 常用食物弹层:近 30 天频次聚合;还没有沉淀时拿「今日吃过」兜底 */}
+      {freqOpen && (
+        <View className="fd-mask" onClick={() => setFreqOpen(false)}>
+          <ScrollView scrollY className="fd-sheet" onClick={(e) => e.stopPropagation()}>
+            <View className="fd-handle" />
+            <Text className="fd-sheet-title">常用食物</Text>
+            <Text className="fs-mini text-secondary fd-sheet-sub">根据你近 30 天的记录自动沉淀，一键加入本餐。</Text>
+            {frequent === null && <Text className="fs-mini text-secondary">正在加载…</Text>}
+            {frequentError && <Text className="fs-mini text-secondary" onClick={loadFrequent}>常用食物加载失败，点击重试</Text>}
+            {frequent !== null && !frequentError && frequent.length === 0 && <>
+              <Text className="fs-mini text-secondary">还没有常用食物,多记录几天就会出现在这里。</Text>
+              {logs.length > 0 && <Text className="fs-h2 fd-today-head">今日吃过</Text>}
+            </>}
+            {(frequent ?? []).map((f) => <View className="edit-item" key={f.name}>
+              <View className="col flex-1">
+                <Text className="fs-caption">{f.name} · 约 {f.calories} kcal</Text>
+                <Text className="fs-mini text-secondary">{f.amount || '1 份'} · 近 30 天 {f.count} 次</Text>
+              </View>
+              <Button className="btn btn--mini btn--secondary" onClick={() => {
+                setSource('manual');
+                setResultConf(null);
+                setItems(prev => [...prev, { name: f.name, amount: f.amount || '1 份', calories: f.calories, proteinG: f.proteinG, carbG: f.carbG, fatG: f.fatG }]);
+                setState('need_confirm');
+                setFreqOpen(false);
+              }}>加入本餐</Button>
+            </View>)}
+            {frequent !== null && frequent.length === 0 && Array.from(new Map(logs.flatMap(log => log.items).map(item => [item.name, item])).values()).map(item => <View className="edit-item" key={item.name}>
+              <Text className="fs-caption">{item.name} · {item.calories} kcal</Text>
+              <Button className="btn btn--mini btn--secondary" onClick={() => { setSource('manual'); setResultConf(null); setItems(prev => [...prev, {...item}]); setState('need_confirm'); setFreqOpen(false); }}>加入本餐</Button>
+            </View>)}
+          </ScrollView>
+        </View>
+      )}
     </Screen>
   );
 }

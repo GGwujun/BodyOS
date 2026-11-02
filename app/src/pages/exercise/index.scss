@@ -8,20 +8,13 @@
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
   gap: 12px;
 
-  /* 模式切换(白底胶囊分段) */
-  .mode-tabs {
-    display: flex; padding: 3px;
-    background: $color-bg-card; border: 1px solid $color-border;
-    border-radius: $radius-md; box-shadow: $shadow-card;
-  }
-  .mode-tabs text, .mode-tabs taro-text-core {
-    flex: 1; text-align: center; padding: 7px 0;
-    font-size: $fs-small; color: $color-text-secondary;
-    border-radius: $radius-sm;
-  }
-  .mode-tabs .active { background: $color-primary; color: $color-text-inverse; font-weight: $fw-bold; }
-
   .section-title { display: block; font-size: $fs-small; font-weight: $fw-bold; color: $color-slate-600; padding: 2px 2px 0; }
+
+  /* 微信运动同步:降级后的一行轻入口(「拉数据」不是「记一笔」,不配整卡) */
+  .ex-sync-link {
+    align-self: center; padding: 2px 0;
+    font-size: $fs-small; color: $color-primary-dark;
+  }
 
   /* 一句话描述 */
   .ai-entry { position: relative; padding-left: 52px; }
