@@ -1,0 +1,134 @@
+@import '../../styles/variables.scss';
+
+/* ============ 拍板屏(三路共用,分包) ============ */
+.pprev-page {
+  background: $color-bg;
+  gap: 10px;
+  padding-bottom: 30px;
+
+  .pprev-head {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 6px 4px 0;
+  }
+  .pprev-caps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .pprev-cap {
+    padding: 3px 10px;
+    border-radius: $radius-pill;
+    font-size: $fs-nano;
+    color: $color-primary-dark;
+    background: $color-primary-bg;
+  }
+
+  .pprev-week { display: flex; flex-direction: column; gap: 8px; }
+  .pprev-week-strip {
+    display: flex;
+    gap: 4px;
+  }
+  .pprev-week-cell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 0 7px;
+    border-radius: $radius-sm;
+    background: $color-bg-soft;
+
+    &.on { background: rgba(16, 185, 129, 0.09); }
+  }
+  .pprev-week-day { font-size: $fs-nano; color: $color-text-secondary; }
+  .pprev-week-what {
+    font-size: 10px;
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 2px;
+  }
+  .pprev-week-note { line-height: 1.6; }
+
+  .pprev-days {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pprev-day {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pprev-day-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pprev-day-copy { display: flex; flex-direction: column; gap: 3px; }
+  .pprev-day-title { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
+  .pprev-day-sub { font-size: $fs-mini; color: $color-text-secondary; }
+  .pprev-day-arrow {
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: $color-bg-soft;
+    color: $color-text-secondary;
+    font-size: 15px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .pprev-items {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px dashed $color-border;
+    padding-top: 9px;
+  }
+  .pprev-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 3px 0;
+  }
+  .pprev-item-name { font-size: $fs-small; color: $color-text-primary; flex-shrink: 0; }
+  .pprev-item-scheme { font-size: $fs-mini; color: $color-text-tertiary; text-align: right; }
+
+  .pprev-note { display: block; line-height: 1.7; padding: 0 6px; }
+
+  .pprev-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding-top: 4px;
+  }
+  .pprev-confirm { margin-top: 0; }
+  .pprev-altrow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pprev-alt {
+    font-size: $fs-small;
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
+  }
+  .pprev-alt-sep { color: $color-text-tertiary; }
+
+  .pprev-missing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px 20px;
+    text-align: center;
+  }
+  .pprev-missing-btn { margin-top: 10px; }
+}

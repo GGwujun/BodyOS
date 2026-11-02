@@ -330,7 +330,7 @@ export default function ExerciseLibrary() {
     const fresh = loadPlan();
     if (!fresh) {
       close();
-      Taro.showToast({ title: '还没有计划,先去生成一份', icon: 'none' });
+      Taro.showToast({ title: '还没有计划,先去挑一份', icon: 'none' });
       return;
     }
     if (dayKey != null) {
@@ -807,9 +807,9 @@ export default function ExerciseLibrary() {
                 </Text>
                 <Text
                   className="exlib-mine"
-                  onClick={() => { close(); navigate('/pkg-exercise/plan-create/index'); }}
+                  onClick={() => { close(); navigate('/pkg-exercise/plan-pick/index'); }}
                 >
-                  去生成一份计划 ›
+                  去挑一份计划 ›
                 </Text>
               </View>
             ) : (

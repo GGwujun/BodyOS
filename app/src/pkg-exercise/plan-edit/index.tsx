@@ -88,7 +88,7 @@ export default function PlanEdit() {
   useDidShow(() => {
     const p = loadPlan();
     if (!p) {
-      navigate('/pkg-exercise/plan-create/index', { replace: true });
+      navigate('/pkg-exercise/plan-pick/index', { replace: true });
       return;
     }
     setPlan(p);
@@ -138,9 +138,9 @@ export default function PlanEdit() {
         <Text className="fs-mini text-secondary">先有一份计划,才谈得上编排动作、改组次。</Text>
         <Button
           className="btn btn--primary pe-blank-cta"
-          onClick={() => navigate('/pkg-exercise/plan-create/index')}
+          onClick={() => navigate('/pkg-exercise/plan-pick/index')}
         >
-          去生成计划
+          去挑一份计划
         </Button>
       </View>
     </Screen>;

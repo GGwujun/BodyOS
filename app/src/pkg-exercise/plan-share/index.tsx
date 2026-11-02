@@ -120,7 +120,7 @@ export default function PlanSharePage() {
             没有你的训练记录、体重和进度 —— 那些对别人不成立。
           </Text>
         ) : (
-          <Text className="fs-mini text-secondary ps-note">还没有计划可以分享,先去生成一份。</Text>
+          <Text className="fs-mini text-secondary ps-note">还没有计划可以分享,先去挑一份。</Text>
         )}
         <Button className="btn btn--primary btn--block" disabled={!plan} onClick={doCopy}>
           复制计划文字
@@ -130,9 +130,9 @@ export default function PlanSharePage() {
         {!plan && (
           <Button
             className="btn btn--secondary btn--block ps-empty-cta"
-            onClick={() => navigate('/pkg-exercise/plan-create/index')}
+            onClick={() => navigate('/pkg-exercise/plan-pick/index')}
           >
-            去生成一份计划
+            去挑一份计划
           </Button>
         )}
         {!!text && (

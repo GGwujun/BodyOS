@@ -6,6 +6,7 @@ import { THEME } from '@/constants/theme';
 import planIcon from '@/assets/icons/plan.png';
 import { track } from '@/services/analytics';
 import { loadPlan, loadProgress, loadLogs, loadNotes, savePlan, type ExerciseNotes } from '../engine/store';
+import { peekPrev, takePrev } from '../engine/planprev';
 import { backfillWorkoutEnergy } from '../engine/workout-energy';
 import { GOAL_ZH, LEVEL_ZH, ACCESS_ZH, type PlanDay, type PlannedExercise, type ProgressState, type TrainingPlan, type WorkoutLog } from '../engine/types';
 import { SETTYPE_ZH } from '../engine/settype';
@@ -16,7 +17,7 @@ import LogCard from '../log-card';
 import { loadMaxes, pctOfWeight, tmOf, type MaxMap } from '../engine/max';
 import { loadKit, loadHint, missingKitOf, type Kit } from '../engine/kit';
 import { findExercise } from '../engine/generator';
-import { loadCoach } from '../engine/coach';
+
 import { gapText, nudgeFor } from '../engine/nudge';
 import {
   assignOf, clearDayAssign, loadDayAssigns, resolveDayKey, setDayAssign, type DayAssigns
@@ -135,8 +136,8 @@ export default function PlanView() {
   const [addLoop, setAddLoop] = useState(false);
   /** 日常列表的编辑模式(上移/下移/复制/删除) */
   const [editDays, setEditDays] = useState(false);
-  /** 教练留了一版没决定的方案 —— 页头那个入口上点一颗,别让用户忘了它 */
-  const [coachPending, setCoachPending] = useState(false);
+  /** 换计划前留的底还在不在 —— 在,就给一条「撤回上一次换计划」 */
+  const [canUndo, setCanUndo] = useState(false);
   /** storage 读进来没有:下面那个 effect 的第一写要等它,不然会先把一张空小抄写下去 */
   const loaded = useRef(false);
   const params = Taro.getCurrentInstance().router?.params ?? {};
@@ -166,6 +167,17 @@ export default function PlanView() {
     toast('记下了,这几天不催你', 'none');
   };
 
+  /** 换计划前留的底还在 —— 「换错了」点这里换回去。一次性:点了就清底(见 engine/planprev) */
+  const undoSwap = () => {
+    const prev = takePrev();
+    if (!prev) { setCanUndo(false); return; }
+    savePlan(prev);
+    setPlan(prev);
+    setCanUndo(false);
+    track('training_plan_undo', 'other');
+    toast('已换回上一套', 'none');
+  };
+
   useDidShow(() => {
     const nextPlan = loadPlan();
     const nextLogs = loadLogs();
@@ -180,7 +192,7 @@ export default function PlanView() {
     setKit(loadKit());
     setDayNotes(nextDayNotes);
     setAssigns(nextAssigns);
-    setCoachPending(!!loadCoach().pending);
+    setCanUndo(!!peekPrev());
     loaded.current = true;
     void backfillWorkoutEnergy(nextLogs);
     if (params.off === '1' && !offAsked.current) {
@@ -208,20 +220,20 @@ export default function PlanView() {
           <Image className="pv-empty-icon" src={planIcon} mode="aspectFit" />
           <Text className="fs-h1">还没有训练计划</Text>
           <Text className="fs-mini text-secondary">
-            一分钟配置目标与器械,自动编排每周训练,完成后自动渐进
+            现成的先翻一遍,不合适就自己排 —— 都不用先答问题
           </Text>
           <Button
             className="btn btn--primary pv-empty-cta"
-            onClick={() => navigate('/pkg-exercise/plan-create/index')}
+            onClick={() => navigate('/pkg-exercise/plan-pick/index')}
           >
-            去生成计划
+            挑一套计划
           </Button>
-          {/* 教练也是一条「从没有计划到有计划」的路,空态里不能只剩生成器一条 */}
+          {/* 模版列表里还有「帮我排」的小入口;空态第二个键留给完全想自己来的人 */}
           <Button
             className="btn btn--ghost"
-            onClick={() => navigate('/pkg-exercise/coach/index')}
+            onClick={() => navigate('/pkg-exercise/plan-build/index')}
           >
-            让教练排一版
+            自己搭一套
           </Button>
         </View>
       </Screen>
@@ -408,10 +420,6 @@ export default function PlanView() {
               ? (rot.seq.length ? `轮转 · 本轮 ${rot.doneCount}/${rot.seq.length}` : '轮转 · 还没排顺序')
               : `固定周 · 每周 ${plan.daysPerWeek} 练`}
           </Text>
-        </View>
-        <View className="pv-coach" onClick={() => navigate('/pkg-exercise/coach/index')}>
-          <Text>教练 ›</Text>
-          {coachPending && <View className="pv-coach-dot" />}
         </View>
       </View>
 
@@ -913,10 +921,13 @@ export default function PlanView() {
         </Button>
         <Button
           className="btn btn--secondary btn--block pv-regen"
-          onClick={() => navigate('/pkg-exercise/plan-create/index')}
+          onClick={() => navigate('/pkg-exercise/plan-pick/index')}
         >
-          重新生成 / 换计划
+          换一套计划
         </Button>
+        {canUndo && (
+          <Text className="pv-undo-swap" onClick={undoSwap}>换错了?换回上一套</Text>
+        )}
         <Text
           className="pv-backfill"
           onClick={() => navigate('/pkg-exercise/log-edit/index')}

@@ -1,0 +1,154 @@
+@import '../../styles/variables.scss';
+
+/* ============ 帮我排(胶囊屏,分包) ============ */
+.ptune-page {
+  background: $color-bg;
+  gap: 10px;
+  padding-bottom: 30px;
+
+  .ptune-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 4px 0;
+  }
+
+  .ptune-q {
+    display: block;
+    font-size: $fs-caption;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    padding-bottom: 9px;
+  }
+
+  .ptune-chiprow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 0 9px;
+  }
+  .pt-chip {
+    padding: 7px 17px;
+    border-radius: $radius-pill;
+    font-size: $fs-small;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    border: 1.5px solid transparent;
+
+    &.active {
+      background: rgba(16, 185, 129, 0.07);
+      border-color: $color-primary;
+      color: $color-primary-dark;
+      font-weight: $fw-bold;
+    }
+  }
+
+  /* 器材档案折算 —— 和四档预设并排,但它更贴实际,排在前面 */
+  .pt-kit {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 13px;
+    margin-bottom: 9px;
+    border-radius: $radius-md;
+    background: $color-primary-bg;
+    border: 1px solid $color-primary-light;
+
+    &.on { border-width: 2px; border-color: $color-primary; }
+    .pt-kit-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-primary-dark; }
+  }
+
+  /* 两个可不答的问题:两行小链接,不占主位 */
+  .pt-more {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pt-more-link {
+    font-size: $fs-mini;
+    color: $color-primary-dark;
+    padding: 2px 4px;
+  }
+  .pt-limits, .pt-days { display: flex; flex-direction: column; gap: 8px; }
+
+  .pt-limit-input-wrap {
+    background: $color-bg-soft;
+    border-radius: $radius-md;
+    border: 1px solid $color-border;
+    padding: 2px 12px;
+  }
+  .pt-limit-input {
+    width: 100%;
+    font-size: $fs-small;
+    padding: 9px 0;
+  }
+  .pt-limit-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .pt-limit-tag {
+    padding: 3px 10px;
+    border-radius: $radius-pill;
+    font-size: $fs-nano;
+    color: $color-primary-dark;
+    background: $color-primary-bg;
+  }
+
+  /* 实时预览 */
+  .pt-preview { display: flex; flex-direction: column; gap: 9px; }
+  .pt-preview-t { font-size: $fs-caption; font-weight: $fw-bold; }
+
+  .pt-week {
+    display: flex;
+    gap: 4px;
+  }
+  .pt-week-cell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 0 6px;
+    border-radius: $radius-sm;
+    background: $color-bg-soft;
+
+    &.on { background: rgba(16, 185, 129, 0.09); }
+  }
+  .pt-week-day { font-size: $fs-nano; color: $color-text-secondary; }
+  .pt-week-dot {
+    font-size: 10px;
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 2px;
+  }
+
+  .pt-day1 {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-top: 1px dashed $color-border;
+    padding-top: 9px;
+  }
+  .pt-day1-t { font-size: $fs-mini; font-weight: $fw-bold; color: $color-text-primary; }
+  .pt-day1-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .pt-day1-name { font-size: $fs-small; color: $color-text-primary; flex-shrink: 0; }
+  .pt-day1-scheme { font-size: $fs-mini; color: $color-text-tertiary; }
+  .pt-day1-more {
+    align-self: flex-end;
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
+  }
+
+  .pt-submit { margin-top: 4px; }
+}

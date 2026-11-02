@@ -1,0 +1,131 @@
+@import '../../styles/variables.scss';
+
+/* ============ 挑一套计划(模版列表,分包) ============ */
+.ppick-page {
+  background: $color-bg;
+  gap: 10px;
+  padding-bottom: 30px;
+
+  .ppick-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 4px 0;
+  }
+  .ppick-title { display: block; }
+
+  /* 两条轻入口 —— 不做两张大卡:模版列表才是这一页的主角 */
+  .ppick-altrow {
+    display: flex;
+    gap: 10px;
+  }
+  .ppick-alt {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 11px 13px;
+    border-radius: $radius-md;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+
+    &:active { background: rgba(16, 185, 129, 0.07); }
+  }
+  .ppick-alt-copy { display: flex; flex-direction: column; gap: 2px; }
+  .ppick-alt-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
+  .ppick-alt-d { font-size: $fs-nano; color: $color-text-secondary; }
+  .ppick-alt-arrow { font-size: 18px; color: $color-text-tertiary; line-height: 1; }
+
+  .ppick-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ppick-chiprow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 2px 0 6px;
+  }
+  .ppick-chip {
+    padding: 5px 13px;
+    border-radius: $radius-pill;
+    font-size: $fs-mini;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    border: 1.5px solid transparent;
+
+    &.active {
+      background: rgba(16, 185, 129, 0.07);
+      border-color: $color-primary;
+      color: $color-primary-dark;
+      font-weight: $fw-bold;
+    }
+  }
+
+  .ppick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ppick-tpl {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    &:active { border-color: $color-primary-light; }
+  }
+  .ppick-tpl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ppick-tpl-name { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
+  .ppick-tpl-arrow { font-size: 20px; color: $color-text-tertiary; line-height: 1; }
+  .ppick-tpl-line { font-size: $fs-small; color: $color-text-secondary; line-height: 1.55; }
+  .ppick-tpl-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ppick-badge {
+    padding: 3px 9px;
+    border-radius: $radius-pill;
+    font-size: $fs-nano;
+    color: $color-primary-dark;
+    background: $color-primary-bg;
+  }
+  .ppick-tpl-suit { font-size: $fs-mini; color: $color-text-tertiary; }
+
+  .ppick-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 26px 20px;
+    text-align: center;
+  }
+  .ppick-empty-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .ppick-empty-btn {
+    padding: 8px 18px;
+    border-radius: $radius-pill;
+    font-size: $fs-small;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+
+    &.primary {
+      color: $color-primary-dark;
+      background: rgba(16, 185, 129, 0.07);
+      border-color: $color-primary-light;
+      font-weight: $fw-bold;
+    }
+  }
+
+  .ppick-foot { display: block; text-align: center; line-height: 1.7; padding: 2px 10px; }
+}

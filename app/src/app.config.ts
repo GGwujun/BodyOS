@@ -33,7 +33,10 @@ export default defineAppConfig({
         'library/index',
         'muscle-explore/index',
         'ex-new/index',
-        'plan-create/index',
+        'plan-pick/index',
+        'plan-tune/index',
+        'plan-build/index',
+        'plan-preview/index',
         'plan-view/index',
         'plan-edit/index',
         'plan-share/index',
@@ -48,8 +51,7 @@ export default defineAppConfig({
         'backup/index',
         'share/index',
         'daily-share/index',
-        'reminder/index',
-        'coach/index'
+        'reminder/index'
       ]
     }
   ],

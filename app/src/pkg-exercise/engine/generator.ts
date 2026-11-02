@@ -64,6 +64,12 @@ interface GenOptions {
   access: EquipAccess;
   daysPerWeek: number;
   sessionMin: number;
+  /**
+   * 「换一版」的旋钮:同样四个问题下的第 N 版排法。
+   * 0(缺省)= 第一版,和以前**字节相同** —— 已导入的计划不因这个字段的出现而变。
+   * 每个槽位按打分序往后挪 N 个候选;N 超出候选数就绕回来,所以永远排得出来。
+   */
+  variant?: number;
 }
 
 /** 单动作打分 — 越高越优先 */
@@ -280,8 +286,10 @@ export function generatePlan(opts: GenOptions): TrainingPlan {
       if (!pat) continue;
       const pool = candidates(pat, opts).filter((e) => !used.has(e.id));
       if (!pool.length) continue; // 该模式下无可用动作(如纯徒手没有肩后束) — 跳过槽位
-      const [pick, ...rest] = pool;
+      const vi = (((opts.variant ?? 0) % pool.length) + pool.length) % pool.length;
+      const pick = pool[vi];
       used.add(pick.id);
+      const rest = pool.filter((_, i) => i !== vi);
       const scheme = schemeFor(opts.goal, slotKind(pid));
       const prog = progressionFor(pick.equipment, opts.level);
       const side = sideScheme(pick.id, scheme);

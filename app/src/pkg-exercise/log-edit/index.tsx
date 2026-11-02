@@ -161,9 +161,9 @@ export default function LogEdit() {
       <Screen className="le-page">
         <View className="card le-empty">
           <Text className="fs-h1">先有一个训练计划</Text>
-          <Text className="fs-mini text-secondary">补录要按计划里的动作来记,先去生成一份计划</Text>
-          <Button className="btn btn--primary le-empty-cta" onClick={() => navigate('/pkg-exercise/plan-create/index')}>
-            去生成计划
+          <Text className="fs-mini text-secondary">补录要按计划里的动作来记,先去挑一份计划</Text>
+          <Button className="btn btn--primary le-empty-cta" onClick={() => navigate('/pkg-exercise/plan-pick/index')}>
+            去挑一份计划
           </Button>
         </View>
       </Screen>
