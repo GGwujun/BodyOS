@@ -1,3 +1,3 @@
 export default definePageConfig({
-  navigationBarTitleText: '自己搭一套'
+  navigationBarTitleText: '添加训练计划'
 });

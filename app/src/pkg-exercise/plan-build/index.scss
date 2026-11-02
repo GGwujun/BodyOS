@@ -1,17 +1,138 @@
 @import '../../styles/variables.scss';
 
-/* ============ 自己搭一套(搭建器,分包) ============ */
+/* ============ 固定层 ============
+   浮底导航是 fixed z-index:100 / 62px 高 —— 弹层和撤销条必须盖过它,
+   且不能挂在页面类作用域里(先例见 library 的 fixed 注释)。 */
+
+/* 三秒撤销条:删除不弹确认,给反悔的窗口 */
+.pb-undo {
+  position: fixed;
+  left: 16px; right: 16px;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-radius: $radius-md;
+  background: rgba(0, 0, 0, 0.78);
+  z-index: 120;
+}
+.pb-undo-label { font-size: $fs-small; color: #fff; }
+.pb-undo-btn {
+  font-size: $fs-small;
+  color: #6ee7b7;
+  font-weight: $fw-bold;
+  padding: 2px 8px;
+}
+
+/* 动作挑选器:真·底部弹层。遮罩铺满、底卡贴底,都压过导航 */
+.pb-picker-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(23, 43, 41, 0.5);
+  z-index: 110;
+}
+.pb-picker {
+  width: 100%;
+  height: 74vh;
+  border-radius: 20px 20px 0 0;
+  background: $color-bg-card;
+}
+.pb-picker__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 16px calc(22px + env(safe-area-inset-bottom));
+}
+
+/* 改名:自绘小弹层(showModal 的 editable 在部分基础库上静默失效) */
+.pb-rename-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 36px;
+  background: rgba(23, 43, 41, 0.5);
+  z-index: 130;
+}
+.pb-rename {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 18px 14px;
+  border-radius: $radius-lg;
+  background: $color-bg-card;
+}
+.pb-rename-title { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; text-align: center; }
+.pb-rename-inputwrap {
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  padding: 2px 12px;
+}
+.pb-rename-input { width: 100%; padding: 9px 0; font-size: $fs-body; text-align: center; }
+.pb-rename-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+.pb-rename-cancel,
+.pb-rename-ok {
+  flex: 1;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-pill;
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+}
+.pb-rename-cancel { background: $color-bg-soft; color: $color-text-secondary; }
+.pb-rename-ok { background: $color-primary; color: #fff; }
+
+/* ============ 页面 ============ */
 .pbuild-page {
   background: $color-bg;
   gap: 10px;
-  /* 底部摘要条是 fixed 的,页面内容得给它让出位置(撤销条再叠一层) */
-  padding-bottom: 150px;
 
   .pb-head {
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 6px 4px 0;
+  }
+
+  /* 练法:一行胶囊,默认增肌 —— 换它只重算处方,不动已挑的动作 */
+  .pb-goalbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+  }
+  .pb-goalbar-label {
+    font-size: $fs-mini;
+    color: $color-text-tertiary;
+    margin-right: 2px;
+  }
+  .pb-goalchip {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: $radius-pill;
+    font-size: $fs-mini;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    border: 1.5px solid transparent;
+
+    &.active {
+      background: $color-primary;
+      border-color: $color-primary;
+      color: #fff;
+      font-weight: $fw-bold;
+    }
   }
 
   /* 训练日标签 */
@@ -49,8 +170,6 @@
   .pb-op { font-size: $fs-mini; color: $color-primary-dark; }
   .pb-op.danger { color: $color-danger; }
 
-  .pb-emptyday { padding: 18px 16px; }
-
   .pb-items {
     display: flex;
     flex-direction: column;
@@ -59,10 +178,10 @@
   .pb-item { display: flex; flex-direction: column; gap: 10px; }
   .pb-item-top {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
   }
-  .pb-item-copy { display: flex; flex-direction: column; gap: 3px; }
+  .pb-item-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .pb-item-name { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
   .pb-item-scheme { font-size: $fs-mini; color: $color-text-secondary; }
   .pb-item-del {
@@ -75,6 +194,17 @@
     line-height: 1;
     flex-shrink: 0;
   }
+
+  /* 缩略图:搭建器和挑选器共用 */
+  .pb-thumb {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: $radius-md;
+    background: $color-bg-soft;
+  }
+  .pb-thumb--none { display: flex; align-items: center; justify-content: center; }
+  .pb-thumb-t { font-size: 20px; line-height: 1; color: $color-text-tertiary; }
 
   /* 迷你步进器:一行三个,组/次(秒)/休息 */
   .pb-item-steps {
@@ -120,121 +250,112 @@
   }
   .pb-add-t { font-size: $fs-body; font-weight: $fw-bold; color: $color-primary-dark; }
 
-  /* 三秒撤销条 */
-  .pb-undo {
-    position: fixed;
-    left: 16px; right: 16px;
-    bottom: 128px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 16px;
-    border-radius: $radius-md;
-    background: rgba(0, 0, 0, 0.78);
-    z-index: 30;
-  }
-  .pb-undo-label { font-size: $fs-small; color: #fff; }
-  .pb-undo-btn {
-    font-size: $fs-small;
-    color: #6ee7b7;
-    font-weight: $fw-bold;
-    padding: 2px 8px;
-  }
-
-  /* 底部摘要条 */
-  .pb-bar {
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-    background: $color-bg-card;
-    border-top: 1px solid $color-border;
-    z-index: 20;
-  }
-  .pb-bar-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .pb-bar-line1 { font-size: $fs-small; color: $color-text-primary; font-weight: $fw-bold; }
-  .pb-bar-line2 {
-    font-size: $fs-nano; color: $color-text-secondary;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .pb-bar-btn { flex-shrink: 0; margin: 0; }
-
-  /* 动作挑选器(底部弹层) */
-  .pb-picker-mask { z-index: 40; align-items: flex-end; }
-  .pb-picker {
-    width: 100%;
-    max-height: 72vh;
-    border-radius: 20px 20px 0 0;
-    background: $color-bg-card;
-  }
-  .pb-picker__inner {
+  /* 全周摘要 + 出口:流内,不和浮底导航抢 */
+  .pb-summary {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 8px 16px 30px;
+    gap: 5px;
+    margin-top: 4px;
   }
-  .pb-picker-title { font-size: $fs-body; font-weight: $fw-bold; text-align: center; }
-  .pb-picker-search {
-    background: $color-bg-soft;
-    border-radius: $radius-md;
-    border: 1px solid $color-border;
-    padding: 2px 12px;
-  }
-  .pb-picker-input { width: 100%; font-size: $fs-small; padding: 9px 0; }
+  .pb-summary-t { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
+  .pb-save { margin: 8px 0 0; }
+}
 
-  .pb-chipscroll { width: 100%; white-space: nowrap; }
-  .pb-chiprow { display: inline-flex; gap: 6px; padding: 2px 0; }
-  .pb-pchip {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: $radius-pill;
-    font-size: $fs-mini;
-    color: $color-text-secondary;
-    background: $color-bg-soft;
-    border: 1.5px solid transparent;
+/* ---- 挑选器内部(在弹层里,不依赖页面类)---- */
+.pb-grab {
+  width: 36px; height: 4px;
+  border-radius: 2px;
+  background: $color-fill;
+  margin: 0 auto;
+}
+.pb-picker-title {
+  font-size: $fs-body;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+  text-align: center;
+}
+.pb-picker-search {
+  background: $color-bg-soft;
+  border-radius: $radius-md;
+  border: 1px solid $color-border;
+  padding: 2px 12px;
+}
+.pb-picker-input { width: 100%; font-size: $fs-small; padding: 9px 0; }
 
-    &.active {
-      background: rgba(16, 185, 129, 0.07);
-      border-color: $color-primary;
-      color: $color-primary-dark;
-      font-weight: $fw-bold;
-    }
-  }
+.pb-chipscroll { width: 100%; white-space: nowrap; }
+.pb-chiprow { display: inline-flex; gap: 6px; padding: 2px 0; }
+.pb-pchip {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: $radius-pill;
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+  background: $color-bg-soft;
+  border: 1.5px solid transparent;
 
-  .pb-picker-list { display: flex; flex-direction: column; gap: 4px; }
-  .pb-prow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 4px;
-    border-bottom: 1px solid $color-border;
-
-    &:last-of-type { border-bottom: none; }
-  }
-  .pb-prow-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .pb-prow-name { font-size: $fs-small; color: $color-text-primary; }
-  .pb-prow-sub { font-size: $fs-nano; color: $color-text-tertiary; }
-  .pb-prow-add {
-    width: 30px; height: 30px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 50%;
-    background: rgba(16, 185, 129, 0.1);
-    color: $color-primary-dark;
-    font-size: 16px;
+  &.active {
+    background: $color-primary;
+    border-color: $color-primary;
+    color: #fff;
     font-weight: $fw-bold;
-    flex-shrink: 0;
   }
-  .pb-prow.added .pb-prow-add { background: $color-bg-soft; color: $color-text-tertiary; font-size: $fs-nano; font-weight: $fw-bold; }
+}
 
-  .pb-picker-none { display: flex; flex-direction: column; gap: 6px; padding: 18px 0; text-align: center; }
-  .pb-picker-none2 { line-height: 1.6; }
-  .pb-picker-more {
-    text-align: center;
-    font-size: $fs-nano;
-    color: $color-text-tertiary;
-    padding: 8px 0 2px;
-  }
+.pb-new {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: $radius-md;
+  background: rgba(16, 185, 129, 0.06);
+  border: 1px dashed $color-primary-light;
+}
+.pb-new-copy { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pb-new-t { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark; }
+.pb-new-arrow { font-size: 18px; color: $color-primary-dark; line-height: 1; }
+
+.pb-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 2px;
+}
+.pb-prow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 2px;
+  border-bottom: 1px solid $color-border;
+
+  &:last-of-type { border-bottom: none; }
+}
+.pb-prow-copy { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pb-prow-name { font-size: $fs-small; color: $color-text-primary; }
+.pb-prow-sub { font-size: $fs-nano; color: $color-text-tertiary; }
+.pb-prow-add {
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: rgba(16, 185, 129, 0.1);
+  color: $color-primary-dark;
+  font-size: 16px;
+  font-weight: $fw-bold;
+  flex-shrink: 0;
+}
+.pb-prow.added .pb-prow-add {
+  width: auto;
+  padding: 0 10px;
+  border-radius: $radius-pill;
+  background: $color-bg-soft;
+  color: $color-text-tertiary;
+  font-size: $fs-nano;
+}
+
+.pb-picker-none { display: flex; flex-direction: column; gap: 6px; padding: 18px 0; text-align: center; }
+.pb-picker-none2 { line-height: 1.6; }
+.pb-picker-more {
+  text-align: center;
+  font-size: $fs-nano;
+  color: $color-text-tertiary;
+  padding: 8px 0 2px;
 }

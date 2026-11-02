@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { View, Text } from '@tarojs/components';
+import { View, Text, ScrollView } from '@tarojs/components';
 import Screen from '@/components/Screen';
 import { track } from '@/services/analytics';
 import { navigate } from '@/utils/nav';
 import { TEMPLATES, templateBadges, templateToPlan, type PlanTemplate, type TemplateType } from '../engine/templates';
 import { setDraft, clearDraft } from '../engine/draft';
+import { buildWeek } from '../engine/propose';
+import { WEEKDAY_ONE } from '../engine/schedule';
 import { accessFor, kitEmpty, loadKit } from '../engine/kit';
 import type { EquipAccess } from '../engine/types';
 import './index.scss';
@@ -26,7 +28,8 @@ const DAY_FILTERS: { v: DayFilter; label: string }[] = [
   { v: ALL, label: '全部天数' },
   { v: 2, label: '每周 2 练' },
   { v: 3, label: '3 练' },
-  { v: 4, label: '4 练' }
+  { v: 4, label: '4 练' },
+  { v: 5, label: '5 练' }
 ];
 const TYPE_FILTERS: { v: TypeFilter; label: string }[] = [
   { v: ALL, label: '全部类型' },
@@ -34,6 +37,7 @@ const TYPE_FILTERS: { v: TypeFilter; label: string }[] = [
   { v: 'cardio', label: '有氧' },
   { v: 'mix', label: '力量+有氧' }
 ];
+const TYPE_TILE: Record<TemplateType, string> = { strength: '力量', cardio: '有氧', mix: '混合' };
 
 /**
  * 挑一套计划 —— 「加训练计划」的落地页。
@@ -41,13 +45,13 @@ const TYPE_FILTERS: { v: TypeFilter; label: string }[] = [
  * 三条来路(挑现成 / 帮我排 / 自己搭)都从这一页出发,但**只把模版列表当主位**:
  * 模版是零问题零等待的那条路,该占屏;另外两条是小入口,不该和它平起平坐 ——
  * 平起平坐就是老「两扇门」的毛病(先逼人做一个自己答不上来的选择)。
+ *
+ * 器材登记只能**加**一个快捷筛选,绝不默认套上 —— 一进页面只剩一套课,
+ * 用户第一反应是「就这?」,而不是「筛得真准」。
  */
 export default function PlanPick() {
-  // 登记过器材的人,进来就按他的条件筛 —— 他不该在「健身房」的课里翻半天
-  const [access, setAccess] = useState<AccessFilter>(() => {
-    const kit = loadKit();
-    return kitEmpty(kit) ? ALL : accessFor(kit);
-  });
+  const kit = useMemo(() => loadKit(), []);
+  const [access, setAccess] = useState<AccessFilter>(ALL);
   const [days, setDays] = useState<DayFilter>(ALL);
   const [type, setType] = useState<TypeFilter>(ALL);
 
@@ -74,50 +78,56 @@ export default function PlanPick() {
   };
 
   const reset = () => { setAccess(ALL); setDays(ALL); setType(ALL); };
+  const kitAccess = kitEmpty(kit) ? null : accessFor(kit);
 
   return (
     <Screen className="ppick-page">
       <View className="ppick-head">
-        <Text className="fs-h1 ppick-title">挑一套计划</Text>
-        <Text className="fs-small text-secondary">
-          现成的先翻一遍 —— 都点进去看过的人,最后多半也是从里面改出自己那套
-        </Text>
+        <View className="ppick-head-row">
+          <Text className="fs-h1 ppick-title">挑一套计划</Text>
+          <Text className="ppick-count">{list.length} 套</Text>
+        </View>
+        <Text className="fs-small text-secondary">点开能整周看一遍,不满意随时换</Text>
       </View>
 
-      {/* 另外两条路:轻入口。帮排/自建是「看过模版之后还想要更多」的人走的 */}
+      {/* 另外两条路:一行轻入口,不和模版列表抢主位 */}
       <View className="ppick-altrow">
         <View className="ppick-alt" onClick={goTune}>
-          <View className="ppick-alt-copy">
-            <Text className="ppick-alt-t">答四题,帮我排</Text>
-            <Text className="ppick-alt-d">目标、经验、器械、几天</Text>
-          </View>
+          <Text className="ppick-alt-t">答一下 · 帮我排</Text>
           <Text className="ppick-alt-arrow">›</Text>
         </View>
         <View className="ppick-alt" onClick={goBuild}>
-          <View className="ppick-alt-copy">
-            <Text className="ppick-alt-t">自己搭一套</Text>
-            <Text className="ppick-alt-d">挑动作就行,组次有默认</Text>
-          </View>
+          <Text className="ppick-alt-t">自己搭 · 只挑动作</Text>
           <Text className="ppick-alt-arrow">›</Text>
         </View>
       </View>
 
+      {/* 三排筛子各占一行、横向滑 —— 不换行堆成一面墙 */}
       <View className="ppick-filters">
-        <View className="ppick-chiprow">
-          {ACCESS_FILTERS.map((f) => (
-            <Text key={f.v} className={`ppick-chip${access === f.v ? ' active' : ''}`} onClick={() => setAccess(f.v)}>{f.label}</Text>
-          ))}
-        </View>
-        <View className="ppick-chiprow">
-          {DAY_FILTERS.map((f) => (
-            <Text key={f.v} className={`ppick-chip${days === f.v ? ' active' : ''}`} onClick={() => setDays(f.v)}>{f.label}</Text>
-          ))}
-        </View>
-        <View className="ppick-chiprow">
-          {TYPE_FILTERS.map((f) => (
-            <Text key={f.v} className={`ppick-chip${type === f.v ? ' active' : ''}`} onClick={() => setType(f.v)}>{f.label}</Text>
-          ))}
-        </View>
+        <ScrollView className="ppick-chipscroll" scrollX enhanced showScrollbar={false}>
+          <View className="ppick-chiprow">
+            {kitAccess && (
+              <Text className={`ppick-chip kit${access === kitAccess ? ' active' : ''}`} onClick={() => setAccess(kitAccess)}>按我的器材</Text>
+            )}
+            {ACCESS_FILTERS.map((f) => (
+              <Text key={f.v} className={`ppick-chip${access === f.v ? ' active' : ''}`} onClick={() => setAccess(f.v)}>{f.label}</Text>
+            ))}
+          </View>
+        </ScrollView>
+        <ScrollView className="ppick-chipscroll" scrollX enhanced showScrollbar={false}>
+          <View className="ppick-chiprow">
+            {DAY_FILTERS.map((f) => (
+              <Text key={f.v} className={`ppick-chip${days === f.v ? ' active' : ''}`} onClick={() => setDays(f.v)}>{f.label}</Text>
+            ))}
+          </View>
+        </ScrollView>
+        <ScrollView className="ppick-chipscroll" scrollX enhanced showScrollbar={false}>
+          <View className="ppick-chiprow">
+            {TYPE_FILTERS.map((f) => (
+              <Text key={f.v} className={`ppick-chip${type === f.v ? ' active' : ''}`} onClick={() => setType(f.v)}>{f.label}</Text>
+            ))}
+          </View>
+        </ScrollView>
       </View>
 
       {list.length === 0 ? (
@@ -131,19 +141,38 @@ export default function PlanPick() {
         </View>
       ) : (
         <View className="ppick-list">
-          {list.map((t) => (
-            <View key={t.id} className="card ppick-tpl" onClick={() => open(t)}>
-              <View className="ppick-tpl-head">
-                <Text className="ppick-tpl-name">{t.name}</Text>
-                <Text className="ppick-tpl-arrow">›</Text>
+          {list.map((t) => {
+            const week = buildWeek(t.days.map((d) => d.key), []);
+            const exCount = t.days.reduce((a, d) => a + d.slots.length, 0);
+            return (
+              <View key={t.id} className="card ppick-tpl" onClick={() => open(t)}>
+                <View className="ppick-tpl-main">
+                  <View className={`ppick-tile t-${t.type}`}><Text className="ppick-tile-t">{TYPE_TILE[t.type]}</Text></View>
+                  <View className="ppick-tpl-copy">
+                    <View className="ppick-tpl-head">
+                      <Text className="ppick-tpl-name">{t.name}</Text>
+                      <Text className="ppick-tpl-arrow">›</Text>
+                    </View>
+                    <Text className="ppick-tpl-line">{t.oneLine}</Text>
+                    <View className="ppick-tpl-badges">
+                      {templateBadges(t).slice(1).map((b) => <Text key={b} className="ppick-badge">{b}</Text>)}
+                      <Text className="ppick-badge">{exCount} 个动作</Text>
+                    </View>
+                  </View>
+                </View>
+                {/* 一周长什么样:七个点比「每周 3 练」更能一眼看懂节奏 */}
+                <View className="ppick-week">
+                  {week.map((keys, i) => (
+                    <View key={i} className={`ppick-wd${keys.length ? ' on' : ''}`}>
+                      <Text className="ppick-wd-t">{WEEKDAY_ONE[i]}</Text>
+                      <View className="ppick-wd-dot" />
+                    </View>
+                  ))}
+                </View>
+                <Text className="ppick-suit">适合 {t.suit}</Text>
               </View>
-              <Text className="ppick-tpl-line">{t.oneLine}</Text>
-              <View className="ppick-tpl-badges">
-                {templateBadges(t).map((b) => <Text key={b} className="ppick-badge">{b}</Text>)}
-              </View>
-              <Text className="ppick-tpl-suit">适合:{t.suit}</Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
       )}
 

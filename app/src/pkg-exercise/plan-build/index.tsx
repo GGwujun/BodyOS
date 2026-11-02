@@ -1,19 +1,22 @@
 import { useMemo, useRef, useState } from 'react';
-import { View, Text, Input, Button, ScrollView } from '@tarojs/components';
-import Taro from '@tarojs/taro';
+import { View, Text, Input, Button, ScrollView, Image } from '@tarojs/components';
+import { useDidShow } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { navigate } from '@/utils/nav';
+import { mediaUrl } from '@/services/training';
+import { demoUrl } from '../engine/ex-media';
 import { track } from '@/services/analytics';
+import { toast } from '@/utils/ui';
 import { getDraft, setDraft, clearDraft } from '../engine/draft';
 import * as E from '../engine/editor';
 import { buildWeek } from '../engine/propose';
-import { START_NOTE, findExercise } from '../engine/generator';
+import { START_NOTE, buildItem, estMinutes, findExercise } from '../engine/generator';
 import { ACCESS_EQUIP } from '../engine/patterns';
 import { EXERCISES, BODYPART_ZH, EQUIPMENT_ZH, type ExerciseEntry } from '../data/exercises';
+import { customEntries } from '../engine/custom';
 import { matchesQuery } from '../engine/search';
 import { planLoads, GROUP_ZH } from '../engine/muscles';
-import { schemeText } from '../engine/timed';
-import type { EquipAccess, TrainingPlan } from '../engine/types';
+import { GOAL_ZH, type EquipAccess, type Goal, type TrainingPlan } from '../engine/types';
 import './index.scss';
 
 /* ---------- 挑选器的两排筛子(键是动作库的原值,见 data/exercises) ---------- */
@@ -31,6 +34,7 @@ const EQ_CHIPS: { v: string; label: string }[] = [
   { v: 'leverage machine', label: EQUIPMENT_ZH['leverage machine'] },
   { v: 'band', label: EQUIPMENT_ZH.band }
 ];
+const GOALS: Goal[] = ['muscle', 'fatloss', 'endurance'];
 
 const ACCESS_RANK: Record<EquipAccess, number> = { body: 0, dumbbell: 1, home: 2, gym: 3 };
 
@@ -64,6 +68,16 @@ function blankPlan(): TrainingPlan {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** 动作缩略图 —— 挑动作是「看」的动作,一列纯名字认不出谁是谁(动作库同款做法) */
+function Thumb({ id }: { id: string }) {
+  const url = demoUrl(id);
+  return url ? (
+    <Image className="pb-thumb" src={mediaUrl(url)} mode="aspectFit" lazyLoad />
+  ) : (
+    <View className="pb-thumb pb-thumb--none"><Text className="pb-thumb-t">＋</Text></View>
+  );
+}
+
 /** 迷你步进器(− 值 ＋) —— 行内改组次用,大号在计划编辑页 */
 function Step({ text, onStep }: { text: string; onStep: (d: number) => void }) {
   return (
@@ -80,24 +94,38 @@ function Step({ text, onStep }: { text: string; onStep: (d: number) => void }) {
  *
  * 门槛只有一道:**挑动作**。别的(组数/次数/休息/名称/排程)全给默认 ——
  * 「手动创建」在老流程里是一面表单墙,这里反过来:进来就是训练日 1 的空列表,
- * 加第一个动作的那一刻,整套计划就已经成立了,剩下的都是锦上添花。
- * 没有落库:搭完进拍板屏,「就用这套」按下去才动真格。
+ * 加第一个动作的那一刻,整套计划就已经成立了。
+ * 唯一的例外是顶部那颗「练法」:增肌/减脂/耐力的组次配方不同,默认增肌,
+ * 换一下只重算处方、不动你挑的动作。
  */
 export default function PlanBuild() {
   const [plan, setPlan] = useState<TrainingPlan>(() => {
-    // 模版「先拿去改」的种子:当场吃掉,刷新进来不该还带着上次的种子
+    // 模版「先拿去改」的种子:当场吃掉,刷新进来不该还带着上次的种子。
+    // source='build' 是「去自建动作」前存的本页快照 —— 页面被回收时靠它接上。
     const d = getDraft();
-    if (d?.source === 'template') {
+    if (d && (d.source === 'template' || d.source === 'build')) {
       clearDraft();
       return { ...d.plan, id: `bld-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` };
     }
     return blankPlan();
   });
   const [cur, setCur] = useState(0);
+  /** 自建动作也在这个池子里 —— 用户自己建的动作,加计划时找不到才是怪事 */
+  const [mine, setMine] = useState(() => customEntries());
+  const pool = useMemo(() => [...mine, ...EXERCISES], [mine]);
+
+  // 从「自建动作」回来:刷新动作池(页面还活着时 state 不会自己变),顺手清掉快照
+  useDidShow(() => {
+    setMine(customEntries());
+    if (getDraft()?.source === 'build') clearDraft();
+  });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [q, setQ] = useState('');
   const [bp, setBp] = useState('all');
   const [eq, setEq] = useState('all');
+  /** 改名走自绘小弹层 —— showModal 的 editable 在部分基础库上静默失效 */
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
   /** 三秒撤销条 —— 删动作/删日都走它,不弹确认框 */
   const [undoState, setUndoState] = useState<{ label: string; plan: TrainingPlan } | null>(null);
   const undoTimer = useRef<number>(0);
@@ -115,6 +143,33 @@ export default function PlanBuild() {
     if (undoTimer.current) clearTimeout(undoTimer.current);
     setPlan(undoState.plan);
     setUndoState(null);
+  };
+
+  /**
+   * 换练法:按新的目标把每一项的组次/休息重算一遍(动作、重量、你改过的名都不动)。
+   * 只影响处方 —— 「减脂」把 8-12 次换成高次数短休息,正是这个开关存在的意义。
+   */
+  const setGoal = (g: Goal) => {
+    if (g === plan.goal) return;
+    const byId = new Map(pool.map((e) => [e.id, e]));
+    const days = plan.days.map((d) => {
+      const items = d.items.map((it) => {
+        const ex = byId.get(it.exerciseId) ?? findExercise(it.exerciseId);
+        if (!ex) return it;
+        const base = buildItem(it.patternId, ex, g, plan.level);
+        return {
+          ...base,
+          weightKg: it.weightKg ?? base.weightKg,
+          progression: it.progression,
+          alternates: it.alternates,
+          superset: it.superset,
+          note: it.note
+        };
+      });
+      return { ...d, items, estMin: estMinutes(items) };
+    });
+    setPlan({ ...plan, goal: g, days });
+    toast(`已按「${GOAL_ZH[g]}」重算组次`);
   };
 
   /* ---------- 行内步进:保区间宽度,别让 8-12 一步步变成 8-13 ---------- */
@@ -151,35 +206,32 @@ export default function PlanBuild() {
     setPlan(E.addDay(plan));
     setCur(plan.days.length);
   };
-  const renameDay = async () => {
-    // editable 微信真支持,只是 Taro 的类型没跟上 —— 骗一下类型(和 app.config 的 borderStyle 同一招)
-    const res = await Taro.showModal({
-      title: '训练日起个名',
-      editable: true,
-      placeholderText: day.title,
-      confirmText: '就好',
-      cancelText: '算了'
-    } as unknown as Taro.showModal.Option);
-    const name = (res as unknown as { content?: string }).content?.trim();
-    if (res.confirm && name) setPlan(E.renameDay(plan, cur, name));
+  const openRename = () => {
+    setRenameDraft(day.title);
+    setRenameOpen(true);
+  };
+  const confirmRename = () => {
+    const name = renameDraft.trim();
+    if (name) setPlan(E.renameDay(plan, cur, name));
+    setRenameOpen(false);
   };
 
   /* ---------- 动作挑选器(底部弹层) ---------- */
   const results = useMemo(() => {
-    const list = EXERCISES
+    const list = pool
       .filter((e) => bp === 'all' || e.bodyPart === bp)
       .filter((e) => eq === 'all' || e.equipment === eq)
       .filter((e) => matchesQuery(e, q));
     return list.slice(0, 80);
-  }, [bp, eq, q]);
+  }, [pool, bp, eq, q]);
   const more = useMemo(() => {
     // 80 条往后就不铺了 —— 挑选器要的是「找到想要的」,不是「翻完整个库」
     let n = 0;
-    for (const e of EXERCISES) {
+    for (const e of pool) {
       if ((bp === 'all' || e.bodyPart === bp) && (eq === 'all' || e.equipment === eq) && matchesQuery(e, q)) n++;
     }
     return n - results.length;
-  }, [bp, eq, q, results.length]);
+  }, [pool, bp, eq, q, results.length]);
 
   const addExercise = (ex: ExerciseEntry) => {
     if (E.dayHasExercise(plan, cur, ex.id)) return; // 同一天不重复加;别的天里有是正常安排(一周两练腿)
@@ -187,7 +239,13 @@ export default function PlanBuild() {
     track('training_build_add', 'other', { id: ex.id });
   };
 
-  /* ---------- 底部实时摘要 ---------- */
+  /** 库里没有的动作:存一份本页快照再去自建,回来接着加(页面被回收也能接上) */
+  const goNewExercise = () => {
+    setDraft({ plan, source: 'build' });
+    navigate('/pkg-exercise/ex-new/index');
+  };
+
+  /* ---------- 全周摘要 ---------- */
   const totalItems = plan.days.reduce((a, d) => a + d.items.length, 0);
   const maxEst = plan.days.reduce((a, d) => Math.max(a, d.estMin), 0);
   const coverage = useMemo(() => planLoads(plan.days)
@@ -198,11 +256,14 @@ export default function PlanBuild() {
     .join(' · '), [plan]);
 
   const save = () => {
-    if (totalItems === 0) return;
-    const keys = plan.days.map((d) => d.key);
+    // 空训练日不落库:拍板屏上不该出现「0 个动作 · 5 分钟」的一天
+    const days = plan.days.filter((d) => d.items.length > 0);
+    if (!days.length) { toast('先加一个动作'); return; }
+    const keys = days.map((d) => d.key);
     const final: TrainingPlan = {
       ...plan,
-      daysPerWeek: plan.days.length,
+      days,
+      daysPerWeek: days.length,
       sessionMin: Math.max(20, maxEst),
       access: accessOfItems(plan),
       schedule: { mode: 'week', week: buildWeek(keys, []), rotation: keys }
@@ -216,9 +277,15 @@ export default function PlanBuild() {
     <Screen className="pbuild-page">
       <View className="pb-head">
         <Text className="fs-h1">自己搭一套</Text>
-        <Text className="fs-small text-secondary">
-          挑动作就行 —— 组次、休息、排哪天都有默认,搭完先看整周再定
-        </Text>
+        <Text className="fs-small text-secondary">挑动作就行,组次和排哪天都有默认</Text>
+      </View>
+
+      {/* 练法:唯一的全局参数,默认增肌 —— 换一下重算组次,不动你挑的动作 */}
+      <View className="pb-goalbar">
+        <Text className="pb-goalbar-label">练法</Text>
+        {GOALS.map((g) => (
+          <Text key={g} className={`pb-goalchip${plan.goal === g ? ' active' : ''}`} onClick={() => setGoal(g)}>{GOAL_ZH[g]}</Text>
+        ))}
       </View>
 
       {/* 训练日标签:横着滑,+ 日在末尾 */}
@@ -240,23 +307,28 @@ export default function PlanBuild() {
           {day.items.length ? `${day.items.length} 个动作 · 约 ${day.estMin} 分钟` : '还没加动作'}
         </Text>
         <View className="pb-daybar-ops">
-          <Text className="pb-op" onClick={renameDay}>改名</Text>
+          <Text className="pb-op" onClick={openRename}>改名</Text>
           {plan.days.length > 1 && <Text className="pb-op danger" onClick={removeDay}>删掉这一天</Text>}
         </View>
       </View>
 
-      {day.items.length === 0 ? (
-        <View className="card pb-emptyday">
-          <Text className="fs-small text-secondary">想练什么,点下面加 —— 搜索、按部位、按器械都行</Text>
-        </View>
-      ) : (
+      {day.items.length > 0 && (
         <View className="pb-items">
           {day.items.map((it, ii) => (
             <View key={it.exerciseId + ii} className="card pb-item">
               <View className="pb-item-top">
+                <Thumb id={it.exerciseId} />
                 <View className="pb-item-copy">
                   <Text className="pb-item-name">{it.nameZh}</Text>
-                  <Text className="pb-item-scheme">{schemeText(it)}</Text>
+                  {/* 组次在下面步进器里已经有了,这一行只补步进器说不出来的:
+                      每侧多少、从多重起步 */}
+                  {(it.sided || it.weightKg != null) && (
+                    <Text className="pb-item-scheme">
+                      {it.sided
+                        ? (it.holdSec ? `每侧 ${it.holdSec.min}-${it.holdSec.max} 秒` : `每侧 ${it.repsMin}-${it.repsMax} 次`)
+                        : `${it.weightKg} kg 起`}
+                    </Text>
+                  )}
                 </View>
                 <Text className="pb-item-del" onClick={() => removeItem(ii)}>×</Text>
               </View>
@@ -275,10 +347,10 @@ export default function PlanBuild() {
 
       <View className="pb-add" onClick={() => setPickerOpen(true)}>
         <Text className="pb-add-t">＋ 加动作</Text>
-        <Text className="fs-nano text-secondary">搜索 / 按部位 / 按器械,可以连着加不加回</Text>
+        <Text className="fs-nano text-secondary">搜索 / 按部位 / 按器械,可以连着加</Text>
       </View>
 
-      {/* 三秒撤销条:删除不弹确认,给反悔的窗口 */}
+      {/* 三秒撤销条:删除不弹确认,给反悔的窗口(浮在导航之上) */}
       {undoState && (
         <View className="pb-undo">
           <Text className="pb-undo-label">{undoState.label}</Text>
@@ -286,29 +358,30 @@ export default function PlanBuild() {
         </View>
       )}
 
-      {/* 底部实时摘要 + 出口 */}
-      <View className="pb-bar">
-        <View className="pb-bar-copy">
-          <Text className="pb-bar-line1">
-            每周 {plan.days.length} 练 · {totalItems} 个动作 · 单次最长约 {maxEst || '--'} 分钟
+      {/* 全周摘要 + 出口 —— 放在流里,不和浮底导航抢位置;没动作时不占地方 */}
+      {totalItems > 0 && (
+        <View className="card pb-summary">
+          <Text className="pb-summary-t">这一周</Text>
+          <Text className="fs-small text-secondary">
+            每周 {plan.days.filter((d) => d.items.length).length} 练 · {totalItems} 个动作 · 单次最长约 {maxEst} 分钟
           </Text>
-          <Text className="pb-bar-line2">{coverage ? `这一周练到:${coverage}` : '先加第一个动作'}</Text>
+          <Text className="fs-mini text-secondary">{coverage ? `练到:${coverage}` : '还没覆盖到主要肌群'}</Text>
+          <Button className="btn btn--primary btn--block pb-save" onClick={save}>
+            保存,看整周
+          </Button>
         </View>
-        <Button className="btn btn--primary pb-bar-btn" disabled={totalItems === 0} onClick={save}>
-          保存,看整周
-        </Button>
-      </View>
+      )}
 
-      {/* 动作挑选器:弹层根必须是 ScrollView(小程序里 CSS overflow-y 不滚) */}
+      {/* 动作挑选器:遮罩与底卡都 fixed,盖过浮底导航(固定层放页面类作用域外,见 library 先例) */}
       {pickerOpen && (
-        <View className="mask pb-picker-mask" onClick={() => setPickerOpen(false)}>
+        <View className="pb-picker-mask" onClick={() => setPickerOpen(false)}>
           <ScrollView
             className="pb-picker"
             scrollY
             onClick={(e) => e.stopPropagation()}
           >
             <View className="pb-picker__inner">
-              <View className="sheet-handle" />
+              <View className="pb-grab" />
               <Text className="pb-picker-title">加进「{day.title}」</Text>
               <View className="pb-picker-search">
                 <Input
@@ -333,11 +406,22 @@ export default function PlanBuild() {
                 </View>
               </ScrollView>
 
+              {/* 库里没有的,就地自建 —— 先存快照,回来动作池里就能挑到 */}
+              <View className="pb-new" onClick={goNewExercise}>
+                <View className="pb-thumb pb-thumb--none"><Text className="pb-thumb-t">＋</Text></View>
+                <View className="pb-new-copy">
+                  <Text className="pb-new-t">自建一个动作</Text>
+                  <Text className="fs-nano text-secondary">名字 + 部位就行,建完回来接着加</Text>
+                </View>
+                <Text className="pb-new-arrow">›</Text>
+              </View>
+
               <View className="pb-picker-list">
                 {results.map((ex) => {
                   const added = E.dayHasExercise(plan, cur, ex.id);
                   return (
                     <View key={ex.id} className={`pb-prow${added ? ' added' : ''}`} onClick={() => !added && addExercise(ex)}>
+                      <Thumb id={ex.id} />
                       <View className="pb-prow-copy">
                         <Text className="pb-prow-name">{ex.nameZh}</Text>
                         <Text className="pb-prow-sub">{BODYPART_ZH[ex.bodyPart as keyof typeof BODYPART_ZH] ?? ex.bodyPart} · {EQUIPMENT_ZH[ex.equipment as keyof typeof EQUIPMENT_ZH] ?? ex.equipment}</Text>
@@ -358,6 +442,29 @@ export default function PlanBuild() {
               </View>
             </View>
           </ScrollView>
+        </View>
+      )}
+
+      {/* 改名小弹层 */}
+      {renameOpen && (
+        <View className="pb-rename-mask" onClick={() => setRenameOpen(false)}>
+          <View className="pb-rename" onClick={(e) => e.stopPropagation()}>
+            <Text className="pb-rename-title">训练日起个名</Text>
+            <View className="pb-rename-inputwrap">
+              <Input
+                className="pb-rename-input"
+                value={renameDraft}
+                maxlength={8}
+                focus
+                onInput={(e) => setRenameDraft(e.detail.value)}
+                onConfirm={confirmRename}
+              />
+            </View>
+            <View className="pb-rename-actions">
+              <Text className="pb-rename-cancel" onClick={() => setRenameOpen(false)}>算了</Text>
+              <Text className="pb-rename-ok" onClick={confirmRename}>就好</Text>
+            </View>
+          </View>
         </View>
       )}
     </Screen>

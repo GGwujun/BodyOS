@@ -365,7 +365,7 @@ export default function ExerciseNewPage() {
     </Button>
     <Text className="fs-mini text-secondary xn-foot">
       自己建的动作只在你的账号里,不会进公共动作库;换设备登录同一账号会同步过去。
-      {editId ? '' : '它也不会被自动生成计划挑中 —— 想练就自己加进计划里。'}
+      {editId ? '' : '它也不会被自动排计划挑中 —— 想练就自己加进计划里。'}
     </Text>
 
     {editId && (

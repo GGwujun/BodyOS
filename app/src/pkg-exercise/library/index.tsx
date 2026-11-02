@@ -374,7 +374,7 @@ export default function ExerciseLibrary() {
     const fresh = loadPlan();
     if (!fresh) {
       close();
-      Taro.showToast({ title: '计划不见了,回去重新生成一份', icon: 'none' });
+      Taro.showToast({ title: '计划不见了,回去重新挑一份', icon: 'none' });
       return;
     }
     let next = fresh;

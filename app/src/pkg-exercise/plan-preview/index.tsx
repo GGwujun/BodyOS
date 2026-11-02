@@ -26,6 +26,8 @@ export default function PlanPreview() {
   const [draft, setLocal] = useState<PlanDraft | null>(() => getDraft());
   /** 展开的训练日 —— 默认展开第一个,其余收着:先看形状,想细看再点 */
   const [openKey, setOpenKey] = useState<string | null>(() => getDraft()?.plan.days[0]?.key ?? null);
+  /** 一次全摊开 —— 急着核对整套的人不该逐个点 */
+  const [openAll, setOpenAll] = useState(false);
 
   /** 换一版:胶囊屏的四个回答还在本机,拿它们排下一版 */
   const reroll = () => {
@@ -73,6 +75,7 @@ export default function PlanPreview() {
   const { plan, source } = draft;
   const tpl = source === 'template' ? TEMPLATES.find((t) => t.id === draft.tplId) : undefined;
   const week = plan.schedule?.mode === 'week' ? plan.schedule.week : [];
+  const totalItems = plan.days.reduce((a, d) => a + d.items.length, 0);
 
   return (
     <Screen className="pprev-page">
@@ -86,6 +89,7 @@ export default function PlanPreview() {
           <Text className="pprev-cap">{LEVEL_ZH[plan.level]}</Text>
           <Text className="pprev-cap">{ACCESS_ZH[plan.access]}</Text>
           <Text className="pprev-cap">每周 {plan.days.length} 练</Text>
+          <Text className="pprev-cap">{totalItems} 个动作</Text>
           <Text className="pprev-cap">单次约 {plan.sessionMin} 分钟</Text>
         </View>
       </View>
@@ -109,12 +113,16 @@ export default function PlanPreview() {
         </Text>
       </View>
 
-      {/* 每个训练日一张卡:默认收着,点开看动作和组次 */}
+      {/* 每个训练日一张卡:默认只开第一个,点开看动作和组次 */}
+      <View className="pprev-days-head">
+        <Text className="fs-mini text-secondary">共 {totalItems} 个动作</Text>
+        <Text className="pprev-expand" onClick={() => setOpenAll((v) => !v)}>{openAll ? '全部收起' : '全部展开'}</Text>
+      </View>
       <View className="pprev-days">
         {plan.days.map((d) => {
-          const open = openKey === d.key;
+          const open = openAll || openKey === d.key;
           return (
-            <View key={d.key} className="card pprev-day" onClick={() => setOpenKey(open ? null : d.key)}>
+            <View key={d.key} className="card pprev-day" onClick={() => { setOpenAll(false); setOpenKey(open ? null : d.key); }}>
               <View className="pprev-day-head">
                 <View className="pprev-day-copy">
                   <Text className="pprev-day-title">{d.title}</Text>

@@ -158,7 +158,7 @@ export default function KitPage() {
         <Text className="fs-caption">
           训练计划只说「卧推 60kg」,可站到杠铃前你还得算每边挂几片。这一页只做两件事:
           ①把计划里的重量翻译成「每边 25 + 5」,加重建议也只落在你有的片上;
-          ②勾一下你有的器械,生成计划时按它挑动作。
+          ②勾一下你有的器械,排计划时按它挑动作。
           三项都可以不填 —— 不填就按健身房标准配置算,计划照常能用。
         </Text>
       </View>
@@ -344,7 +344,7 @@ export default function KitPage() {
           </Text>
         </View>
         <Text className="fs-mini text-secondary kt-note">
-          勾了之后,生成计划时会按这份清单折算器械条件(没有器械也能生成,自重动作永远在里面)。
+          勾了之后,排计划时会按这份清单折算器械条件(没有器械也能排,自重动作永远在里面)。
           {!!kit.equipment?.length && ` 按这份清单,你的条件是「${accessFor(kit) === 'gym' ? '健身房' : accessFor(kit) === 'home' ? '居家全套' : accessFor(kit) === 'dumbbell' ? '有哑铃' : '徒手'}」。`}
           自重动作永远可用 —— 没有哪种装备条件能把引体向上从你身上拿走。
         </Text>

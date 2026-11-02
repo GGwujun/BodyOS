@@ -56,6 +56,14 @@
   }
   .pprev-week-note { line-height: 1.6; }
 
+  .pprev-days-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px;
+  }
+  .pprev-expand { font-size: $fs-mini; color: $color-primary-dark; font-weight: $fw-bold; }
+
   .pprev-days {
     display: flex;
     flex-direction: column;

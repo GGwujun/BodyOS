@@ -12,12 +12,21 @@
     gap: 6px;
     padding: 6px 4px 0;
   }
+  .ppick-head-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
   .ppick-title { display: block; }
+  .ppick-count {
+    font-size: $fs-mini;
+    color: $color-text-tertiary;
+  }
 
-  /* 两条轻入口 —— 不做两张大卡:模版列表才是这一页的主角 */
+  /* 两条轻入口:一行胶囊,不和模版列表抢主位 */
   .ppick-altrow {
     display: flex;
-    gap: 10px;
+    gap: 8px;
   }
   .ppick-alt {
     flex: 1;
@@ -25,30 +34,30 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 11px 13px;
-    border-radius: $radius-md;
+    padding: 9px 12px;
+    border-radius: $radius-pill;
     background: $color-bg-soft;
     border: 1px solid $color-border;
 
     &:active { background: rgba(16, 185, 129, 0.07); }
   }
-  .ppick-alt-copy { display: flex; flex-direction: column; gap: 2px; }
-  .ppick-alt-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
-  .ppick-alt-d { font-size: $fs-nano; color: $color-text-secondary; }
-  .ppick-alt-arrow { font-size: 18px; color: $color-text-tertiary; line-height: 1; }
+  .ppick-alt-t { font-size: $fs-mini; font-weight: $fw-bold; color: $color-primary-dark; }
+  .ppick-alt-arrow { font-size: 15px; color: $color-text-tertiary; line-height: 1; }
 
+  /* 三排筛子各占一行,横向滑,不换行堆成墙 */
   .ppick-filters {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
   }
+  .ppick-chipscroll { width: 100%; white-space: nowrap; }
   .ppick-chiprow {
-    display: flex;
-    flex-wrap: wrap;
+    display: inline-flex;
     gap: 6px;
-    padding: 2px 0 6px;
+    padding: 3px 0;
   }
   .ppick-chip {
+    display: inline-block;
     padding: 5px 13px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
@@ -57,11 +66,13 @@
     border: 1.5px solid transparent;
 
     &.active {
-      background: rgba(16, 185, 129, 0.07);
+      background: $color-primary;
       border-color: $color-primary;
-      color: $color-primary-dark;
+      color: #fff;
       font-weight: $fw-bold;
     }
+    /* 按器材档案筛是「加一个快捷方式」,不是默认态 —— 描边区分 */
+    &.kit { border-color: $color-primary-light; color: $color-primary-dark; }
   }
 
   .ppick-list {
@@ -72,32 +83,101 @@
   .ppick-tpl {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 10px;
 
     &:active { border-color: $color-primary-light; }
+  }
+  .ppick-tpl-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  /* 类型色块 —— 列表里最快的辨识锚点 */
+  .ppick-tile {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: $radius-panel;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &.t-strength { background: $color-primary-bg; }
+    &.t-cardio { background: $color-warning-bg; }
+    &.t-mix { background: $color-sky-bg; }
+  }
+  .ppick-tile-t {
+    font-size: $fs-nano;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
+  .ppick-tile.t-cardio .ppick-tile-t { color: $color-amber-dark; }
+  .ppick-tile.t-mix .ppick-tile-t { color: $color-sky-dark; }
+
+  .ppick-tpl-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
   .ppick-tpl-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
   }
   .ppick-tpl-name { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
-  .ppick-tpl-arrow { font-size: 20px; color: $color-text-tertiary; line-height: 1; }
-  .ppick-tpl-line { font-size: $fs-small; color: $color-text-secondary; line-height: 1.55; }
+  .ppick-tpl-arrow { font-size: 18px; color: $color-text-tertiary; line-height: 1; }
+  .ppick-tpl-line { font-size: $fs-mini; color: $color-text-secondary; line-height: 1.5; }
   .ppick-tpl-badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 5px;
   }
   .ppick-badge {
-    padding: 3px 9px;
+    padding: 2px 8px;
     border-radius: $radius-pill;
     font-size: $fs-nano;
     color: $color-primary-dark;
     background: $color-primary-bg;
   }
-  .ppick-tpl-suit { font-size: $fs-mini; color: $color-text-tertiary; }
 
+  /* 一周节奏条:七个点 */
+  .ppick-week {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-left: 58px;
+  }
+  .ppick-suit {
+    display: block;
+    padding-left: 58px;
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ppick-wd {
+    width: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+
+    &.on .ppick-wd-t { color: $color-primary-dark; font-weight: $fw-bold; }
+    &.on .ppick-wd-dot { background: $color-primary; }
+  }
+  .ppick-wd-t { font-size: $fs-nano; color: $color-text-tertiary; }
+  .ppick-wd-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: $color-fill;
+  }
   .ppick-empty {
     display: flex;
     flex-direction: column;

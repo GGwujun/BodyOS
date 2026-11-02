@@ -258,7 +258,7 @@ export function digestView(d: TrainingDigest | null): DigestView {
       ? {
         title: '还没有训练计划',
         sub: '排好每周练什么,组次自动调',
-        action: '去生成计划',
+        action: '去加训练计划',
         href: TRAINING_PLAN_URL
       }
       : {
