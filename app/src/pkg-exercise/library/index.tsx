@@ -807,7 +807,7 @@ export default function ExerciseLibrary() {
                 </Text>
                 <Text
                   className="exlib-mine"
-                  onClick={() => { close(); navigate('/pkg-exercise/plan-pick/index'); }}
+                  onClick={() => { close(); navigate('/pkg-exercise/plan-build/index'); }}
                 >
                   去挑一份计划 ›
                 </Text>

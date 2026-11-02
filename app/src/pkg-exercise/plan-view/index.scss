@@ -303,6 +303,13 @@
     gap: 14px;
     padding: 0 2px;
   }
+  .pv-routine-hint {
+    display: block;
+    padding: 0 2px;
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
+    line-height: 1.5;
+  }
   .pv-routine { display: flex; flex-direction: column; gap: 4px; }
   .pv-routine--row { padding-top: 8px; padding-bottom: 8px; }
   .pv-routine-head { display: flex; align-items: center; }

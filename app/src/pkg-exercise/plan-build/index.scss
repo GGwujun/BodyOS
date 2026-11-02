@@ -1,109 +1,283 @@
 @import '../../styles/variables.scss';
 
 /* ============ 固定层 ============
-   浮底导航是 fixed z-index:100 / 62px 高 —— 弹层和撤销条必须盖过它,
-   且不能挂在页面类作用域里(先例见 library 的 fixed 注释)。 */
+   浮底导航是 fixed z-index:100 / 62px 高 —— 保存栏、撤销条、弹层必须盖过它,
+   且不能挂在页面类作用域里(先例见 library 的 fixed 注释)。
+   层级:导航 100 < 保存栏 110 < 撤销条 120 < 遮罩 130 < 弹层 131 < 改名 140 */
 
 /* 三秒撤销条:删除不弹确认,给反悔的窗口 */
 .pb-undo {
   position: fixed;
   left: 16px; right: 16px;
-  bottom: calc(78px + env(safe-area-inset-bottom));
+  bottom: calc(134px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
   border-radius: $radius-md;
-  background: rgba(0, 0, 0, 0.78);
+  background: rgba(23, 43, 41, 0.88);
   z-index: 120;
 }
 .pb-undo-label { font-size: $fs-small; color: #fff; }
 .pb-undo-btn {
   font-size: $fs-small;
-  color: #6ee7b7;
+  color: #a7f3d0;
   font-weight: $fw-bold;
   padding: 2px 8px;
 }
 
-/* 动作挑选器:真·底部弹层。遮罩铺满、底卡贴底,都压过导航 */
-.pb-picker-mask {
+/* 保存栏:压在浮底导航上沿,不跟着页面滚走 */
+.pb-savebar {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  border-top: 1px solid $color-divider;
+  background: $color-bg-card;
+  box-shadow: 0 -6px 16px rgba(23, 43, 41, 0.04);
+}
+.pb-savebar-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pb-savebar-t {
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.pb-savebar-s {
+  font-size: $fs-nano;
+  color: $color-text-secondary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-savebar-btn {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border-radius: $radius-pill;
+  background: $color-primary;
+  color: #fff;
+  font-size: $fs-body;
+  font-weight: $fw-bold;
+
+  &:active { background: $color-primary-dark; }
+  &.off {
+    background: $color-bg-soft;
+    color: $color-text-tertiary;
+  }
+}
+
+/* ============ 弹层 ============ */
+.pb-sheet-mask {
   position: fixed;
   left: 0; right: 0; top: 0; bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  background: rgba(23, 43, 41, 0.5);
-  z-index: 110;
+  background: rgba(23, 43, 41, 0.45);
+  z-index: 130;
 }
-.pb-picker {
-  width: 100%;
-  height: 74vh;
-  border-radius: 20px 20px 0 0;
+.pb-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 131;
+  height: 82vh;
+  box-sizing: border-box;
+  border-radius: $radius-lg $radius-lg 0 0;
   background: $color-bg-card;
+  box-shadow: $shadow-elevated;
 }
-.pb-picker__inner {
+.pb-sheet--tune { height: 88vh; }
+.pb-sheet--pick {
+  height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+.pb-sheet__inner {
   display: flex;
   flex-direction: column;
   gap: 10px;
   padding: 8px 16px calc(22px + env(safe-area-inset-bottom));
 }
-
-/* 改名:自绘小弹层(showModal 的 editable 在部分基础库上静默失效) */
-.pb-rename-mask {
-  position: fixed;
-  left: 0; right: 0; top: 0; bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 36px;
-  background: rgba(23, 43, 41, 0.5);
-  z-index: 130;
+.pb-sheet__inner--pick {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding-bottom: 0;
 }
-.pb-rename {
-  width: 100%;
+.pb-grab {
+  width: 36px; height: 4px;
+  border-radius: 2px;
+  background: $color-fill;
+  margin: 0 auto;
+}
+.pb-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pb-sheet-titlewrap {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px 18px 14px;
-  border-radius: $radius-lg;
-  background: $color-bg-card;
+  gap: 3px;
 }
-.pb-rename-title { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; text-align: center; }
-.pb-rename-inputwrap {
-  background: $color-bg-soft;
-  border: 1px solid $color-border;
-  border-radius: $radius-md;
-  padding: 2px 12px;
+.pb-sheet-title {
+  font-size: $fs-h1;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
 }
-.pb-rename-input { width: 100%; padding: 9px 0; font-size: $fs-body; text-align: center; }
-.pb-rename-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 2px;
-}
-.pb-rename-cancel,
-.pb-rename-ok {
-  flex: 1;
-  height: 42px;
+.pb-sheet-close {
+  flex: none;
+  width: 30px; height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: $radius-pill;
-  font-size: $fs-small;
-  font-weight: $fw-bold;
+  border-radius: 50%;
+  background: $color-bg-soft;
+  color: $color-text-secondary;
+  font-size: 15px;
+  line-height: 1;
 }
-.pb-rename-cancel { background: $color-bg-soft; color: $color-text-secondary; }
-.pb-rename-ok { background: $color-primary; color: #fff; }
+.pb-sheet-foot {
+  display: block;
+  line-height: 1.6;
+  text-align: center;
+  padding: 2px 4px 4px;
+}
 
 /* ============ 页面 ============ */
 .pbuild-page {
   background: $color-bg;
   gap: 10px;
 
+  /* 保存栏是 fixed 的:页面底部多留一栏,最后一张摘要卡才不会被压住 */
+  &.with-savebar {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
   .pb-head {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
     padding: 6px 4px 0;
+  }
+
+  /* 日常运动:名字永远摆在编辑区最上面,点一下就能改 */
+  .pb-routine-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+  }
+  .pb-routine-titlewrap {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .pb-routine-name {
+    flex: 1;
+    min-width: 0;
+    font-size: $fs-h1;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pb-routine-rename {
+    flex: none;
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
+
+  /* 空态起步:两条路放在一张卡里,不和编辑器抢位置 */
+  .pb-start {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+  }
+  .pb-start-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .pb-start-t {
+    font-size: $fs-h2;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+  .pb-start-act {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: $radius-md;
+    background: $color-bg-soft;
+
+    &:active { background: $color-fill; }
+  }
+  .pb-start-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pb-start-act-t {
+    font-size: $fs-body;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+  .pb-start-act-s {
+    font-size: $fs-mini;
+    color: $color-text-secondary;
+    line-height: 1.4;
+  }
+  .pb-start-arrow {
+    flex: none;
+    font-size: 20px;
+    line-height: 1;
+    color: $color-primary-dark;
+  }
+
+  /* 有动作后:起点收成一行,不占编辑的位置 */
+  .pb-source {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 4px;
+  }
+  .pb-source-t {
+    flex: 1;
+    min-width: 0;
+    font-size: $fs-mini;
+    color: $color-text-secondary;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pb-source-op {
+    flex: none;
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+    padding: 2px 0;
   }
 
   /* 练法:一行胶囊,默认增肌 —— 换它只重算处方,不动已挑的动作 */
@@ -152,7 +326,7 @@
     border: 1.5px solid transparent;
 
     &.active {
-      background: rgba(16, 185, 129, 0.07);
+      background: $color-primary-bg;
       border-color: $color-primary;
       color: $color-primary-dark;
       font-weight: $fw-bold;
@@ -164,9 +338,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     padding: 0 4px;
   }
-  .pb-daybar-ops { display: flex; gap: 14px; }
+  .pb-daybar-ops {
+    display: flex;
+    gap: 12px;
+    flex: none;
+  }
   .pb-op { font-size: $fs-mini; color: $color-primary-dark; }
   .pb-op.danger { color: $color-danger; }
 
@@ -175,16 +354,67 @@
     flex-direction: column;
     gap: 10px;
   }
-  .pb-item { display: flex; flex-direction: column; gap: 10px; }
+  .pb-item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+  }
   .pb-item-top {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
   }
-  .pb-item-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .pb-item-name { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
+  .pb-item-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .pb-item-name {
+    font-size: $fs-body;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .pb-item-scheme { font-size: $fs-mini; color: $color-text-secondary; }
+
+  /* 上移 / 下移:竖着一对小箭头,比拖拽好点、也比长按好发现 */
+  .pb-item-move {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pb-item-up,
+  .pb-item-down {
+    width: 24px; height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: $color-bg-soft;
+    color: $color-text-secondary;
+    font-size: 12px;
+    line-height: 1;
+
+    &.off { opacity: 0.3; }
+  }
+  .pb-item-swap {
+    flex: none;
+    padding: 5px 10px;
+    border-radius: $radius-pill;
+    background: $color-primary-a10;
+    color: $color-primary-dark;
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    line-height: 1.2;
+  }
   .pb-item-del {
+    flex: none;
     width: 26px; height: 26px;
     display: flex; align-items: center; justify-content: center;
     border-radius: 50%;
@@ -192,7 +422,6 @@
     color: $color-text-tertiary;
     font-size: 16px;
     line-height: 1;
-    flex-shrink: 0;
   }
 
   /* 缩略图:搭建器和挑选器共用 */
@@ -206,33 +435,39 @@
   .pb-thumb--none { display: flex; align-items: center; justify-content: center; }
   .pb-thumb-t { font-size: 20px; line-height: 1; color: $color-text-tertiary; }
 
-  /* 迷你步进器:一行三个,组/次(秒)/休息 */
+  /* 组 / 次(秒)/ 休息:三等分一行,行内直接改 */
   .pb-item-steps {
     display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
+    gap: 6px;
   }
   .pb-step {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 2px;
+    padding: 3px 2px;
+    border-radius: $radius-sm;
     background: $color-bg-soft;
-    border-radius: $radius-pill;
-    padding: 2px 4px;
   }
   .pb-step-btn {
-    width: 24px; height: 24px;
+    flex: none;
+    width: 22px; height: 24px;
     display: flex; align-items: center; justify-content: center;
     font-size: 15px;
     color: $color-primary-dark;
     line-height: 1;
   }
   .pb-step-val {
-    min-width: 58px;
+    flex: 1;
+    min-width: 0;
     text-align: center;
     font-size: $fs-mini;
     color: $color-text-primary;
     font-weight: $fw-bold;
+    white-space: nowrap;
+    overflow: hidden;
   }
 
   /* 加动作:整块虚线大按钮 —— 这一步是唯一的门槛,要显眼 */
@@ -241,12 +476,12 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 20px 16px;
+    padding: 18px 16px;
     border-radius: $radius-md;
     border: 1.5px dashed $color-primary-light;
-    background: rgba(16, 185, 129, 0.04);
+    background: $color-primary-a10;
 
-    &:active { background: rgba(16, 185, 129, 0.09); }
+    &:active { background: $color-primary-a20; }
   }
   .pb-add-t { font-size: $fs-body; font-weight: $fw-bold; color: $color-primary-dark; }
 
@@ -254,35 +489,187 @@
   .pb-summary {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    margin-top: 4px;
+    gap: 7px;
+    margin-top: 2px;
+  }
+  .pb-summary-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
   }
   .pb-summary-t { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
-  .pb-save { margin: 8px 0 0; }
+  .pb-week {
+    display: flex;
+    gap: 4px;
+    margin: 2px 0;
+  }
+  .pb-wd {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .pb-wd-d {
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
+  }
+  .pb-wd-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid $color-border-strong;
+    background: transparent;
+  }
+  .pb-wd.on {
+    .pb-wd-d { color: $color-primary-dark; font-weight: $fw-bold; }
+    .pb-wd-dot { background: $color-primary; border-color: $color-primary; }
+  }
+  .pb-summary-note { line-height: 1.55; }
 }
 
-/* ---- 挑选器内部(在弹层里,不依赖页面类)---- */
-.pb-grab {
-  width: 36px; height: 4px;
-  border-radius: 2px;
-  background: $color-fill;
-  margin: 0 auto;
+/* ============ 模版弹层 ============ */
+.pb-tpl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
 }
-.pb-picker-title {
+.pb-tpl-group-t {
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-text-tertiary;
+}
+.pb-tpl {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: $radius-md;
+  background: $color-bg-soft;
+
+  &:active { background: $color-fill; }
+}
+.pb-tpl-tile {
+  flex: none;
+  width: 44px; height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-panel;
+
+  &.t-strength { background: $color-primary-bg; color: $color-primary-dark; }
+  &.t-cardio { background: $color-sky-bg; color: $color-sky-dark; }
+  &.t-mix { background: $color-warning-bg; color: $color-amber-dark; }
+}
+.pb-tpl-tile-t { font-size: $fs-mini; font-weight: $fw-bold; }
+.pb-tpl-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pb-tpl-name {
   font-size: $fs-body;
   font-weight: $fw-bold;
   color: $color-text-primary;
-  text-align: center;
 }
-.pb-picker-search {
+.pb-tpl-line {
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+  line-height: 1.45;
+}
+.pb-tpl-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.pb-tpl-badge {
+  padding: 2px 8px;
+  border-radius: $radius-pill;
+  background: $color-bg-card;
+  font-size: $fs-nano;
+  color: $color-text-secondary;
+}
+.pb-tpl-arrow {
+  flex: none;
+  font-size: 20px;
+  line-height: 1;
+  color: $color-text-tertiary;
+  padding-top: 12px;
+}
+
+/* ============ 问答弹层 ============ */
+.pb-tune-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+.pb-tune-label {
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.pb-tune-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pb-tune-chip {
+  padding: 7px 14px;
+  border-radius: $radius-pill;
   background: $color-bg-soft;
+  border: 1.5px solid transparent;
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+
+  &.active {
+    background: $color-primary;
+    border-color: $color-primary;
+    color: #fff;
+    font-weight: $fw-bold;
+  }
+  &.kit { border-color: $color-primary-light; color: $color-primary-dark; }
+  &.kit.active { border-color: $color-primary; color: #fff; }
+}
+.pb-tune-inputwrap {
+  padding: 2px 12px;
   border-radius: $radius-md;
   border: 1px solid $color-border;
-  padding: 2px 12px;
+  background: $color-bg-soft;
 }
-.pb-picker-input { width: 100%; font-size: $fs-small; padding: 9px 0; }
+.pb-tune-input { width: 100%; padding: 9px 0; font-size: $fs-small; }
+.pb-tune-cta { margin-top: 6px; }
 
-.pb-chipscroll { width: 100%; white-space: nowrap; }
+/* ============ 挑选器 ============ */
+.pb-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 12px;
+  border-radius: $radius-md;
+  border: 1px solid $color-border;
+  background: $color-bg-soft;
+}
+.pb-picker-input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  font-size: $fs-small;
+  padding: 9px 0;
+}
+.pb-picker-count {
+  flex: none;
+  min-width: 20px;
+  text-align: right;
+  font-size: $fs-nano;
+  color: $color-text-tertiary;
+}
+
+.pb-chipscroll { width: 100%; white-space: nowrap; flex: none; }
 .pb-chiprow { display: inline-flex; gap: 6px; padding: 2px 0; }
 .pb-pchip {
   display: inline-block;
@@ -302,23 +689,31 @@
 }
 
 .pb-new {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 8px 10px;
   border-radius: $radius-md;
-  background: rgba(16, 185, 129, 0.06);
+  background: $color-primary-a10;
   border: 1px dashed $color-primary-light;
 }
 .pb-new-copy { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pb-new-t { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark; }
 .pb-new-arrow { font-size: 18px; color: $color-primary-dark; line-height: 1; }
 
+.pb-picklist {
+  flex: 1;
+  /* 微信里 ScrollView 当 flex 子项时常要一个显式高度,否则列表不滚、把页脚顶出去 */
+  height: 0;
+  min-height: 0;
+  width: 100%;
+}
 .pb-picker-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-top: 2px;
+  padding: 2px 0 8px;
 }
 .pb-prow {
   display: flex;
@@ -328,25 +723,38 @@
   border-bottom: 1px solid $color-border;
 
   &:last-of-type { border-bottom: none; }
+  &.added {
+    background: $color-primary-a10;
+    border-radius: $radius-md;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
 }
 .pb-prow-copy { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pb-prow-name { font-size: $fs-small; color: $color-text-primary; }
-.pb-prow-sub { font-size: $fs-nano; color: $color-text-tertiary; }
+.pb-prow-sub {
+  font-size: $fs-nano;
+  color: $color-text-tertiary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pb-prow-add {
-  width: 30px; height: 30px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 50%;
-  background: rgba(16, 185, 129, 0.1);
+  flex: none;
+  min-width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-pill;
+  background: $color-primary-a10;
   color: $color-primary-dark;
   font-size: 16px;
   font-weight: $fw-bold;
-  flex-shrink: 0;
 }
 .pb-prow.added .pb-prow-add {
-  width: auto;
   padding: 0 10px;
-  border-radius: $radius-pill;
-  background: $color-bg-soft;
+  background: $color-bg-card;
   color: $color-text-tertiary;
   font-size: $fs-nano;
 }
@@ -359,3 +767,82 @@
   color: $color-text-tertiary;
   padding: 8px 0 2px;
 }
+
+.pb-pickfoot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid $color-divider;
+  background: $color-bg-card;
+}
+.pb-pickfoot-t {
+  flex: 1;
+  min-width: 0;
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pb-pickfoot-btn {
+  flex: none;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  border-radius: $radius-pill;
+  background: $color-primary;
+  color: #fff;
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+}
+
+/* ============ 改名 ============ */
+.pb-rename-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 36px;
+  background: rgba(23, 43, 41, 0.5);
+  z-index: 140;
+}
+.pb-rename {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 18px 14px;
+  border-radius: $radius-lg;
+  background: $color-bg-card;
+}
+.pb-rename-title { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; text-align: center; }
+.pb-rename-inputwrap {
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  padding: 2px 12px;
+}
+.pb-rename-input { width: 100%; padding: 9px 0; font-size: $fs-body; text-align: center; }
+.pb-rename-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+.pb-rename-cancel,
+.pb-rename-ok {
+  flex: 1;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-pill;
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+}
+.pb-rename-cancel { background: $color-bg-soft; color: $color-text-secondary; }
+.pb-rename-ok { background: $color-primary; color: #fff; }

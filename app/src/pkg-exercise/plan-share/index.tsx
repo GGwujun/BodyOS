@@ -130,9 +130,9 @@ export default function PlanSharePage() {
         {!plan && (
           <Button
             className="btn btn--secondary btn--block ps-empty-cta"
-            onClick={() => navigate('/pkg-exercise/plan-pick/index')}
+            onClick={() => navigate('/pkg-exercise/plan-build/index')}
           >
-            去挑一份计划
+            去建一份计划
           </Button>
         )}
         {!!text && (

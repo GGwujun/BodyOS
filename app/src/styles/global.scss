@@ -27,6 +27,9 @@ view, text {
 .fs-h2 { font-size: $fs-h2; font-weight: $fw-medium; }
 .fs-caption { font-size: $fs-caption; color: $color-text-secondary; }
 .fs-mini { font-size: $fs-mini; color: $color-text-secondary; }
+/* 极小辅助字。以前只有 SCSS 变量、没有这个类名,页面里写了 fs-nano 的地方
+   会落回 16px 正文大小 —— 同一句提示在一张卡里比标题还大。 */
+.fs-nano { font-size: $fs-nano; color: $color-text-secondary; }
 
 /* ============ 通用间距 ============ */
 @for $i from 0 through 12 {

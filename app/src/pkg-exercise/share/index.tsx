@@ -116,7 +116,7 @@ export default function SharePage() {
           </Text>
           <Button
             className="btn btn--primary sh-empty-cta"
-            onClick={() => navigate(hasPlan ? '/pkg-exercise/workout/index' : '/pkg-exercise/plan-pick/index')}
+            onClick={() => navigate(hasPlan ? '/pkg-exercise/workout/index' : '/pkg-exercise/plan-build/index')}
           >
             {hasPlan ? '去练一次' : '先建一个计划'}
           </Button>

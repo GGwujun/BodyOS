@@ -220,20 +220,13 @@ export default function PlanView() {
           <Image className="pv-empty-icon" src={planIcon} mode="aspectFit" />
           <Text className="fs-h1">还没有训练计划</Text>
           <Text className="fs-mini text-secondary">
-            现成的先翻一遍,不合适就自己排 —— 都不用先答问题
+            可以用现成模版,也可以按自己的情况排一版 —— 全在一页里改
           </Text>
           <Button
             className="btn btn--primary pv-empty-cta"
-            onClick={() => navigate('/pkg-exercise/plan-pick/index')}
-          >
-            挑一套计划
-          </Button>
-          {/* 模版列表里还有「帮我排」的小入口;空态第二个键留给完全想自己来的人 */}
-          <Button
-            className="btn btn--ghost"
             onClick={() => navigate('/pkg-exercise/plan-build/index')}
           >
-            自己搭一套
+            新建训练计划
           </Button>
         </View>
       </Screen>
@@ -362,12 +355,13 @@ export default function PlanView() {
     toast(`「${d?.title ?? '训练日'}」已加到轮转`, 'none');
   };
 
+  /**
+   * 新建日常运动 —— 去单套编辑器,不在这里先塞一个空壳:
+   * 用户在那边取消/返回时,日常列表不会多出一行没内容的「自主训练 1」。
+   * 保存时才并回计划;日程不动,新的一套默认「未排进固定周」。
+   */
   const addDayToSchedule = () => {
-    // 先建出来,再把人送进编辑器 —— 新的一天是空的,「去编排」是最自然的下一步
-    const before = new Set(plan.days.map((d) => d.key));
-    const next = mutate((p) => E.addDay(p));
-    const created = next.days.find((d) => !before.has(d.key));
-    navigate(`/pkg-exercise/plan-edit/index?day=${encodeURIComponent(created?.key ?? '')}`);
+    navigate('/pkg-exercise/plan-build/index?mode=routine');
   };
 
   const duplicateDayAt = (di: number) => {
@@ -455,7 +449,7 @@ export default function PlanView() {
           className={`pv-tab${tab === 'routines' ? ' on' : ''}`}
           onClick={() => setTab('routines')}
         >
-          日常
+          日常运动
         </Text>
       </View>
 
@@ -759,7 +753,11 @@ export default function PlanView() {
         {/* 计划概要 */}
         <View className="card pv-sum">
           <View className="pv-sum-head">
-            <Text className="fs-h1">{GOAL_ZH[plan.goal]} · 每周 {plan.daysPerWeek} 练</Text>
+            <Text className="fs-h1">
+              {GOAL_ZH[plan.goal]} · {sched.mode === 'rotation'
+                ? (rot.seq.length ? `轮转 ${rot.seq.length} 套` : '还没排轮转')
+                : `每周 ${plan.daysPerWeek} 练`}
+            </Text>
             <Text className="fs-mini text-secondary">已坚持完成 {plan.doneCount} 次</Text>
           </View>
           <View className="pv-badges">
@@ -791,8 +789,11 @@ export default function PlanView() {
               {editDays ? '完成' : '调整'}
             </Text>
           )}
-          <Text className="pv-textbtn pv-textbtn--add" onClick={addDayToSchedule}>＋ 新建训练日</Text>
+          <Text className="pv-textbtn pv-textbtn--add" onClick={addDayToSchedule}>＋ 新建日常运动</Text>
         </View>
+        <Text className="pv-routine-hint">
+          这里管「练什么」;每周哪天练、固定周还是轮转,去「日程」里排。
+        </Text>
 
         {plan.days.map((d, di) => {
           const open = !!dayOpen[d.key];
@@ -817,8 +818,10 @@ export default function PlanView() {
                       ) : (
                         <Text className="pv-routine-tag is-dim">未排进固定周</Text>
                       )}
-                      {loopAt >= 0 && (
+                      {loopAt >= 0 ? (
                         <Text className="pv-routine-tag is-loop">轮转第 {loopAt + 1} 位</Text>
+                      ) : (
+                        <Text className="pv-routine-tag is-dim">未进轮转</Text>
                       )}
                     </View>
                   </View>
@@ -843,7 +846,7 @@ export default function PlanView() {
                   <Text className="pv-routine-op" onClick={() => duplicateDayAt(di)}>复制</Text>
                   <Text
                     className="pv-routine-op"
-                    onClick={() => navigate(`/pkg-exercise/plan-edit/index?day=${encodeURIComponent(d.key)}`)}
+                    onClick={() => navigate(`/pkg-exercise/plan-build/index?mode=routine&day=${encodeURIComponent(d.key)}`)}
                   >
                     编排
                   </Text>
@@ -885,7 +888,7 @@ export default function PlanView() {
                   })}
                   <Text
                     className="pv-routine-edit"
-                    onClick={() => navigate(`/pkg-exercise/plan-edit/index?day=${encodeURIComponent(d.key)}`)}
+                    onClick={() => navigate(`/pkg-exercise/plan-build/index?mode=routine&day=${encodeURIComponent(d.key)}`)}
                   >
                     编排这套动作 / 组次 ›
                   </Text>
@@ -921,7 +924,7 @@ export default function PlanView() {
         </Button>
         <Button
           className="btn btn--secondary btn--block pv-regen"
-          onClick={() => navigate('/pkg-exercise/plan-pick/index')}
+          onClick={() => navigate('/pkg-exercise/plan-build/index?mode=swap')}
         >
           换一套计划
         </Button>
