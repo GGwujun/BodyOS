@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Canvas, Text, View } from '@tarojs/components';
 import Taro, { useShareAppMessage, useShareTimeline } from '@tarojs/taro';
+import { Replay } from '@taroify/icons';
 import Screen from '@/components/Screen';
-import bgAsset from '@/assets/daily-card.jpg';
 import { todayStr } from '@/utils/date';
 import { mediaUrl } from '@/utils/media';
 import { toast } from '@/utils/ui';
@@ -12,13 +12,31 @@ import { getDailyQuote, getWxacode } from '@/services/dailyQuote';
 import { pickFallbackQuote } from '@/constants/dailyQuotes';
 import { dailyVerdict, type DailyVerdict, type VerdictTraining } from '@/engine/dailyVerdict';
 import { loadLogs } from '../engine/store';
-import { drawQuote, drawReport, DAILY_H, DAILY_W, type CardImages, type Ctx2D } from '../engine/daily-card';
+import { drawQuote, drawReport, DAILY_H, DAILY_W, CARD_STYLES, CARD_STYLE_KEYS, type CardImages, type Ctx2D } from '../engine/daily-card';
+import forestBg from '../engine/assets/daily-bg-forest.jpg';
+import paperBg from '../engine/assets/daily-bg-paper.jpg';
 import type { DailySummary } from '@/services/types';
 import './index.scss';
 
 /** 导出 2 倍图:1500×2668,朋友圈点开全屏也清楚 */
 const SCALE = 2;
 const WEEK_ZH = ['日', '一', '二', '三', '四', '五', '六'];
+
+type StyleKey = (typeof CARD_STYLE_KEYS)[number];
+type ContentMode = 'report' | 'quote';
+interface CardPick { style: StyleKey; mode: ContentMode }
+
+/** 六种组合全铺开:进来随机开一张,「换一张」从剩下的里抽 */
+const ALL_COMBOS: CardPick[] = CARD_STYLE_KEYS.flatMap((style) =>
+  (['report', 'quote'] as const).map((mode) => ({ style, mode }))
+);
+
+function randomPick(exclude?: CardPick): CardPick {
+  const pool = exclude
+    ? ALL_COMBOS.filter((c) => !(c.style === exclude.style && c.mode === exclude.mode))
+    : ALL_COMBOS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 
 /** 画布节点上用到的那几个方法 —— Taro 官方类型对 2d canvas 的 node 标注不全(scale/createImage 没有),自己列 */
 interface CanvasNode {
@@ -55,9 +73,9 @@ function verdictOf(today: string, s: DailySummary | null): DailyVerdict {
 }
 
 /**
- * 每日分享卡 —— 发到朋友圈/群里的那张图,两个模板:
- *   成绩单:今天目的达到没有(热量/蛋白质/训练/运动四行证据 + 一句人话点评)
- *   金句:圈外人也看得懂的扎心一句(拉新向)
+ * 每日分享卡 —— 发到朋友圈/群里的那张图。不挑模版:进来随机开一张
+ *   (内容:成绩单 = 今天目的达到没有 / 金句 = 圈外人看得懂的扎心一句 × 板式:墨绿刊/暖纸手账/极简白),
+ *   不喜欢点「换一张」再抽,数据不重拉只重画。
  * 隐私下限:图上没有体重、没有照片、没有昵称,只有「坚持记录 N 天」。
  */
 export default function DailySharePage() {
@@ -66,9 +84,10 @@ export default function DailySharePage() {
      两条路都通,人从哪儿分享都行 */
   useShareAppMessage(() => ({ title: '轻身记 · 记录，是改变的开始', path: '/pages/home/index' }));
   useShareTimeline(() => ({ title: '轻身记 · 记录，是改变的开始' }));
-  const [mode, setMode] = useState<'report' | 'quote'>('report');
+  const [pick, setPick] = useState<CardPick>(() => randomPick());
   const [tmp, setTmp] = useState('');
   const [ready, setReady] = useState(false);
+  const [spin, setSpin] = useState(false); // 「换一换」点一下图标转半圈,200ms 转回来
   // 数据只拼一次,模板切换只重画;图片对象也缓存住,切模板不再重新下载
   const pack = useRef<{
     verdict: DailyVerdict;
@@ -113,7 +132,7 @@ export default function DailySharePage() {
     // 等画布节点就绪再画:首帧 query 拿不到 node 是常见坑
     const timer = setTimeout(paint, 60);
     return () => clearTimeout(timer);
-  }, [ready, mode]);
+  }, [ready, pick]);
 
   /** canvas 的 Image 是异步加载的;失败返回 null,让绘制层走兜底 */
   const loadImg = (canvas: CanvasNode, src: string): Promise<unknown> =>
@@ -137,16 +156,20 @@ export default function DailySharePage() {
       const ctx = canvas.getContext('2d');
       ctx.scale(SCALE, SCALE);
 
-      // 图片只加载一次,后续切模板直接复用
-      if (!imgs.current.bg) imgs.current.bg = await loadImg(canvas, bgAsset);
+      // 图片只加载一次,后续切模板/板式直接复用
       if (qrUrl.current && imgs.current.qr === undefined) {
         imgs.current.qr = await loadImg(canvas, qrUrl.current);
       }
+      // AI 背景同样只加载一次;哪张失败哪张不传,引擎自己退回纯代码画
+      if (imgs.current.bg === undefined) imgs.current.bg = {};
+      if (imgs.current.bg.forest === undefined) imgs.current.bg.forest = await loadImg(canvas, forestBg);
+      if (imgs.current.bg.paper === undefined) imgs.current.bg.paper = await loadImg(canvas, paperBg);
 
-      if (mode === 'report') {
-        drawReport(ctx as unknown as Ctx2D, { dateLabel: dateLabel(today), verdict: data.verdict, recordDays: data.recordDays }, imgs.current);
+      const style = CARD_STYLES[pick.style];
+      if (pick.mode === 'report') {
+        drawReport(ctx as unknown as Ctx2D, { dateLabel: dateLabel(today), verdict: data.verdict, recordDays: data.recordDays }, imgs.current, style);
       } else {
-        drawQuote(ctx as unknown as Ctx2D, { dateLabel: dateLabel(today), quote: data.quote, recordDays: data.recordDays }, imgs.current);
+        drawQuote(ctx as unknown as Ctx2D, { dateLabel: dateLabel(today), quote: data.quote, recordDays: data.recordDays }, imgs.current, style);
       }
       Taro.canvasToTempFilePath({
         canvas,
@@ -181,52 +204,40 @@ export default function DailySharePage() {
   const shareImage = () => {
     if (!tmp) { toast('图片还在生成,稍等一下'); return; }
     track('daily_share_send', 'other');
-    // 微信自带的图片分享面板(能给好友/朋友圈);旧版本没有这个 API 就退回存相册
+    // 微信自带的图片分享面板(能给好友/朋友圈,菜单里自带保存/收藏)。
+    // 老基础库没这个 API、或调起失败 → 退回存相册:保存能力从显性按钮降级成兜底路径,不能丢
     const fn = (Taro as unknown as { showShareImageMenu?: (o: { path: string }) => Promise<unknown> }).showShareImageMenu;
     if (!fn) { saveToAlbum(); return; }
-    fn.call(Taro, { path: tmp }).catch(() => undefined);
+    fn.call(Taro, { path: tmp }).catch((e) => {
+      const msg = String((e as { errMsg?: string })?.errMsg ?? e);
+      if (!msg.includes('cancel')) saveToAlbum();
+    });
   };
 
-  const p = pack.current;
+  /** 换一换:从其余 5 种组合里抽,只重画 canvas —— 数据和图片对象都是缓存住的,不重拉 */
+  const shuffle = () => {
+    if (!tmp) { toast('图片还在生成,稍等一下'); return; }
+    track('daily_share_shuffle', 'other');
+    setSpin(true);
+    setTimeout(() => setSpin(false), 200);
+    setPick(randomPick(pick));
+  };
+
   return (
     <Screen className="ds-page">
-      <View className="card ds-head">
-        <Text className="fs-h1">今日分享卡</Text>
-        <Text className="fs-caption">发到朋友圈或群里,让人一眼看懂「我为什么记录」。图上没有体重、没有照片。</Text>
-      </View>
-
-      <View className="ds-tabs">
-        <Button
-          className={`btn ${mode === 'report' ? 'btn--primary' : 'btn--secondary'} ds-tab`}
-          onClick={() => setMode('report')}
-        >成绩单</Button>
-        <Button
-          className={`btn ${mode === 'quote' ? 'btn--primary' : 'btn--secondary'} ds-tab`}
-          onClick={() => setMode('quote')}
-        >金句</Button>
-      </View>
-
       <View className="card ds-stage">
         <Canvas type="2d" id="daily-card" className="ds-canvas" />
         {!tmp && <Text className="fs-mini text-secondary ds-hint">图片生成中…</Text>}
       </View>
 
+      {/* 双键排沿用旧格局,只是左边从「保存到相册」换成「换一换」——保存收进分享菜单的兜底路径 */}
       <View className="ds-actions">
-        <Button className="btn btn--primary ds-btn" disabled={!tmp} onClick={saveToAlbum}>保存到相册</Button>
-        <Button className="btn btn--secondary ds-btn" disabled={!tmp} onClick={shareImage}>发给朋友</Button>
+        <Button className={`btn btn--secondary ds-btn${spin ? ' spinning' : ''}`} disabled={!tmp} onClick={shuffle}>
+          <Replay size={16} />
+          换一换
+        </Button>
+        <Button className="btn btn--primary ds-btn" disabled={!tmp} onClick={shareImage}>分享给朋友</Button>
       </View>
-
-      {p && mode === 'report' ? (
-        <View className="card ds-note">
-          <Text className="fs-mini ds-note-line">· 成绩单说的是「今天目的达到没有」:热量、蛋白质参与判定,训练和步数如实展示。</Text>
-          <Text className="fs-mini ds-note-line">· 还没记录的行会明说「还没有记录」——这张卡不装样子,空着也发得出去。</Text>
-        </View>
-      ) : null}
-      {p && mode === 'quote' ? (
-        <View className="card ds-note">
-          <Text className="fs-mini ds-note-line">· 金句每天换一条,全站同一天是同一句;发给没在记录的人看,刚好。</Text>
-        </View>
-      ) : null}
     </Screen>
   );
 }

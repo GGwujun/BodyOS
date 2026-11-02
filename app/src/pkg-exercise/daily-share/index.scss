@@ -5,22 +5,22 @@
   background: $color-bg;
   gap: 10px;
 
-  .ds-head { gap: 6px; }
-
-  /* 两个模板是平级选择,不是流程步骤 —— chips 排一行,当前项主色 */
-  .ds-tabs {
-    display: flex;
-    gap: 8px;
-  }
-
-  .ds-tab { flex: 1; }
-
   /* 画布按 9:16 显示(750×1334 的逻辑尺寸),导出 1500×2668。
      老基础库不认 aspect-ratio 时退化成固定尺寸,不会变坏(同 sh-canvas 的做法) */
   .ds-stage {
-    gap: 8px;
+    gap: 10px;
     align-items: center;
   }
+
+  /* 「换一换」按钮里的圆箭头:图标基类写死了灰色,压成随按钮文字色;
+     点一下转半圈 200ms 再转回来,是唯一的按压反馈 */
+  .ds-btn .taroify-icon {
+    margin-right: 4px;
+    color: inherit;
+    transition: transform 0.2s ease;
+  }
+
+  .ds-btn.spinning .taroify-icon { transform: rotate(180deg); }
 
   .ds-canvas {
     width: 300px;
@@ -40,12 +40,4 @@
   }
 
   .ds-btn { flex: 1; }
-
-  .ds-note { gap: 4px; }
-
-  .ds-note-line {
-    display: block;
-    line-height: 18px;
-    color: $color-text-secondary;
-  }
 }

@@ -7,8 +7,10 @@
  *   forest 墨绿刊:深绿渐变满底 + 米白眉题 + 琥珀徽记,最「压得住」的一版;
  *   paper  暖纸手账:暖纸底 + 绿色水洗晕染,卡片浮在上面;
  *   clean  极简白:纯白 + 细线框 + 直角卡,印刷感。
- * 背景不再用图片(旧水彩 JPG 右下角带着生成器水印,而且偏淡),
- * 全部代码绘制:无水印、颜色可控、包体还省一张图。
+ * 背景:AI 画的框式纹理打底 + 分区色罩(文字带重罩锁对比,被白卡挡住的腰部放开,
+ * 画的美感从眉题带/窄条/胶囊带这些「框」里透出来;纹理由 scripts/gen-card-bg.py
+ * 生成,进 engine/assets/)。页面没传图就退化成纯代码绘制 —— 无水印兜底、单测也不用喂图。
+ * clean 极简白不用图,纯白就是它的性格。
  */
 
 import type { DailyVerdict } from '../../engine/dailyVerdict';
@@ -60,7 +62,6 @@ const EYEBROW = '#5c6f64';
 const COMMENT = '#42604f';
 const PAPER = '#fffefa';
 const BAR_TRACK = '#ece7d8';
-const BAR_FLAT = '#e3dece';
 const STATUS_COLOR: Record<string, string> = {
   ok: '#1d7a5e',
   warn: '#c89a3c',
@@ -79,6 +80,8 @@ const BAND_Y = 1128; // 页脚条顶
 
 export interface CardImages {
   qr?: unknown;
+  /** AI 画背景,按板式传(页面预加载后随第 3 参进来);没传就纯代码画。clean 不吃图 */
+  bg?: { forest?: unknown; paper?: unknown };
 }
 
 export interface ReportCardData {
@@ -100,8 +103,8 @@ export interface CardStyle {
   key: string;
   /** 分享页上给用户看的板式名 */
   name: string;
-  /** 整幅背景,代码画 */
-  paintBg(ctx: Ctx2D): void;
+  /** 整幅背景:有图先铺图再压板式色罩,没图纯代码画 */
+  paintBg(ctx: Ctx2D, imgs?: CardImages): void;
   /** 中轴白卡:填充色 / 圆角 / 投影 / 描边,四种参数就能做出三种性格 */
   card: {
     fill: string;
@@ -109,14 +112,16 @@ export interface CardStyle {
     shadow?: { color: string; blur: number; dy: number };
     border?: { color: string; width: number };
   };
-  /** 眉题字色(画在背景上,不进卡) */
+  /** 眉题字色(画在背景上,不进卡);eyebrowRule 是两侧发丝短线的颜色,给了才画 */
   eyebrow: string;
+  eyebrowRule?: string;
   /** 坚持天数徽章 */
   pill: { fill: string; text: string };
-  /** 页脚:bandFill 有值就整条铺色,没有就画一道 hairline */
+  /** 页脚:bandFill 有值就整条铺色,rule 有值画一道 hairline;padBottom 让页脚区底部留白(极简白给外框线让 26) */
   footer: {
     bandFill?: string;
     rule?: string;
+    padBottom?: number;
     ink: string;
     sub: string;
     caption: string;
@@ -137,7 +142,26 @@ export const CARD_STYLES: Record<'forest' | 'paper' | 'clean', CardStyle> = {
   forest: {
     key: 'forest',
     name: '墨绿刊',
-    paintBg(ctx) {
+    paintBg(ctx, imgs) {
+      // AI 画打底 + 分区色罩:眉题带(0-168 白字)重罩锁对比,中段被白卡挡住、
+      // 只在两侧窄条和胶囊带露出 —— 放开到 0.24-0.40 让画从「框」里透出来
+      // (全幅重罩会把画蒙成一层纱,出不来质感);页脚带本就有整条 bandFill 盖着,
+      // 深色那两档是保险。stops 与 gen-card-bg.py 的 FOREST_STOPS 逐值对应
+      if (imgs?.bg?.forest) {
+        ctx.drawImage(imgs.bg.forest, 0, 0, DAILY_W, DAILY_H);
+        ctx.fillStyle = vGrad(ctx, 0, DAILY_H, [
+          [0, 'rgba(22,96,73,0.86)'],
+          [0.126, 'rgba(22,96,73,0.80)'],
+          [0.157, 'rgba(16,80,62,0.28)'],
+          [0.697, 'rgba(16,80,62,0.24)'],
+          [0.712, 'rgba(16,80,62,0.36)'],
+          [0.843, 'rgba(15,75,58,0.36)'],
+          [0.852, 'rgba(14,70,54,0.90)'],
+          [1, 'rgba(14,70,54,0.90)']
+        ]);
+        ctx.fillRect(0, 0, DAILY_W, DAILY_H);
+        return;
+      }
       ctx.fillStyle = vGrad(ctx, 0, DAILY_H, [[0, '#2f8c6d'], [0.5, '#1e6e54'], [1, '#0e4636']]);
       ctx.fillRect(0, 0, DAILY_W, DAILY_H);
       dot(ctx, 665, -50, 300, 'rgba(247,244,235,0.06)');
@@ -146,6 +170,7 @@ export const CARD_STYLES: Record<'forest' | 'paper' | 'clean', CardStyle> = {
     },
     card: { fill: PAPER, radius: 36, shadow: { color: 'rgba(6,32,24,0.32)', blur: 30, dy: 14 } },
     eyebrow: 'rgba(247,244,235,0.92)',
+    eyebrowRule: 'rgba(247,244,235,0.45)',
     pill: { fill: '#eabf63', text: '#3d2b06' },
     footer: {
       bandFill: '#0e4636',
@@ -158,15 +183,41 @@ export const CARD_STYLES: Record<'forest' | 'paper' | 'clean', CardStyle> = {
   paper: {
     key: 'paper',
     name: '暖纸手账',
-    paintBg(ctx) {
+    paintBg(ctx, imgs) {
+      // 纸纹/花环打底 + 分区暖纸罩:眉题带和页脚带(深字直接落底)重罩保对比,
+      // 中段被白卡挡住、只在窄条和胶囊带露出 —— 放开让纸纹呼吸。
+      // stops 与 gen-card-bg.py 的 PAPER_STOPS 逐值对应
+      if (imgs?.bg?.paper) {
+        ctx.drawImage(imgs.bg.paper, 0, 0, DAILY_W, DAILY_H);
+        ctx.fillStyle = vGrad(ctx, 0, DAILY_H, [
+          [0, 'rgba(247,244,235,0.88)'],
+          [0.126, 'rgba(247,244,235,0.82)'],
+          [0.157, 'rgba(247,244,235,0.30)'],
+          [0.697, 'rgba(247,244,235,0.26)'],
+          [0.712, 'rgba(247,244,235,0.38)'],
+          [0.843, 'rgba(247,244,235,0.40)'],
+          [0.852, 'rgba(247,244,235,0.82)'],
+          [1, 'rgba(247,244,235,0.84)']
+        ]);
+        ctx.fillRect(0, 0, DAILY_W, DAILY_H);
+        return;
+      }
       ctx.fillStyle = '#f7f4eb';
       ctx.fillRect(0, 0, DAILY_W, DAILY_H);
       dot(ctx, 745, 130, 330, 'rgba(23,107,85,0.07)');
       dot(ctx, -40, 730, 260, 'rgba(23,107,85,0.06)');
       dot(ctx, 700, 1230, 200, 'rgba(200,154,60,0.06)');
     },
-    card: { fill: PAPER, radius: 36, shadow: { color: 'rgba(15,74,58,0.18)', blur: 26, dy: 12 } },
+    card: {
+      fill: PAPER,
+      radius: 36,
+      shadow: { color: 'rgba(15,74,58,0.26)', blur: 32, dy: 12 },
+      // 白卡 #fffefa 和暖纸底 #f7f4eb 只差几个色值,影子偏软(dy 朝下,顶边没影子帮衬),
+      // 顶边全靠这圈描边扛,再淡就会「融进底里」
+      border: { color: 'rgba(15,74,58,0.12)', width: 2 }
+    },
     eyebrow: EYEBROW,
+    eyebrowRule: 'rgba(15,74,58,0.25)',
     pill: { fill: INK_STRONG, text: PAPER },
     footer: {
       rule: 'rgba(15,74,58,0.14)',
@@ -182,7 +233,7 @@ export const CARD_STYLES: Record<'forest' | 'paper' | 'clean', CardStyle> = {
     paintBg(ctx) {
       ctx.fillStyle = '#fffefa';
       ctx.fillRect(0, 0, DAILY_W, DAILY_H);
-      ctx.strokeStyle = 'rgba(15,74,58,0.12)';
+      ctx.strokeStyle = 'rgba(15,74,58,0.15)';   // hairline 也要压得住朋友圈缩略图的压缩
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(26, 26);
@@ -192,11 +243,16 @@ export const CARD_STYLES: Record<'forest' | 'paper' | 'clean', CardStyle> = {
       ctx.closePath();
       ctx.stroke();
     },
-    card: { fill: '#fffefa', radius: 8, border: { color: 'rgba(15,74,58,0.10)', width: 2 } },
+    // 卡色和底色同为 #fffefa,卡的轮廓全压在这圈描边上——和外框同色(0.15)还是会被读成「没有卡」
+    // (外框圈的是整页,闭合感强;卡描边两侧同白,得比外框再强一档才立得住)
+    card: { fill: '#fffefa', radius: 8, border: { color: 'rgba(15,74,58,0.18)', width: 2 } },
     eyebrow: '#8a958f',
+    eyebrowRule: 'rgba(15,74,58,0.25)',
     pill: { fill: INK_STRONG, text: PAPER },
     footer: {
-      rule: 'rgba(15,74,58,0.16)',
+      // 极简白不画 hairline:外框已经把整幅圈住,再横一道线是重复分隔;
+      // 页脚底部让 34,码卡与框线留 18px——两条近平行的细线隔太近会显得挤
+      padBottom: 34,
       ink: INK,
       sub: '#5c6f64',
       caption: '#6b7d72',
@@ -209,6 +265,9 @@ export const CARD_STYLE_KEYS = Object.keys(CARD_STYLES) as Array<keyof typeof CA
 
 /* ============ 纯排版计算(可单测) ============ */
 
+/** 这些符号不许落在新行开头(行首禁则):折行时把切口往上带,「——」也不会被拦腰拆开 */
+const NO_LINE_START = '，。、！？：；）」』》…—';
+
 /** 按最大宽折行;超过 maxLines 截断加省略号。返回行数组(空文本返回 ['']) */
 export function wrapLines(ctx: Ctx2D, text: string, maxWidth: number, maxLines: number): string[] {
   if (!text) return [''];
@@ -217,7 +276,19 @@ export function wrapLines(ctx: Ctx2D, text: string, maxWidth: number, maxLines: 
   while (rest.length > 0 && lines.length < maxLines) {
     let cut = rest.length;
     while (cut > 1 && ctx.measureText(rest.slice(0, cut)).width > maxWidth) cut -= 1;
+    // 行首禁则里最扎眼的一种:破折号「——」不能从中间断开。
+    // 贪心 cut 停在破折号中间时,优先把整段悬挂到行末(容忍 60px),挂不下就整段推到下一行
+    let runStart = cut;
+    while (runStart > 0 && rest[runStart - 1] === '—') runStart -= 1;
+    if (runStart < cut) {
+      let runEnd = cut;
+      while (runEnd < rest.length && rest[runEnd] === '—') runEnd += 1;
+      if (ctx.measureText(rest.slice(0, runEnd)).width <= maxWidth + 60) cut = runEnd;
+      else cut = runStart;
+    }
     if (cut <= 1) cut = 1;
+    // 注意 rest[cut] 在「整段都放得下」时是 undefined,includes('') 恒真,必须先判空
+    while (cut > 1 && rest[cut] != null && NO_LINE_START.includes(rest[cut])) cut -= 1;
     const isLast = rest.length - cut <= 0 || lines.length === maxLines - 1;
     // 最后一行放不下整段时收个尾:再让出省略号的宽度
     if (isLast && rest.length - cut > 0) {
@@ -238,6 +309,15 @@ export function fitHeadlineSize(ctx: Ctx2D, text: string, maxWidth: number): num
     if (ctx.measureText(text).width <= maxWidth) return size;
   }
   return 44;
+}
+
+/** 金句字号:52 起步;52 装不进两行(要折第三行吊尾巴)就试 48,两句能收住就用 48 */
+export function fitQuoteSize(ctx: Ctx2D, text: string, maxWidth: number): number {
+  for (const size of [52, 48]) {
+    ctx.font = `700 ${size}px sans-serif`;
+    if (wrapLines(ctx, text, maxWidth, 3).length <= 2) return size;
+  }
+  return 52;
 }
 
 /** 判定文案里的半角逗号是给日志看的,上卡换成全角才像个句子 */
@@ -287,12 +367,24 @@ function tick(ctx: Ctx2D, cx: number, y: number, halfW: number, color: string, w
   ctx.restore();
 }
 
-/** 顶上那行小眉题:模板名 + 日期 */
+/** 顶上那行小眉题:模板名 + 日期,两侧配发丝短线,像刊头 */
 function drawEyebrow(ctx: Ctx2D, kind: string, dateLabel: string, style: CardStyle): void {
+  const full = `${kind} · ${dateLabel}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = style.eyebrow;
   ctx.font = '400 28px sans-serif';
-  ctx.fillText(`${kind} · ${dateLabel}`, DAILY_W / 2, 106);
+  ctx.fillText(full, DAILY_W / 2, 106);
+  if (!style.eyebrowRule) return;
+  const gap = ctx.measureText(full).width / 2 + 22;
+  ctx.strokeStyle = style.eyebrowRule;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(DAILY_W / 2 - gap - 36, 97);
+  ctx.lineTo(DAILY_W / 2 - gap, 97);
+  ctx.moveTo(DAILY_W / 2 + gap, 97);
+  ctx.lineTo(DAILY_W / 2 + gap + 36, 97);
+  ctx.stroke();
 }
 
 /** 中轴白卡:按板式上投影/描边 */
@@ -334,7 +426,7 @@ function drawStreak(ctx: Ctx2D, recordDays: number, style: CardStyle): void {
   ctx.font = '600 28px sans-serif';
   const w = ctx.measureText(text).width + 112;
   const x = (DAILY_W - w) / 2;
-  const y = 976;
+  const y = 996; // 卡底 936 与页脚之间 60/88 分这段留白,别让胶囊吊在半空
   ctx.save();
   ctx.shadowColor = 'rgba(15,74,58,0.26)';
   ctx.shadowBlur = 16;
@@ -350,9 +442,12 @@ function drawStreak(ctx: Ctx2D, recordDays: number, style: CardStyle): void {
 /**
  * 底部品牌条:墨绿刊整条铺色(和渐变底无缝);另两版走 hairline 分隔。
  * 左边品牌(小标方块 + 字),右边小程序码白卡(没码画绿圆章,别让角落空着)。
+ * 整块以页脚区中轴竖直居中:极简白有外框(padBottom 26),区矮一点,
+ * 码卡再按 1156 摆就会贴死框线,所以所有纵向坐标都从中轴推。
  */
 function drawFooter(ctx: Ctx2D, imgs: CardImages, style: CardStyle): void {
   const f = style.footer;
+  const midY = BAND_Y + (DAILY_H - (f.padBottom ?? 0) - BAND_Y) / 2;
   if (f.bandFill) {
     ctx.fillStyle = f.bandFill;
     ctx.fillRect(0, BAND_Y, DAILY_W, DAILY_H - BAND_Y);
@@ -361,43 +456,44 @@ function drawFooter(ctx: Ctx2D, imgs: CardImages, style: CardStyle): void {
     ctx.fillRect(56, BAND_Y + 18, DAILY_W - 112, 2);
   }
 
-  // 品牌小标:方块 + 「轻」
+  const chipY = Math.round(midY - 42); // 品牌小标:方块 + 「轻」
+  const qrY = Math.round(midY - 75);   // 小程序码白卡 150,码 124
   ctx.fillStyle = f.chip.fill;
-  roundRect(ctx, 56, 1189, 84, 84, 22);
+  roundRect(ctx, 56, chipY, 84, 84, 22);
   ctx.fillStyle = f.chip.mark;
   ctx.textAlign = 'center';
   ctx.font = '700 48px sans-serif';
-  ctx.fillText('轻', 98, 1247);
+  ctx.fillText('轻', 98, chipY + 58);
   ctx.textAlign = 'left';
   ctx.fillStyle = f.ink;
   ctx.font = '700 40px sans-serif';
-  ctx.fillText('轻身记', 162, 1218);
+  ctx.fillText('轻身记', 162, chipY + 29);
   ctx.fillStyle = f.sub;
   ctx.font = '400 22px sans-serif';
-  ctx.fillText('记录，是改变的开始', 163, 1262);
+  ctx.fillText('记录，是改变的开始', 163, chipY + 73);
 
-  // 小程序码:白卡 150,码 124;没码画绿圆章兜底
+  // 没码画绿圆章兜底
   ctx.textAlign = 'right';
   ctx.fillStyle = f.caption;
   ctx.font = '400 20px sans-serif';
-  ctx.fillText('扫码进小程序', 518, 1240);
+  ctx.fillText('扫码进小程序', 518, Math.round(midY) + 9);
   ctx.fillStyle = PAPER;
-  roundRect(ctx, 542, 1156, 150, 150, 24);
+  roundRect(ctx, 542, qrY, 150, 150, 24);
   if (imgs.qr) {
-    ctx.drawImage(imgs.qr, 555, 1169, 124, 124);
+    ctx.drawImage(imgs.qr, 555, qrY + 13, 124, 124);
   } else {
-    dot(ctx, 617, 1231, 46, '#176b55');
+    dot(ctx, 617, qrY + 75, 46, '#176b55');
     ctx.fillStyle = PAPER;
     ctx.textAlign = 'center';
     ctx.font = '700 42px sans-serif';
-    ctx.fillText('轻', 617, 1246);
+    ctx.fillText('轻', 617, qrY + 90);
   }
 }
 
 /** 模板一:今日成绩单 */
 export function drawReport(ctx: Ctx2D, data: ReportCardData, imgs: CardImages, style: CardStyle = CARD_STYLES.forest): void {
   ctx.save();
-  style.paintBg(ctx);
+  style.paintBg(ctx, imgs);
   drawEyebrow(ctx, '今日成绩单', data.dateLabel, style);
   drawCard(ctx, style);
 
@@ -428,7 +524,8 @@ export function drawReport(ctx: Ctx2D, data: ReportCardData, imgs: CardImages, s
   }
   // 标题下的主色短刻度:颜色跟着「最大的那个问题」走
   const worst = data.verdict.rows.find((r) => r.status === 'bad' || r.status === 'warn')?.status;
-  tick(ctx, DAILY_W / 2, 292, 30, worst ? STATUS_COLOR[worst] : data.verdict.empty ? '#9db3a6' : STATUS_COLOR.ok);
+  const accent = worst ? STATUS_COLOR[worst] : data.verdict.empty ? '#9db3a6' : STATUS_COLOR.ok;
+  tick(ctx, DAILY_W / 2, 292, 30, accent);
 
   // 四行证据:状态圆点 + 标签左 / 数值右 + 进度条(没数据的行画刻意留白细线)
   const rows = data.verdict.rows;
@@ -449,18 +546,27 @@ export function drawReport(ctx: Ctx2D, data: ReportCardData, imgs: CardImages, s
       ctx.fillStyle = STATUS_COLOR[row.status] ?? STATUS_COLOR.ok;
       roundRect(ctx, PAD_L, y + 16, Math.max(16, ((PAD_R - PAD_L) * row.pct) / 100), 10, 5);
     } else {
-      ctx.fillStyle = BAR_FLAT;
-      ctx.fillRect(PAD_L, y + 19, PAD_R - PAD_L, 4);
+      // 没数据的行走同形 ghost 轨道:同一把「空尺子」,同形同色、只缺填充,
+      // 四行节奏不被打断,又一眼看出「这行没得比」
+      // (试过更深一档的底色,视觉上会被误读成实心数据条,不行)
+      ctx.fillStyle = BAR_TRACK;
+      roundRect(ctx, PAD_L, y + 16, PAD_R - PAD_L, 10, 5);
     }
   });
 
-  // 人话点评:浅绿衬底 + 左侧主色竖条,居中放在余下的空间里
+  // 人话点评:衬底和左侧竖条跟着判定走(刻度线同色),别让「红数据配绿点评」打架
+  const TINT: Record<string, string> = {
+    ok: 'rgba(29,122,94,0.07)',
+    warn: 'rgba(200,154,60,0.10)',
+    bad: 'rgba(194,91,74,0.07)',
+    none: 'rgba(157,179,166,0.12)'
+  };
   const commentLines = wrapLines(ctx, zh(data.verdict.comment), 484, 2);
   const bandH = 40 + commentLines.length * 42;
   const bandY = 698 + Math.round((194 - bandH) / 2);
-  ctx.fillStyle = 'rgba(23,107,85,0.07)';
+  ctx.fillStyle = TINT[worst ?? (data.verdict.empty ? 'none' : 'ok')];
   roundRect(ctx, 99, bandY, 552, bandH, 18);
-  ctx.fillStyle = '#176b55';
+  ctx.fillStyle = accent;
   roundRect(ctx, 99, bandY + 18, 6, bandH - 36, 3);
   ctx.fillStyle = COMMENT;
   ctx.textAlign = 'left';
@@ -476,31 +582,30 @@ export function drawReport(ctx: Ctx2D, data: ReportCardData, imgs: CardImages, s
 /** 模板二:金句 */
 export function drawQuote(ctx: Ctx2D, data: QuoteCardData, imgs: CardImages, style: CardStyle = CARD_STYLES.forest): void {
   ctx.save();
-  style.paintBg(ctx);
+  style.paintBg(ctx, imgs);
   drawEyebrow(ctx, '今日一句', data.dateLabel, style);
   drawCard(ctx, style);
 
   // 一对大引号当装饰:左上「右下」,把金句的对角撑住,卡不至于两头空
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(23,107,85,0.16)';
+  ctx.fillStyle = 'rgba(23,107,85,0.20)';
   ctx.font = '700 130px sans-serif';
   ctx.fillText('「', 88, 300);
   ctx.textAlign = 'right';
   ctx.fillText('」', 662, 892);
 
-  // 金句本体:最多三行,和副句、刻度线作为一整块在卡内心区(230–870)光学居中
-  ctx.font = '700 52px sans-serif';
+  // 金句本体:最多三行,和副句、刻度线作为一整块在卡内光学居中(大字是视觉重心,区段略下移才不显头重)
+  const qs = fitQuoteSize(ctx, zh(data.quote.text), TEXT_W);
+  ctx.font = `700 ${qs}px sans-serif`;
   const lines = wrapLines(ctx, zh(data.quote.text), TEXT_W, 3);
   const blockH = lines.length * 84 + 52;
-  const top = 230 + Math.round((640 - blockH) / 2);
+  const top = 260 + Math.round((640 - blockH) / 2);
   const firstY = top + 40;
   ctx.fillStyle = INK;
   ctx.textAlign = 'center';
   lines.forEach((l, i) => ctx.fillText(l, DAILY_W / 2, firstY + i * 84));
 
   const tickY = firstY + (lines.length - 1) * 84 + 40;
-
-  const tickY = firstY + (lines.length - 1) * 74 + 40;
   tick(ctx, DAILY_W / 2, tickY, 26, '#176b55', 4);
   ctx.fillStyle = SUB;
   ctx.font = '400 28px sans-serif';

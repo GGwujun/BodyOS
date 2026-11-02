@@ -5,7 +5,7 @@
  *   cd app && npx tsc -p tsconfig.smoke.json && node scripts/preview-daily-card.mjs
  * 字体宽度是近似(CJK≈1em、ASCII≈0.55em),只为预览排版,真机以 canvas measureText 为准。
  */
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -50,6 +50,7 @@ function textWidth(t, size) {
 function makeCtx(W, H) {
   const parts = [];
   const grads = [];
+  const shadowDefs = [];
   let path = [];
   let open = false; // 当前子路径是否已开始(M/L 之后);arc 接续用 L 才不会断出毛边
   let fillStyle = '#000';
@@ -57,22 +58,34 @@ function makeCtx(W, H) {
   let lineWidth = 1;
   let lineCap = '';
   let lineJoin = '';
+  let shColor = '';
+  let shBlur = 0;
+  let shDy = 0;
   let font = '400 28px sans-serif';
   let textAlign = 'left';
   let textBaseline = 'alphabetic';
   const stack = [];
+  let filterSeq = 0;
 
   const cur = () => {
     const m = /^(\d+)\s+(\d+(?:\.\d+)?)px\s+(.+)$/.exec(font) || [null, '400', '28', 'sans-serif'];
     return { weight: m[1], size: parseFloat(m[2]), family: m[3].replace(/sans-serif/, '"Microsoft YaHei", "Noto Sans SC", sans-serif') };
   };
   const fillOf = (c) => (c && typeof c === 'object' && c.__id) ? `url(#${c.__id})` : cssColor(c);
+  /** canvas 的 shadow* 在 SVG 里对应 feDropShadow(真机 canvas 原生支持,这里只为预览) */
+  const withShadow = (tag) => {
+    if (!(shBlur > 0) || !shColor) return tag;
+    const { r, g, b, a } = parseColor(shColor);
+    const id = `shd${filterSeq++}`;
+    shadowDefs.push(`<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="${shDy}" stdDeviation="${shBlur / 2}" flood-color="rgb(${r},${g},${b})" flood-opacity="${a}"/></filter>`);
+    return `<g filter="url(#${id})">${tag}</g>`;
+  };
   const flushPath = (op = 'fill') => {
     if (!path.length) return;
     const paint = op === 'stroke'
       ? `fill="none" stroke="${fillOf(strokeStyle)}" stroke-width="${lineWidth}"${lineCap ? ` stroke-linecap="${lineCap}"` : ''}${lineJoin ? ` stroke-linejoin="${lineJoin}"` : ''}`
       : `fill="${fillOf(fillStyle)}"`;
-    parts.push(`<path d="${path.join(' ')}" ${paint}/>`);
+    parts.push(withShadow(`<path d="${path.join(' ')}" ${paint}/>`));
     path = [];
     open = false;
   };
@@ -96,8 +109,8 @@ function makeCtx(W, H) {
       grads.push({ id, x0, y0, x1, y1, stops });
       return { addColorStop: (o, c) => stops.push([o, c]), __id: id };
     },
-    save() { stack.push({ fillStyle, strokeStyle, lineWidth, lineCap, lineJoin, font, textAlign, textBaseline }); },
-    restore() { const s = stack.pop(); if (s) ({ fillStyle, strokeStyle, lineWidth, lineCap, lineJoin, font, textAlign, textBaseline } = s); },
+    save() { stack.push({ fillStyle, strokeStyle, lineWidth, lineCap, lineJoin, shColor, shBlur, shDy, font, textAlign, textBaseline }); },
+    restore() { const s = stack.pop(); if (s) ({ fillStyle, strokeStyle, lineWidth, lineCap, lineJoin, shColor, shBlur, shDy, font, textAlign, textBaseline } = s); },
     beginPath() { flushPath(); },
     moveTo(x, y) { path.push(`M${x.toFixed(1)} ${y.toFixed(1)}`); open = true; },
     lineTo(x, y) { if (!open) { path.push(`M${x.toFixed(1)} ${y.toFixed(1)}`); open = true; } path.push(`L${x.toFixed(1)} ${y.toFixed(1)}`); },
@@ -120,7 +133,7 @@ function makeCtx(W, H) {
     closePath() { path.push('Z'); open = false; },
     fill() { flushPath('fill'); },
     stroke() { flushPath('stroke'); },
-    fillRect(x, y, w, h) { flushPath(); parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fillOf(fillStyle)}"/>`); },
+    fillRect(x, y, w, h) { flushPath(); parts.push(withShadow(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fillOf(fillStyle)}"/>`)); },
     fillText(t, x, y) {
       flushPath();
       const { weight, size, family } = cur();
@@ -129,7 +142,7 @@ function makeCtx(W, H) {
       if (textBaseline === 'middle') dy = size * 0.36;
       else if (textBaseline === 'top') dy = size * 0.88;
       else if (textBaseline === 'alphabetic') dy = 0;
-      parts.push(`<text x="${x}" y="${y + dy}" font-family='${family}' font-size="${size}" font-weight="${weight}" fill="${fillOf(fillStyle)}" text-anchor="${anchor}">${String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`);
+      parts.push(withShadow(`<text x="${x}" y="${y + dy}" font-family='${family}' font-size="${size}" font-weight="${weight}" fill="${fillOf(fillStyle)}" text-anchor="${anchor}">${String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`));
     },
     measureText(t) { const { size } = cur(); return { width: textWidth(t, size) }; },
     drawImage(src, dx, dy, dw, dh) {
@@ -146,14 +159,18 @@ function makeCtx(W, H) {
   Object.defineProperty(api, 'lineWidth', { get: () => lineWidth, set: (v) => { lineWidth = v; } });
   Object.defineProperty(api, 'lineCap', { get: () => lineCap, set: (v) => { lineCap = v; } });
   Object.defineProperty(api, 'lineJoin', { get: () => lineJoin, set: (v) => { lineJoin = v; } });
+  Object.defineProperty(api, 'shadowColor', { get: () => shColor, set: (v) => { shColor = v; } });
+  Object.defineProperty(api, 'shadowBlur', { get: () => shBlur, set: (v) => { shBlur = v; } });
+  Object.defineProperty(api, 'shadowOffsetY', { get: () => shDy, set: (v) => { shDy = v; } });
   return {
     api,
     svg() {
       flushPath();
-      const defs = grads.length
-        ? `<defs>${grads.map((g) => `<linearGradient id="${g.id}" gradientUnits="userSpaceOnUse" x1="${g.x0}" y1="${g.y0}" x2="${g.x1}" y2="${g.y1}">${g.stops.map(([o, c]) => `<stop offset="${o}" stop-color="${cssColor(c)}"/>`).join('')}</linearGradient>`).join('')}</defs>`
+      const gradDefs = grads.length
+        ? grads.map((g) => `<linearGradient id="${g.id}" gradientUnits="userSpaceOnUse" x1="${g.x0}" y1="${g.y0}" x2="${g.x1}" y2="${g.y1}">${g.stops.map(([o, c]) => `<stop offset="${o}" stop-color="${cssColor(c)}"/>`).join('')}</linearGradient>`).join('')
         : '';
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${defs}${parts.join('\n')}</svg>`;
+      const allDefs = gradDefs + shadowDefs.join('');
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${allDefs ? `<defs>${allDefs}</defs>` : ''}${parts.join('\n')}</svg>`;
     }
   };
 }
@@ -169,6 +186,10 @@ function render(name, draw) {
   writeFileSync(resolve(OUT, name), png);
   console.log('wrote', name, png.length, 'B');
 }
+
+// AI 背景就是引擎 assets 里那两张(预览所见即所 shipped);resvg 吃 data URI
+const bgOf = (p) => `data:image/jpeg;base64,${readFileSync(resolve(HERE, '../src/pkg-exercise/engine/assets', p)).toString('base64')}`;
+const BGS = { forest: bgOf('daily-bg-forest.jpg'), paper: bgOf('daily-bg-paper.jpg') };
 
 const days = {
   good: V.dailyVerdict({
@@ -188,10 +209,12 @@ const QUOTE = { text: '白天沙拉,深夜烧烤——身体都替你记着账�
 
 for (const key of C.CARD_STYLE_KEYS) {
   const style = C.CARD_STYLES[key];
-  render(`daily-${key}-report.png`, (ctx) => C.drawReport(ctx, { dateLabel: '10月25日 · 周日', verdict: days.good, recordDays: 9 }, {}, style));
-  render(`daily-${key}-quote.png`, (ctx) => C.drawQuote(ctx, { dateLabel: '10月25日 · 周日', quote: QUOTE, recordDays: 9 }, {}, style));
+  render(`daily-${key}-report.png`, (ctx) => C.drawReport(ctx, { dateLabel: '10月25日 · 周日', verdict: days.good, recordDays: 9 }, { bg: BGS }, style));
+  render(`daily-${key}-quote.png`, (ctx) => C.drawQuote(ctx, { dateLabel: '10月25日 · 周日', quote: QUOTE, recordDays: 9 }, { bg: BGS }, style));
 }
+// 兜底:页面没喂图时退化成纯代码画,这条路径也得能看
+render('daily-forest-report-nobg.png', (ctx) => C.drawReport(ctx, { dateLabel: '10月25日 · 周日', verdict: days.good, recordDays: 9 }, {}, C.CARD_STYLES.forest));
 // 默认板式(墨绿刊)再看两种数据形态:糟糕的一天 / 没设目标
-render('daily-forest-report-bad.png', (ctx) => C.drawReport(ctx, { dateLabel: '10月25日 · 周日', verdict: days.bad, recordDays: 9 }, {}, C.CARD_STYLES.forest));
-render('daily-forest-report-empty.png', (ctx) => C.drawReport(ctx, { dateLabel: '10月25日 · 周日', verdict: days.empty, recordDays: 9 }, {}, C.CARD_STYLES.forest));
+render('daily-forest-report-bad.png', (ctx) => C.drawReport(ctx, { dateLabel: '10月25日 · 周日', verdict: days.bad, recordDays: 9 }, { bg: BGS }, C.CARD_STYLES.forest));
+render('daily-forest-report-empty.png', (ctx) => C.drawReport(ctx, { dateLabel: '10月25日 · 周日', verdict: days.empty, recordDays: 9 }, { bg: BGS }, C.CARD_STYLES.forest));
 console.log('全部出图完成 →', OUT);

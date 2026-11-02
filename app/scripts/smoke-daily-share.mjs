@@ -32,7 +32,7 @@ function fakeCtx(charWidth = 13) {
   return {
     calls,
     get fillStyle() { return fillStyle; },
-    set fillStyle(v) { fillStyle = v; },
+    set fillStyle(v) { calls.push(['fillStyle', v]); fillStyle = v; },
     strokeStyle: '', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter',
     shadowColor: '', shadowBlur: 0, shadowOffsetY: 0,
     font: '', textAlign: 'left', textBaseline: 'alphabetic',
@@ -153,6 +153,19 @@ section('折行:超宽就换行,行数用完就收省略号');
   const cut = C.wrapLines(fakeCtx(13), '一'.repeat(200), 620, 3);
   ok('三行封顶,末行带省略号', cut.length === 3 && cut[2].endsWith('…'));
   ok('空文本返回一行空串(别让 fillText 画 undefined)', C.wrapLines(fakeCtx(), '', 620, 2).join('') === '');
+  ok('整段放得下就一整行(includes(\'\') 恒真的坑不许回来)', (() => {
+    const lines = C.wrapLines(fakeCtx(13), '短句就是一行', 620, 2);
+    return lines.length === 1 && lines[0] === '短句就是一行';
+  })());
+  ok('句读不许上行首:切口落在「，」前就再收一个字', (() => {
+    // 9 字 117px 放得下,贪心切口正好停在「，」前 → 往回收一字,「，」跟着前文走
+    const lines = C.wrapLines(fakeCtx(13), '一二三四五六七八九，十', 117, 2);
+    return lines.join('') === '一二三四五六七八九，十' && lines.every((l) => !/^[，。、！？：；）」』》…—]/.test(l));
+  })());
+  ok('破折号「——」不从中间断开(整段悬挂到行末)', (() => {
+    const lines = C.wrapLines(fakeCtx(13), '烧烤——身体', 39, 2);
+    return lines[0] === '烧烤——' && lines[1] === '身体';
+  })());
 }
 
 /** 字号感知的假 ctx:measureText 跟着 ctx.font 里的字号走(缩号测试要用) */
@@ -169,6 +182,11 @@ ok('短标题保持 56', C.fitHeadlineSize(fakeCtx(13), '今天,身体及格了 
 ok('56 放不下先试 52,52 放得下就用 52', C.fitHeadlineSize(scaledCtx(1.15), '今天,身体及格了 ✓', 620) === 52);
 ok('一路放不下就到 44 兜底', C.fitHeadlineSize(fakeCtx(70), '今天,身体及格了 ✓', 620) === 44);   // 假 ctx 宽度不随字号变 → 每档都放不下
 ok('44 也放不下也就 44 了,不出负号', C.fitHeadlineSize(fakeCtx(200), '今天,热量超了', 620) === 44);
+
+section('金句字号:52 起步,要折第三行吊尾巴就降 48');
+ok('52 下三行、48 下两句收得住 → 用 48(默认库第一句正是这个形态)', C.fitQuoteSize(scaledCtx(1.13), '白天沙拉，深夜烧烤——身体都替你记着账呢', C.TEXT_W) === 48);
+ok('短句保持 52', C.fitQuoteSize(scaledCtx(1.13), '短句', C.TEXT_W) === 52);
+ok('48 也收不住(三行就是三行)就还是 52', C.fitQuoteSize(scaledCtx(1.6), '白天沙拉，深夜烧烤——身体都替你记着账呢', C.TEXT_W) === 52);
 
 /* ============ 画一遍 ============ */
 
@@ -201,13 +219,42 @@ section('成绩单:画出来的字对不对');
 }
 {
   const ctx = fakeCtx();
-  C.drawReport(ctx, { dateLabel: 'x', verdict: verdict(), recordDays: 1 }, { bg: 'BG', qr: 'QR' });
-  ok('背景整幅铺满', ctx.calls.some((c) => c[0] === 'drawImage' && c[1] === 'BG' && c[4] === C.DAILY_W && c[5] === C.DAILY_H));
+  C.drawReport(ctx, { dateLabel: 'x', verdict: verdict(), recordDays: 1 }, { qr: 'QR' });
+  ok('背景代码画满整幅(没喂图就纯代码画,水印问题从根上没了)', ctx.calls.some((c) => c[0] === 'fillRect' && c[1] === 0 && c[2] === 0 && c[3] === C.DAILY_W && c[4] === C.DAILY_H));
   ok('有码就贴码(124 宽),圆章不出场', ctx.calls.some((c) => c[0] === 'drawImage' && c[1] === 'QR' && c[4] === 124) && !ctx.calls.some((c) => c[0] === 'arc' && c[3] === 46));
-  ok('无背景时铺纸色兜底,不透明底也能出卡', (() => {
+  ok('三板式都能出卡,版面骨架同源', C.CARD_STYLE_KEYS.every((k) => {
     const c2 = fakeCtx();
-    C.drawQuote(c2, { dateLabel: 'x', quote: { text: '短句', sub: '一句副句' }, recordDays: 0 }, {});
-    return c2.calls.some((x) => x[0] === 'fillRect' && x[3] === C.DAILY_W);
+    C.drawQuote(c2, { dateLabel: 'x', quote: { text: '短句', sub: '一句副句' }, recordDays: 0 }, {}, C.CARD_STYLES[k]);
+    return c2.calls.some((x) => x[0] === 'fillRect' && x[3] === C.DAILY_W) && c2.calls.some((x) => x[0] === 'fillText' && x[1] === '短句');
+  }));
+  ok('极简白页脚给外框让位(padBottom 34,码卡心 1214),hairline 不出场', (() => {
+    const c2 = fakeCtx();
+    C.drawQuote(c2, { dateLabel: 'x', quote: { text: '短句', sub: 's' }, recordDays: 0 }, {}, C.CARD_STYLES.clean);
+    const stamp = c2.calls.find((x) => x[0] === 'arc' && x[3] === 46);
+    return !!stamp && stamp[2] === 1214 && !c2.calls.some((x) => x[0] === 'fillRect' && x[1] === 56 && x[2] === 1146);
+  })());
+  ok('墨绿刊/暖纸手账页脚原位:圆章心仍 1231,paper 的 hairline 还在', (() => {
+    const draw = (st) => { const c2 = fakeCtx(); C.drawQuote(c2, { dateLabel: 'x', quote: { text: '短句', sub: 's' }, recordDays: 0 }, {}, st); return c2; };
+    const f2 = draw(C.CARD_STYLES.forest);
+    const p2 = draw(C.CARD_STYLES.paper);
+    const s = (c2) => c2.calls.find((x) => x[0] === 'arc' && x[3] === 46);
+    return !!s(f2) && s(f2)[2] === 1231 && !!s(p2) && s(p2)[2] === 1231 && p2.calls.some((x) => x[0] === 'fillRect' && x[1] === 56 && x[2] === 1146);
+  })());
+  ok('眉题两侧发丝短线,三板式都画', C.CARD_STYLE_KEYS.every((k) => {
+    const c2 = fakeCtx();
+    C.drawQuote(c2, { dateLabel: '10月25日 · 周日', quote: { text: '短句', sub: 's' }, recordDays: 0 }, {}, C.CARD_STYLES[k]);
+    return c2.calls.some((x) => x[0] === 'moveTo' && x[2] === 97);
+  }));
+  ok('点评条跟判定走:糟糕的一天红衬红条,不再是品牌绿', (() => {
+    const c2 = fakeCtx();
+    const v = V.dailyVerdict({ intakeCalories: 470, kcalTarget: 2000, proteinG: 18, proteinTargetG: 115, steps: 1200, stepGoal: 8000, training: null });
+    C.drawReport(c2, { dateLabel: 'x', verdict: v, recordDays: 0 }, {});
+    return c2.calls.some((x) => x[0] === 'fillStyle' && x[1] === 'rgba(194,91,74,0.07)') && c2.calls.some((x) => x[0] === 'fillStyle' && x[1] === '#c25b4a');
+  })());
+  ok('空日子的点评条转灰绿', (() => {
+    const c2 = fakeCtx();
+    C.drawReport(c2, { dateLabel: 'x', verdict: verdict({ intakeCalories: 0, kcalTarget: 0, proteinG: 0, proteinTargetG: 0, steps: 0, stepGoal: 0, training: null }), recordDays: 0 }, {});
+    return c2.calls.some((x) => x[0] === 'fillStyle' && x[1] === 'rgba(157,179,166,0.12)');
   })());
 }
 
@@ -230,6 +277,36 @@ section('金句卡:画出来的字对不对');
     const lines = textsOf(ctx).filter((t) => t !== zhText && zhText.includes(t));
     return lines.length >= 2 && lines.every((l) => l.length * 30 <= C.TEXT_W);
   })());
+}
+
+section('AI 画背景:图打底、分区色罩,没图退回纯代码');
+{
+  const ctx = fakeCtx();
+  C.drawReport(ctx, { dateLabel: 'x', verdict: verdict(), recordDays: 1 }, { bg: { forest: 'BG' } });
+  const di = ctx.calls.findIndex((c) => c[0] === 'drawImage' && c[1] === 'BG');
+  const overlay = ctx.calls.findIndex((c, i) => i > di && c[0] === 'fillRect' && c[1] === 0 && c[2] === 0 && c[3] === C.DAILY_W && c[4] === C.DAILY_H);
+  ok('墨绿刊:save 后第一笔铺图,紧接着满幅色罩', di === 1 && overlay > di, `di=${di} overlay=${overlay}`);
+  ok('墨绿刊:罩子 alpha 烘进色值(假 ctx 没有渐变,断言的是末档=页脚深色档)', ctx.calls.some((c) => c[0] === 'fillStyle' && c[1] === 'rgba(14,70,54,0.90)'));
+  ok('墨绿刊:有图就不画那三颗水洗晕染圆', !ctx.calls.some((c) => c[0] === 'arc' && c[3] === 300));
+}
+{
+  const ctx = fakeCtx();
+  C.drawReport(ctx, { dateLabel: 'x', verdict: verdict(), recordDays: 1 }, { bg: { paper: 'PBG' } }, C.CARD_STYLES.paper);
+  ok('暖纸手账:纸纹打底 + 分区暖纸罩(末档=页脚重罩档,盖回 #f7f4eb 的调子)', (() => {
+    const di = ctx.calls.findIndex((c) => c[0] === 'drawImage' && c[1] === 'PBG');
+    const z = ctx.calls.findIndex((c) => c[0] === 'fillStyle' && c[1] === 'rgba(247,244,235,0.84)');
+    return di === 1 && z > di;
+  })());
+}
+{
+  const ctx = fakeCtx();
+  C.drawReport(ctx, { dateLabel: 'x', verdict: verdict(), recordDays: 1 }, { bg: { forest: 'X', paper: 'X' } }, C.CARD_STYLES.clean);
+  ok('极简白不吃背景图:纯白就是它的性格,一张图都不贴', !ctx.calls.some((c) => c[0] === 'drawImage'));
+}
+{
+  const ctx = fakeCtx();
+  C.drawQuote(ctx, { dateLabel: 'x', quote: { text: '短句', sub: '副句' }, recordDays: 0 }, { bg: { forest: 'QBG' } });
+  ok('金句卡同样吃 AI 背景', ctx.calls.some((c) => c[0] === 'drawImage' && c[1] === 'QBG'));
 }
 
 console.log(`\n${fail ? `❌ ${fail} 个用例失败` : '✅ 全部通过'}`);
