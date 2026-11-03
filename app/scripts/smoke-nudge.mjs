@@ -160,9 +160,9 @@ section('语气');
 ok('默认温和', N.toneOf(undefined) === 'gentle' && N.toneOf('乱七八糟') === 'gentle');
 ok('三档语气都认得', N.toneOf('fun') === 'fun' && N.toneOf('cheer') === 'cheer');
 const fun = N.nudgeFor({ plan: P3, logs: logsOf(everyN(2, 8, '2026-10-13')), tone: 'fun' }, TODAY);
-ok('幽默档换标题换正文', fun?.title === '你的肌肉开了个会' && N.NUDGE_COPY.fun.lines.includes(fun.line), fun?.line);
+ok('幽默档换标题换正文', fun?.title === '动一动吧' && N.NUDGE_COPY.fun.lines.includes(fun.line), fun?.line);
 const cheer = N.nudgeFor({ plan: P3, logs: logsOf(everyN(2, 8, '2026-10-13')), tone: 'cheer' }, TODAY);
-ok('打气档换标题', cheer?.title === '今天该练了');
+ok('打气档换标题', cheer?.title === '该练了');
 ok('每档都是 4 句', N.NUDGE_TONES.every((t) => N.NUDGE_COPY[t].lines.length === 4));
 ok('每档都有中文名和说明(设置页要显示)', N.NUDGE_TONES.every((t) => N.NUDGE_TONE_ZH[t] && N.NUDGE_TONE_DESC[t]));
 
@@ -177,7 +177,7 @@ ok('训练日名会被替换进正文', N.fillCopy('今天练 {0} 吧', '推日'
 ok('{0} 出现多次也全换', N.fillCopy('{0} 和 {0}', '拉日') === '拉日 和 拉日');
 
 section('卡片上的小字');
-ok('还没开张', N.gapText(null, 1) === '还没开张');
+ok('还没有记录', N.gapText(null, 1) === '还没有记录');
 ok('昨天练过', N.gapText(1, 1) === '昨天刚练过', N.gapText(1, 1));
 ok('刚开始欠 → 说距上次几天', N.gapText(2, 1) === '距上次训练 2 天');
 ok('欠了好几次 → 说多少天没练', N.gapText(6, 3) === '已经 6 天没练了');

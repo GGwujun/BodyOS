@@ -15,14 +15,13 @@ import { ACCESS_EQUIP } from '../engine/patterns';
 import { EXERCISES, BODYPART_ZH, EQUIPMENT_ZH, type ExerciseEntry } from '../data/exercises';
 import { customEntries } from '../engine/custom';
 import { matchesQuery } from '../engine/search';
-import { planLoads, GROUP_ZH } from '../engine/muscles';
 import { loadPlan, savePlan } from '../engine/store';
 import { savePrev } from '../engine/planprev';
 import { TEMPLATES, templateToPlan, type PlanTemplate } from '../engine/templates';
 import { scheduleOf } from '../engine/schedule';
 import { accessFor, kitEmpty, loadKit, type Kit } from '../engine/kit';
 import { setLeaveGuard, syncNativeGuard } from '@/utils/leave-guard';
-import { GOAL_ZH, LEVEL_ZH, ACCESS_ZH, type EquipAccess, type Goal, type TrainingPlan } from '../engine/types';
+import { LEVEL_ZH, type EquipAccess, type Goal, type TrainingPlan } from '../engine/types';
 import './index.scss';
 
 /* ---------- 挑选器的两排筛子(键是动作库的原值,见 data/exercises) ---------- */
@@ -44,6 +43,9 @@ const EQ_CHIPS: { v: string; label: string }[] = [
 const GOALS: Goal[] = ['muscle', 'fatloss', 'endurance'];
 const LEVELS = ['beginner', 'intermediate'] as const;
 const ACCESSES: EquipAccess[] = ['body', 'dumbbell', 'home', 'gym'];
+/** 选项条上的短标签:同一行要摆三四个,不带「塑形 / 全套」这类尾巴 */
+const GOAL_CHIP: Record<Goal, string> = { fatloss: '减脂', muscle: '增肌', endurance: '耐力' };
+const ACCESS_CHIP: Record<EquipAccess, string> = { body: '徒手', dumbbell: '有哑铃', home: '居家', gym: '健身房' };
 const TUNE_DAYS = [2, 3, 4, 5, 6];
 const TUNE_TIMES = [30, 45, 60];
 
@@ -227,12 +229,6 @@ export default function PlanBuild() {
   const activeDays = plan.days.filter((d) => d.items.length > 0);
   const dayCount = activeDays.length;
   const maxEst = activeDays.reduce((a, d) => Math.max(a, d.estMin), 0);
-  const coverage = useMemo(() => planLoads(plan.days)
-    .filter((g) => g.sets > 0)
-    .sort((a, b) => b.sets - a.sets)
-    .slice(0, 4)
-    .map((g) => GROUP_ZH[g.group])
-    .join(' · '), [plan]);
 
   const undoable = (label: string, prev: TrainingPlan, next: TrainingPlan) => {
     setPlan(next);
@@ -271,7 +267,7 @@ export default function PlanBuild() {
       return { ...d, items, estMin: estMinutes(items) };
     });
     setPlan({ ...plan, goal: g, days });
-    toast(`已按「${GOAL_ZH[g]}」重算组次`);
+    toast(`已按「${GOAL_CHIP[g]}」重算组次`);
   };
 
   /* ---------- 行内步进:保区间宽度,别让 8-12 一步步变成 8-13 ---------- */
@@ -316,13 +312,13 @@ export default function PlanBuild() {
     if (next === plan) return;
     undoable(`已复制「${day.title}」`, plan, next);
     setCur(cur + 1);
-    toast('复制了一份,接着改', 'none');
+    toast('已复制', 'none');
   };
   const addDay = () => {
     const next = E.addDay(plan);
     setPlan(next);
     setCur(next.days.length - 1);
-    toast('加了新的一天,挑动作吧', 'none');
+    toast('已添加训练日', 'none');
   };
   const openRename = () => {
     setRenameDraft(day.title);
@@ -386,7 +382,7 @@ export default function PlanBuild() {
     if (totalItems === 0) return true;
     const { confirm } = await Taro.showModal({
       title: `换成「${name}」?`,
-      content: '会替换下面已经挑好的动作;换完还能继续改。',
+      content: '会替换下面已经挑好的动作。',
       confirmText: '换掉'
     });
     return confirm === true;
@@ -407,7 +403,7 @@ export default function PlanBuild() {
     setPickerOpen(false);
     setTplOpen(false);
     track('training_tpl_apply', 'other', { id: t.id });
-    toast(`已放入「${t.name}」,接着改`, 'none');
+    toast(`已套用「${t.name}」`, 'none');
   };
 
   const applyTune = async () => {
@@ -429,7 +425,7 @@ export default function PlanBuild() {
     track('training_tune_apply', 'other', {
       goal: tune.goal, level: tune.level, access: tune.access, days: tune.daysPerWeek
     });
-    toast('已排好一版,接着改', 'none');
+    toast('已生成', 'none');
   };
 
   const openTpl = () => {
@@ -486,7 +482,7 @@ export default function PlanBuild() {
         items: finished.items.length,
         mode: routineKey ? 'edit' : 'new'
       });
-      toast(routineKey ? '日常运动已保存' : '已保存,去「日程」排哪天练', 'none');
+      toast(routineKey ? '已保存' : '已加入日常运动', 'none');
       // 从计划页进来的:退回去比再压一个计划页干净
       if (Taro.getCurrentPages().length > 1) {
         void Taro.navigateBack({ delta: 1 });
@@ -528,80 +524,63 @@ export default function PlanBuild() {
       mode: isSwap ? 'swap' : 'new',
       start: startLabel
     });
-    toast('计划已保存', 'none');
+    toast('已保存', 'none');
     navigate('/pkg-exercise/plan-view/index', { replace: true });
   };
 
   return (
     <Screen className="pbuild-page with-savebar">
       <View className="pb-head">
-        <Text className="fs-h1">
+        <View className="pb-head-line">
+          <Text className="pb-title">
+            {isRoutine
+              ? day.title
+              : (isSwap ? '更换训练计划' : '新建训练计划')}
+          </Text>
+          {isRoutine && <Text className="pb-title-edit" onClick={openRename}>改名</Text>}
+        </View>
+        <Text className="pb-sub">
           {isRoutine
-            ? (routineKey ? '编辑日常运动' : '新建日常运动')
-            : (isSwap ? '换一套训练计划' : '新建训练计划')}
-        </Text>
-        <Text className="fs-small text-secondary">
-          {isRoutine
-            ? '只编这一套练什么;哪天练、固定周还是轮转,保存后去「日程」排'
-            : (isSwap
-              ? '挑一个起点,下面直接改;保存后替换当前计划'
-              : '模版只是起点 —— 挑完动作、组次都能当场改')}
+            ? (day.items.length ? `${day.items.length} 个动作 · 约 ${day.estMin} 分钟` : '挑几个动作')
+            : (isSwap ? '挑一套,保存后替换当前计划' : '选模版,或直接挑动作')}
         </Text>
       </View>
 
-      {/* 日常运动:名字就是这一套的标题,保存后并回原计划 */}
-      {isRoutine && (
-        <View className="card pb-routine-card">
-          <View className="pb-routine-titlewrap" onClick={openRename}>
-            <Text className="pb-routine-name">{day.title}</Text>
-            <Text className="pb-routine-rename">改名</Text>
-          </View>
-          <Text className="fs-mini text-secondary">
-            {day.items.length
-              ? `${day.items.length} 个动作 · 约 ${day.estMin} 分钟`
-              : '还没加动作 —— 从下面挑几个开始'}
-          </Text>
-        </View>
-      )}
-
-      {/* 空态:两条起步路 + 直接挑动作;有动作后收成一行,不占编辑的位置 */}
+      {/* 空态:两条起步路;有动作后收成一行,不占编辑的位置 */}
       {isRoutine ? null : totalItems === 0 ? (
         <View className="card pb-start">
-          <View className="pb-start-head">
-            <Text className="pb-start-t">不用从空白开始</Text>
-            <Text className="fs-nano text-secondary">选一个起步,下面接着改</Text>
-          </View>
           <View className="pb-start-act" onClick={openTpl}>
             <View className="pb-start-copy">
-              <Text className="pb-start-act-t">用现成的模版</Text>
-              <Text className="pb-start-act-s">徒手 · 哑铃 · 居家 · 健身房,共 {TEMPLATES.length} 套</Text>
+              <Text className="pb-start-act-t">选模版</Text>
+              <Text className="pb-start-act-s">徒手 / 哑铃 / 居家 / 健身房 · {TEMPLATES.length} 套</Text>
             </View>
             <Text className="pb-start-arrow">›</Text>
           </View>
+          <View className="pb-start-line" />
           <View className="pb-start-act" onClick={openTune}>
             <View className="pb-start-copy">
-              <Text className="pb-start-act-t">按我的情况排一版</Text>
-              <Text className="pb-start-act-s">目标 / 经验 / 器械 / 每周几天,全有默认</Text>
+              <Text className="pb-start-act-t">按条件生成</Text>
+              <Text className="pb-start-act-s">目标 / 经验 / 器械 / 每周几天</Text>
             </View>
             <Text className="pb-start-arrow">›</Text>
           </View>
         </View>
       ) : (
         <View className="pb-source">
-          <Text className="pb-source-t">{startLabel ? `起点 · ${startLabel}` : '自己挑的这套'}</Text>
+          <Text className="pb-source-t">{startLabel ? `起点 · ${startLabel}` : ''}</Text>
           <Text className="pb-source-op" onClick={openTpl}>换模版</Text>
-          <Text className="pb-source-op" onClick={openTune}>重排</Text>
+          <Text className="pb-source-op" onClick={openTune}>重新生成</Text>
         </View>
       )}
 
-      {/* 练法:整份计划的全局参数 —— 换一下重算组次,不动你挑的动作。
-          日常运动模式不摆它:一套日常改「练法」却只重算自己,会把计划整体口径
-          和这一套的组次拆成两套说法;要换练法请回完整计划里改。 */}
+      {/* 目标:整份计划的全局参数 —— 换一下重算组次,不动你挑的动作。
+          日常运动模式不摆它:一套日常改「目标」却只重算自己,会把计划整体口径
+          和这一套的组次拆成两套说法;要换目标请回完整计划里改。 */}
       {!isRoutine && totalItems > 0 && (
         <View className="pb-goalbar">
-          <Text className="pb-goalbar-label">练法</Text>
+          <Text className="pb-goalbar-label">目标</Text>
           {GOALS.map((g) => (
-            <Text key={g} className={`pb-goalchip${plan.goal === g ? ' active' : ''}`} onClick={() => setGoal(g)}>{GOAL_ZH[g]}</Text>
+            <Text key={g} className={`pb-goalchip${plan.goal === g ? ' active' : ''}`} onClick={() => setGoal(g)}>{GOAL_CHIP[g]}</Text>
           ))}
         </View>
       )}
@@ -628,17 +607,17 @@ export default function PlanBuild() {
             </Text>
             <View className="pb-daybar-ops">
               <Text className="pb-op" onClick={openRename}>改名</Text>
-              <Text className="pb-op" onClick={copyDay}>复制这天</Text>
-              {plan.days.length > 1 && <Text className="pb-op danger" onClick={removeDay}>删掉这一天</Text>}
+              {day.items.length > 0 && <Text className="pb-op" onClick={copyDay}>复制</Text>}
+              {plan.days.length > 1 && <Text className="pb-op danger" onClick={removeDay}>删除</Text>}
             </View>
           </View>
         </>
       )}
 
       {day.items.length > 0 && (
-        <View className="pb-items">
+        <View className="card pb-items">
           {day.items.map((it, ii) => (
-            <View key={it.exerciseId + ii} className="card pb-item">
+            <View key={it.exerciseId + ii} className="pb-item">
               <View className="pb-item-top">
                 <Thumb id={it.exerciseId} />
                 <View className="pb-item-copy">
@@ -681,7 +660,6 @@ export default function PlanBuild() {
 
       <View className="pb-add" onClick={() => openPicker(null)}>
         <Text className="pb-add-t">＋ 加动作</Text>
-        <Text className="fs-nano text-secondary">搜索 / 按部位 / 按器械,可以连着加</Text>
       </View>
 
       {/* 三秒撤销条:删除不弹确认,给反悔的窗口(浮在固定保存栏之上) */}
@@ -689,20 +667,6 @@ export default function PlanBuild() {
         <View className="pb-undo">
           <Text className="pb-undo-label">{undoState.label}</Text>
           <Text className="pb-undo-btn" onClick={undo}>撤销</Text>
-        </View>
-      )}
-
-      {/* 计划摘要:保存前把规模和覆盖摊开 */}
-      {!isRoutine && totalItems > 0 && (
-        <View className="card pb-summary">
-          <View className="pb-summary-head">
-            <Text className="pb-summary-t">这套计划</Text>
-            <Text className="fs-mini text-secondary">{dayCount} 练 · {totalItems} 个动作</Text>
-          </View>
-          <Text className="fs-mini text-secondary">{coverage ? `练到:${coverage}` : '还没覆盖到主要肌群'}</Text>
-          <Text className="fs-nano text-secondary pb-summary-note">
-            保存后可在计划页的「日程」里调哪天练、固定周还是轮转。
-          </Text>
         </View>
       )}
 
@@ -714,16 +678,16 @@ export default function PlanBuild() {
               ? (day.items.length ? `${day.items.length} 个动作 · 约 ${day.estMin} 分钟` : '还没加动作')
               : (totalItems ? `${dayCount} 练 · ${totalItems} 个动作` : '还没加动作')}
           </Text>
-          <Text className="pb-savebar-s">
-            {isRoutine
-              ? (day.items.length
-                ? (routineKey ? '保存后更新这一套' : '保存后会加进你的日常运动')
-                : '先挑一个动作,再保存')
-              : (totalItems ? `单次约 ${maxEst} 分钟 · 保存后可在计划页继续调` : '先挑一个动作,再保存')}
-          </Text>
+          {(isRoutine ? day.items.length > 0 : totalItems > 0) && (
+            <Text className="pb-savebar-s">
+              {isRoutine
+                ? (routineKey ? '更新这一套' : '加入日常运动')
+                : `单次约 ${maxEst} 分钟`}
+            </Text>
+          )}
         </View>
         <Text className={`pb-savebar-btn${totalItems ? '' : ' off'}`} onClick={save}>
-          {isRoutine ? '保存日常运动' : '保存计划'}
+          保存
         </Text>
       </View>
 
@@ -742,8 +706,7 @@ export default function PlanBuild() {
               <View className="pb-grab" />
               <View className="pb-sheet-head">
                 <View className="pb-sheet-titlewrap">
-                  <Text className="pb-sheet-title">挑一套起步</Text>
-                  <Text className="fs-mini text-secondary">套用后还能换动作、调组次</Text>
+                  <Text className="pb-sheet-title">选模版</Text>
                 </View>
                 <Text className="pb-sheet-close" onClick={() => setTplOpen(false)}>✕</Text>
               </View>
@@ -777,9 +740,6 @@ export default function PlanBuild() {
                   </View>
                 );
               })}
-              <Text className="fs-nano text-secondary pb-sheet-foot">
-                套用只是放进下面的编辑器;按「保存计划」才会替换当前计划。
-              </Text>
             </View>
           </ScrollView>
         </>
@@ -800,17 +760,16 @@ export default function PlanBuild() {
               <View className="pb-grab" />
               <View className="pb-sheet-head">
                 <View className="pb-sheet-titlewrap">
-                  <Text className="pb-sheet-title">按我的情况排一版</Text>
-                  <Text className="fs-mini text-secondary">全都有默认,不想选就直接生成</Text>
+                  <Text className="pb-sheet-title">按条件生成</Text>
                 </View>
                 <Text className="pb-sheet-close" onClick={() => setTuneOpen(false)}>✕</Text>
               </View>
 
               <View className="pb-tune-row">
-                <Text className="pb-tune-label">想练成</Text>
+                <Text className="pb-tune-label">目标</Text>
                 <View className="pb-tune-chips">
                   {GOALS.map((g) => (
-                    <Text key={g} className={`pb-tune-chip${tune.goal === g ? ' active' : ''}`} onClick={() => setTune((x) => ({ ...x, goal: g }))}>{GOAL_ZH[g]}</Text>
+                    <Text key={g} className={`pb-tune-chip${tune.goal === g ? ' active' : ''}`} onClick={() => setTune((x) => ({ ...x, goal: g }))}>{GOAL_CHIP[g]}</Text>
                   ))}
                 </View>
               </View>
@@ -832,7 +791,7 @@ export default function PlanBuild() {
                     >按我的清单</Text>
                   )}
                   {ACCESSES.map((a) => (
-                    <Text key={a} className={`pb-tune-chip${tune.access === a ? ' active' : ''}`} onClick={() => setTune((x) => ({ ...x, access: a }))}>{ACCESS_ZH[a]}</Text>
+                    <Text key={a} className={`pb-tune-chip${tune.access === a ? ' active' : ''}`} onClick={() => setTune((x) => ({ ...x, access: a }))}>{ACCESS_CHIP[a]}</Text>
                   ))}
                 </View>
               </View>
@@ -853,7 +812,7 @@ export default function PlanBuild() {
                 </View>
               </View>
               <View className="pb-tune-row">
-                <Text className="pb-tune-label">避开动作(可选)</Text>
+                <Text className="pb-tune-label">避开动作</Text>
                 <View className="pb-tune-inputwrap">
                   <Input
                     className="pb-tune-input"
@@ -863,15 +822,12 @@ export default function PlanBuild() {
                     onInput={(e) => setTune((x) => ({ ...x, limitations: e.detail.value }))}
                   />
                 </View>
-                <Text className="fs-nano text-secondary">只认动作名;身体上的不舒服,请医生说了算。</Text>
+                <Text className="fs-nano text-secondary">只按动作名排除。</Text>
               </View>
 
               <Button className="btn btn--primary btn--block pb-tune-cta" onClick={() => { void applyTune(); }}>
-                生成,放进来
+                生成并放入
               </Button>
-              <Text className="fs-nano text-secondary pb-sheet-foot">
-                生成后还有「换一版」—— 在这个弹层里改一格再生成就行。
-              </Text>
             </View>
           </ScrollView>
         </>
@@ -891,9 +847,9 @@ export default function PlanBuild() {
                   <Text className="pb-sheet-title">
                     {pickItem ? `换掉「${pickItem.nameZh}」` : `加进「${day.title}」`}
                   </Text>
-                  <Text className="fs-mini text-secondary">
-                    {pickItem ? '组数、次数和休息会保留' : '可以连着加,不用每次都重开'}
-                  </Text>
+                  {pickItem && (
+                    <Text className="fs-mini text-secondary">组数、次数和休息会保留</Text>
+                  )}
                 </View>
                 <Text className="pb-sheet-close" onClick={() => setPickerOpen(false)}>✕</Text>
               </View>
@@ -927,8 +883,8 @@ export default function PlanBuild() {
                 <View className="pb-new" onClick={goNewExercise}>
                   <View className="pb-thumb pb-thumb--none"><Text className="pb-thumb-t">＋</Text></View>
                   <View className="pb-new-copy">
-                    <Text className="pb-new-t">自建一个动作</Text>
-                    <Text className="fs-nano text-secondary">名字 + 部位就行,建完回来接着加</Text>
+                    <Text className="pb-new-t">自建动作</Text>
+                    <Text className="fs-nano text-secondary">名字 + 部位</Text>
                   </View>
                   <Text className="pb-new-arrow">›</Text>
                 </View>
@@ -952,10 +908,7 @@ export default function PlanBuild() {
                   })}
                   {results.length === 0 && (
                     <View className="pb-picker-none">
-                      <Text className="fs-small text-secondary">没找到 —— 换个说法,或去掉一个筛选</Text>
-                      <Text className="fs-nano text-secondary pb-picker-none2">
-                        库里没有的动作,可以点上面的「自建一个动作」。
-                      </Text>
+                      <Text className="fs-small text-secondary">没找到,换个词或筛选</Text>
                     </View>
                   )}
                   {more > 0 && <Text className="pb-picker-more">还有 {more} 条没列出 —— 再精确点搜</Text>}
@@ -979,20 +932,21 @@ export default function PlanBuild() {
       {renameOpen && (
         <View className="pb-rename-mask" onClick={() => setRenameOpen(false)}>
           <View className="pb-rename" onClick={(e) => e.stopPropagation()}>
-            <Text className="pb-rename-title">训练日起个名</Text>
+            <Text className="pb-rename-title">重命名</Text>
             <View className="pb-rename-inputwrap">
               <Input
                 className="pb-rename-input"
                 value={renameDraft}
                 maxlength={8}
                 focus
+                placeholder="训练日名称"
                 onInput={(e) => setRenameDraft(e.detail.value)}
                 onConfirm={confirmRename}
               />
             </View>
             <View className="pb-rename-actions">
-              <Text className="pb-rename-cancel" onClick={() => setRenameOpen(false)}>算了</Text>
-              <Text className="pb-rename-ok" onClick={confirmRename}>就好</Text>
+              <Text className="pb-rename-cancel" onClick={() => setRenameOpen(false)}>取消</Text>
+              <Text className="pb-rename-ok" onClick={confirmRename}>确定</Text>
             </View>
           </View>
         </View>

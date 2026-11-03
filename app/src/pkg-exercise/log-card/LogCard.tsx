@@ -65,9 +65,11 @@ export default function LogCard({ log }: { log: WorkoutLog }) {
       {log.note && <Text className="fs-mini lc-note-line">感受:{log.note}</Text>}
 
       {/* ===== 逐组明细(只读) ===== */}
-      <Text className="lc-toggle" onClick={() => setOpen((v) => !v)}>
-        {open ? '收起动作 ▴' : `展开全部动作(${entries.length} 个) ▾`}
-      </Text>
+      {entries.length > 0 && (
+        <Text className="lc-toggle" onClick={() => setOpen((v) => !v)}>
+          {open ? '收起动作 ▴' : `展开全部动作(${entries.length} 个) ▾`}
+        </Text>
+      )}
       {open && (
         <View className="lc-detail">
           {units.map((unit, ui) => (

@@ -8,7 +8,7 @@ import { track } from '@/services/analytics';
 import { loadPlan, loadProgress, loadLogs, loadNotes, savePlan, type ExerciseNotes } from '../engine/store';
 import { peekPrev, takePrev } from '../engine/planprev';
 import { backfillWorkoutEnergy } from '../engine/workout-energy';
-import { GOAL_ZH, LEVEL_ZH, ACCESS_ZH, type PlanDay, type PlannedExercise, type ProgressState, type TrainingPlan, type WorkoutLog } from '../engine/types';
+import { ACCESS_ZH, type Goal, type PlanDay, type PlannedExercise, type ProgressState, type TrainingPlan, type WorkoutLog } from '../engine/types';
 import { SETTYPE_ZH } from '../engine/settype';
 import { schemeText } from '../engine/timed';
 import { applyCycle, advanceCycle, cycleSummary, cycleWeeks, CYCLE_ZH } from '../engine/cycle';
@@ -18,7 +18,6 @@ import { loadMaxes, pctOfWeight, tmOf, type MaxMap } from '../engine/max';
 import { loadKit, loadHint, missingKitOf, type Kit } from '../engine/kit';
 import { findExercise } from '../engine/generator';
 
-import { gapText, nudgeFor } from '../engine/nudge';
 import {
   assignOf, clearDayAssign, loadDayAssigns, resolveDayKey, setDayAssign, type DayAssigns
 } from '../engine/dayassign';
@@ -32,7 +31,6 @@ import {
   clearDayNote, excusedRunLen, isExcused, loadDayNotes, noteOf, noteText, type DayNotes
 } from '../engine/daynote';
 import { editDayNoteText, recordDayOff } from '../engine/daynote-sheet';
-import { loadReminder } from '@/utils/reminder';
 import { saveTrainingDigest } from '@/utils/training-digest';
 import { todayDigest } from '../engine/digest';
 import { saveTrainingProgress } from '@/utils/training-progress';
@@ -77,6 +75,9 @@ const TRAINING_TOOLS: { title: string; items: { name: string; desc: string; url:
   }
 ];
 
+/** 头部配置行用短标签:计划页是天天看的地方,不摆满「塑形/强壮」这类形容词 */
+const GOAL_SHORT: Record<Goal, string> = { fatloss: '减脂', muscle: '增肌', endurance: '耐力' };
+
 /** 计划页上次看的是日程还是日常 —— 只记在这台设备上,不参与同步 */
 const TAB_KEY = 'bodyos.training.planTab';
 type Tab = 'schedule' | 'routines';
@@ -118,10 +119,6 @@ export default function PlanView() {
   const [assigns, setAssigns] = useState<DayAssigns>({});
   /** 首页的「今天不练」带过来的那个参数,只认一次 */
   const offAsked = useRef(false);
-  /** 同样只认一次:首页的「今天改练」带过来的参数 */
-  const switchAsked = useRef(false);
-  /** 首页点「今天改练」进来时,在日程上挂一句「挑一个」 */
-  const [switchTip, setSwitchTip] = useState(false);
   /** 训练日那一摞哪个摊开着 —— 点过才有值(用 `?? false` 取默认) */
   const [dayOpen, setDayOpen] = useState<Record<string, boolean>>({});
   /** 页尾「训练工具」那三组 —— 默认折着,点开才摊 */
@@ -199,10 +196,6 @@ export default function PlanView() {
       offAsked.current = true;
       void markOff(nextDayNotes);
     }
-    if (params.switch === '1' && !switchAsked.current) {
-      switchAsked.current = true;
-      setSwitchTip(true);
-    }
     saveTrainingDigest(todayDigest(nextPlan, nextLogs, nextDayNotes, nextAssigns, today));
     saveTrainingProgress(progressOf(nextLogs));
     track('training_plan_view', 'other');
@@ -219,9 +212,7 @@ export default function PlanView() {
         <View className="card pv-empty">
           <Image className="pv-empty-icon" src={planIcon} mode="aspectFit" />
           <Text className="fs-h1">还没有训练计划</Text>
-          <Text className="fs-mini text-secondary">
-            可以用现成模版,也可以按自己的情况排一版 —— 全在一页里改
-          </Text>
+          <Text className="fs-mini text-secondary">选模版,或按条件生成。</Text>
           <Button
             className="btn btn--primary pv-empty-cta"
             onClick={() => navigate('/pkg-exercise/plan-build/index')}
@@ -272,7 +263,6 @@ export default function PlanView() {
   const start = (keys: string[]) => {
     const clean = keys.filter(Boolean);
     if (!clean.length) return;
-    setSwitchTip(false);
     if (sched.mode === 'rotation' && clean.length === 1 && clean[0] !== rot.nextKey) {
       const next = setDayAssign(assigns, today, clean[0], plan, today);
       if (next !== assigns) setAssigns(next);
@@ -290,8 +280,6 @@ export default function PlanView() {
 
   const todayNote = noteOf(dayNotes, today);
   const offDays = todayNote ? excusedRunLen(dayNotes, today) : 0;
-  const nudge = nudgeFor({ plan, logs, tone: loadReminder().tone, notes: dayNotes, assigns }, today);
-  const nudgeDay = nudge ? dayOfKey(plan, nudge.dayKey) : null;
 
   const cancelOff = async () => {
     const { confirm } = await Taro.showModal({
@@ -405,35 +393,37 @@ export default function PlanView() {
 
   return (
     <Screen className="pview-page">
-      {/* 标题 + 教练入口(openGym 的 Schedule 页头也是这两样) */}
       <View className="pv-hdr">
         <View className="pv-hdr-copy">
           <Text className="pv-hdr-title">训练计划</Text>
-          <Text className="fs-mini text-secondary">
-            {sched.mode === 'rotation'
-              ? (rot.seq.length ? `轮转 · 本轮 ${rot.doneCount}/${rot.seq.length}` : '轮转 · 还没排顺序')
-              : `固定周 · 每周 ${plan.daysPerWeek} 练`}
+          <Text className="pv-hdr-sub">
+            {GOAL_SHORT[plan.goal]} · {ACCESS_ZH[plan.access]} · {sched.mode === 'rotation'
+              ? (rot.seq.length ? `轮转 ${rot.seq.length} 套` : '未排日程')
+              : `每周 ${plan.daysPerWeek} 练`}
           </Text>
         </View>
+        <Text
+          className="pv-hdr-action"
+          onClick={() => navigate('/pkg-exercise/plan-build/index?mode=swap')}
+        >
+          换计划
+        </Text>
       </View>
 
-      {/* 缺器材 —— 照着计划走到器械前才发现做不了,是最扫兴的一种卡壳;开练前就提一句 */}
+      {/* 缺器材 —— 开练前提一句,不让用户站到器械前才发现 */}
       {missingKit.length > 0 && (
         <View className="card pv-misskit">
           <View className="pv-misskit-head">
-            <Text className="pv-misskit-title">有几个动作缺器材</Text>
+            <Text className="pv-misskit-title">缺器材</Text>
             <Text className="fs-mini text-secondary">{missingKit.join('、')}</Text>
           </View>
-          <Text className="fs-mini text-secondary">
-            按你登记的「我的器材」,这几个动作现在做不了。练不了的那几条先空着,
-            或者把器材清单补上 —— 计划照旧,不会因为缺一样就重排。
-          </Text>
-          <Button
-            className="btn btn--secondary btn--block pv-misskit-btn"
+          <Text className="fs-mini text-secondary">计划里这几个动作现在做不了。</Text>
+          <Text
+            className="pv-misskit-link"
             onClick={() => navigate('/pkg-exercise/kit/index')}
           >
-            去「我的器材」看看
-          </Button>
+            更新器材清单 ›
+          </Text>
         </View>
       )}
 
@@ -459,11 +449,9 @@ export default function PlanView() {
           <View className="card pv-off">
             <View className="pv-off-head">
               <Text className="pv-off-title">今天{noteText(todayNote)}</Text>
-              {offDays > 1 && <Text className="fs-mini pv-off-run">连着第 {offDays} 天</Text>}
+              {offDays > 1 && <Text className="fs-mini pv-off-run">连续 {offDays} 天</Text>}
             </View>
-            <Text className="fs-mini text-secondary">
-              这几天不算欠账,也不会来催你。计划、动作、重量都原样留着 —— 回来那天接着练就行。
-            </Text>
+            <Text className="fs-mini text-secondary">不计欠账,也不提醒。</Text>
             <View className="pv-off-ops">
               <Text
                 className="pv-off-op"
@@ -476,51 +464,46 @@ export default function PlanView() {
           </View>
         )}
 
-        {/* 今天 —— 这一页最该回答的那件事。以前只有「该催你」的时候才出现一张卡,
-            不该催的日子(轮转刚练完、固定周的休息日)就什么都不说,用户得自己往下翻。 */}
+        {/* 今天 —— 这一页的主行动 */}
         {!todayNote && (todayLog ? (
           <View className="card pv-today is-done">
-            <View className="pv-today-head">
-              <Text className="pv-today-title">今天练完了 · {todayLog.dayTitle}</Text>
-              <Text className="fs-mini text-secondary">{todayLog.totalSets} 组</Text>
-            </View>
-            <Text className="fs-mini text-secondary">已记下,下次接着来。</Text>
-            <View className="pv-today-ops">
-              <Text className="pv-today-link" onClick={() => navigate('/pkg-exercise/log-history/index')}>
-                看这次练了什么 ›
-              </Text>
-            </View>
+            <Text className="pv-today-eyebrow">今天 · {WEEKDAY_ZH[todayDow]}</Text>
+            <Text className="pv-today-title">今天练完了</Text>
+            <Text className="pv-today-meta">
+              {todayLog.dayTitle} · {todayLog.totalSets} 组
+            </Text>
+            <Button
+              className="btn pv-today-go"
+              onClick={() => navigate('/pkg-exercise/log-history/index')}
+            >
+              看这次记录
+            </Button>
+            <Text className="pv-today-check">✓</Text>
           </View>
         ) : todayDay ? (
-          <View className={`card pv-today${nudge?.kind === 'back' ? ' is-back' : ''}`}>
-            <View className="pv-today-head">
-              <Text className="pv-today-title">
-                {nudge ? nudge.title : (assignedToday ? '今天改练' : '今天练')} · {todayDay.title}
-              </Text>
-              {nudge && <Text className="fs-mini pv-today-gap">{gapText(nudge.gapDays, nudge.missedCount)}</Text>}
+          <View className="card pv-today">
+            <View className="pv-today-eyebrow-row">
+              <Text className="pv-today-eyebrow">今天 · {WEEKDAY_ZH[todayDow]}</Text>
+              {assignedToday && <Text className="pv-today-mark">改练</Text>}
             </View>
-            <Text className="pv-today-line">{nudge ? nudge.line : todayDay.focus || '按日程来'}</Text>
-            <Text className="fs-mini text-secondary">
+            <Text className="pv-today-title">{todayDay.title}</Text>
+            <Text className="pv-today-meta">
               {todayDay.items.length ? `${todayDay.items.length} 个动作 · ` : ''}约 {todayDay.estMin} 分钟
               {todayKeys.length > 1 ? ` · ${todayKeys.length} 套合并` : ''}
             </Text>
-            <Button className="btn btn--primary pv-today-go" onClick={() => start(todayKeys)}>
-              开始练「{todayDay.title}」
+            <Button className="btn pv-today-go" onClick={() => start(todayKeys)}>
+              开始训练
             </Button>
-            <View className="pv-today-ops">
-              {assignedToday && <Text className="pv-today-link" onClick={backToRotation}>改回日程建议的</Text>}
-              <Text className="pv-today-link" onClick={() => void markOff()}>今天不练</Text>
-              <Text className="pv-today-link" onClick={() => navigate('/pkg-exercise/reminder/index')}>提醒设置</Text>
-            </View>
-            {nudge && <Text className="fs-mini pv-today-hint">出差、生病、想歇几天 —— 记一天就不再催你,也不打断节奏</Text>}
+            {assignedToday && (
+              <Text className="pv-today-link pv-today-undo" onClick={backToRotation}>改回日程</Text>
+            )}
           </View>
         ) : (
           <View className="card pv-rest">
-            <Text className="pv-rest-title">今天休息</Text>
-            <Text className="fs-mini text-secondary">
-              {sched.mode === 'week'
-                ? '固定周把今天留白了。想练的话,点下面的那天改成训练日。'
-                : '轮转里还没有能练的训练日。先把训练日加进轮转顺序。'}
+            <Text className="pv-today-eyebrow">今天 · {WEEKDAY_ZH[todayDow]}</Text>
+            <Text className="pv-rest-title">休息</Text>
+            <Text className="pv-rest-meta">
+              {sched.mode === 'week' ? '固定周的休息日' : '轮转里还没有训练日'}
             </Text>
             <Text
               className="pv-rest-link"
@@ -531,59 +514,26 @@ export default function PlanView() {
           </View>
         ))}
 
-        {/* 今天改练了 —— 只改这一天,明天照常 */}
-        {assignedToday && !todayLog && todayDay && (
-          <View className="card pv-assign">
-            <Text className="fs-mini text-secondary">
-              今天改练了「{todayDay.title}」—— 只改这一天,明天照常。
+        <View className="pv-sched-head">
+          <Text className="pv-sec-title">安排</Text>
+          <View className="pv-seg">
+            <Text
+              className={`pv-seg-item${sched.mode === 'week' ? ' on' : ''}`}
+              onClick={() => mutate((p) => setScheduleMode(p, 'week'))}
+            >
+              固定周
             </Text>
-            <Text className="pv-assign-undo" onClick={backToRotation}>改回建议的</Text>
-          </View>
-        )}
-
-        {/* 首页「今天改练」带过来的提示 */}
-        {switchTip && (
-          <View className="card pv-assign">
-            <Text className="fs-mini text-secondary">
-              下面挑今天要练的那套(轮转里点「练这套」,固定周点那天的「开始练」)——
-              只改今天,明天照常。
+            <Text
+              className={`pv-seg-item${sched.mode === 'rotation' ? ' on' : ''}`}
+              onClick={() => mutate((p) => setScheduleMode(p, 'rotation'))}
+            >
+              轮转
             </Text>
-            <Text className="pv-assign-undo" onClick={() => setSwitchTip(false)}>知道了</Text>
           </View>
-        )}
-
-        {/* 怎么练 —— 固定周 / 轮转,两套日程都保留,切来切去不用重排 */}
-        <View className="card pv-mode">
-          <View className="pv-mode-head">
-            <Text className="fs-h1">怎么练</Text>
-            <View className="pv-seg">
-              <Text
-                className={`pv-seg-item${sched.mode === 'week' ? ' on' : ''}`}
-                onClick={() => mutate((p) => setScheduleMode(p, 'week'))}
-              >
-                固定周
-              </Text>
-              <Text
-                className={`pv-seg-item${sched.mode === 'rotation' ? ' on' : ''}`}
-                onClick={() => mutate((p) => setScheduleMode(p, 'rotation'))}
-              >
-                轮转
-              </Text>
-            </View>
-          </View>
-          <Text className="fs-mini text-secondary">
-            {sched.mode === 'week'
-              ? '每周固定哪天练哪套,到那天就练那天。'
-              : '一套套按顺序轮,不看星期几;做完最后一套再从第一套开始。'}
-          </Text>
         </View>
 
         {sched.mode === 'week' ? (
           <View className="card pv-week">
-            <View className="pv-sec-head">
-              <Text className="fs-h1">这周</Text>
-              <Text className="fs-mini text-secondary">{WEEKDAY_ZH[todayDow]} · 今天</Text>
-            </View>
             {weekPlan(plan).map((w) => {
               const isToday = w.dow === todayDow;
               return (
@@ -594,12 +544,12 @@ export default function PlanView() {
                 >
                   <Text className="pv-week-day">{WEEKDAY_ONE[w.dow]}</Text>
                   <View className="pv-week-main">
-                    <Text className="pv-week-title">{w.day ? w.day.title : '休息日'}</Text>
-                    <Text className="fs-mini text-secondary">
-                      {w.day
-                        ? `${w.day.items.length} 个动作 · 约 ${w.day.estMin} 分钟${w.keys.length > 1 ? ` · ${w.keys.length} 套` : ''}`
-                        : '点一下安排,或留作休息'}
-                    </Text>
+                    <Text className="pv-week-title">{w.day ? w.day.title : '休息'}</Text>
+                    {w.day && (
+                      <Text className="fs-mini text-secondary">
+                        {`${w.day.items.length} 个动作 · 约 ${w.day.estMin} 分钟${w.keys.length > 1 ? ` · ${w.keys.length} 套` : ''}`}
+                      </Text>
+                    )}
                   </View>
                   {isToday && w.day && (
                     <Text
@@ -610,34 +560,17 @@ export default function PlanView() {
                         start(w.keys);
                       }}
                     >
-                      开始练
+                      开始
                     </Text>
                   )}
                   <Text className="pv-week-tail">{w.day ? '›' : '＋'}</Text>
                 </View>
               );
             })}
-            <Text className="fs-mini text-secondary pv-week-foot">
-              一天想练两套?点开那一天多选,开练时会合并成一次训练。
-            </Text>
           </View>
         ) : (
           <>
             <View className="card pv-loop">
-              <View className="pv-sec-head">
-                <Text className="fs-h1">轮转顺序</Text>
-                <View className="pv-sec-acts">
-                  {rot.seq.length > 0 && (
-                    <Text className="pv-textbtn" onClick={() => setEditLoop((v) => !v)}>
-                      {editLoop ? '完成' : '调整'}
-                    </Text>
-                  )}
-                  {notInLoop.length > 0 && (
-                    <Text className="pv-textbtn pv-textbtn--add" onClick={() => setAddLoop(true)}>＋ 添加</Text>
-                  )}
-                </View>
-              </View>
-
               {loopDays.length ? loopDays.map((d, i) => {
                 const key = d.key;
                 const done = rot.done.has(key);
@@ -654,14 +587,8 @@ export default function PlanView() {
                     <View className="pv-loop-main">
                       <Text className="pv-loop-title">{d.title}</Text>
                       <Text className="fs-mini text-secondary">
-                        {done
-                          ? '本轮已完成'
-                          : isNext
-                            ? '接下来练'
-                            : rot.complete
-                              ? '下一轮从这套开始'
-                              : '本轮之后'}
-                        {d.items.length ? ` · ${d.items.length} 个动作 · 约 ${d.estMin} 分钟` : ''}
+                        {done ? '已完成 · ' : isNext ? '下一套 · ' : ''}
+                        {d.items.length ? `${d.items.length} 个动作 · 约 ${d.estMin} 分钟` : '还没有动作'}
                       </Text>
                     </View>
                     {editLoop ? (
@@ -684,16 +611,14 @@ export default function PlanView() {
                         className="pv-loop-go"
                         onClick={() => start([key])}
                       >
-                        练这套
+                        开练
                       </Text>
                     )}
                   </View>
                 );
               }) : (
                 <View className="pv-loop-empty">
-                  <Text className="fs-mini text-secondary">
-                    还没有轮转顺序。把训练日按想练的顺序加进来,第一个没练的会一直排在最前。
-                  </Text>
+                  <Text className="fs-mini text-secondary">还没有轮转顺序</Text>
                   <Text className="pv-loop-add" onClick={() => setAddLoop(true)}>添加训练日 ›</Text>
                 </View>
               )}
@@ -702,71 +627,50 @@ export default function PlanView() {
                 <View className="pv-loop-foot">
                   <Text className="fs-mini text-secondary">
                     {rot.complete
-                      ? `本轮 ${rot.doneCount}/${rot.seq.length} 完成 · 下一轮从「${loopDays.find((d) => d.key === rot.nextKey)?.title ?? ''}」开始`
-                      : `本轮 ${rot.doneCount}/${rot.seq.length} · ${loopDays.find((d) => d.key === rot.nextKey)?.title ? `下一套「${loopDays.find((d) => d.key === rot.nextKey)!.title}」` : '还没有下一套'}`}
+                      ? `本轮完成 · 下一轮从「${loopDays.find((d) => d.key === rot.nextKey)?.title ?? ''}」开始`
+                      : `本轮 ${rot.doneCount}/${rot.seq.length}${loopDays.find((d) => d.key === rot.nextKey)?.title ? ` · 下一套「${loopDays.find((d) => d.key === rot.nextKey)!.title}」` : ''}`}
                   </Text>
-                  {rot.doneCount > 0 && (
-                    <Text
-                      className="pv-loop-restart"
-                      onClick={() => {
-                        mutate((p) => restartRotation(p, today));
-                        toast('这一轮从头开始', 'none');
-                      }}
-                    >
-                      从头开始这一轮
+                  <View className="pv-loop-acts">
+                    <Text className="pv-textbtn" onClick={() => setEditLoop((v) => !v)}>
+                      {editLoop ? '完成' : '调整顺序'}
                     </Text>
-                  )}
+                    {notInLoop.length > 0 && (
+                      <Text className="pv-textbtn pv-textbtn--add" onClick={() => setAddLoop(true)}>＋ 添加</Text>
+                    )}
+                    {rot.doneCount > 0 && !editLoop && (
+                      <Text
+                        className="pv-loop-restart"
+                        onClick={() => {
+                          mutate((p) => restartRotation(p, today));
+                          toast('本轮已重开', 'none');
+                        }}
+                      >
+                        重开
+                      </Text>
+                    )}
+                  </View>
                 </View>
               )}
-              <Text className="fs-mini text-secondary pv-loop-hint">
-                练的顺序和轮转不一样?直接点「练这套」就行,做了的那套会从本轮划掉,顺序不受影响。
-              </Text>
             </View>
 
             {/* 也固定练的日子 —— 轮转里没排到的固定日,当天会叠加在轮转下一套上 */}
             {extras.length > 0 && (
               <View className="card pv-week">
-                <View className="pv-sec-head">
-                  <Text className="fs-h1">也固定练的日子</Text>
-                  <Text className="fs-mini text-secondary">在轮转之上叠加</Text>
-                </View>
+                <Text className="pv-sec-title pv-extras-title">固定加练</Text>
                 {extras.map((w) => (
                   <View className="pv-week-row" key={w.dow} onClick={() => openAssign(w.dow)}>
                     <Text className="pv-week-day">{WEEKDAY_ONE[w.dow]}</Text>
                     <View className="pv-week-main">
                       <Text className="pv-week-title">{w.day?.title ?? ''}</Text>
-                      <Text className="fs-mini text-secondary">
-                        {WEEKDAY_ZH[w.dow]}也练 · 点一下改
-                      </Text>
+                      <Text className="fs-mini text-secondary">叠加在轮转之后</Text>
                     </View>
                     <Text className="pv-week-tail">›</Text>
                   </View>
                 ))}
-                <Text className="fs-mini text-secondary pv-week-foot">
-                  这些训练日不在轮转里,到那天会接在轮转的下一套后面一起练。
-                </Text>
               </View>
             )}
           </>
         )}
-
-        {/* 计划概要 */}
-        <View className="card pv-sum">
-          <View className="pv-sum-head">
-            <Text className="fs-h1">
-              {GOAL_ZH[plan.goal]} · {sched.mode === 'rotation'
-                ? (rot.seq.length ? `轮转 ${rot.seq.length} 套` : '还没排轮转')
-                : `每周 ${plan.daysPerWeek} 练`}
-            </Text>
-            <Text className="fs-mini text-secondary">已坚持完成 {plan.doneCount} 次</Text>
-          </View>
-          <View className="pv-badges">
-            <Text className="pv-badge">{LEVEL_ZH[plan.level]}</Text>
-            <Text className="pv-badge">{ACCESS_ZH[plan.access]}</Text>
-            <Text className="pv-badge">单次约 {plan.sessionMin} 分钟</Text>
-          </View>
-          <Text className="fs-mini text-secondary pv-note">{plan.lastNote}</Text>
-        </View>
 
         {/* 本周周期 */}
         {view.cycle && (
@@ -777,56 +681,49 @@ export default function PlanView() {
             </View>
             <Text className="fs-mini text-secondary">{weekTip}</Text>
             <Button className="btn btn--secondary btn--block pv-cycle-next" onClick={nextWeek}>
-              {view.cycle.week >= weeks.length ? '这一轮练完了,开始下一轮' : '这周练完了,进入下一周'}
+              {view.cycle.week >= weeks.length ? '开始下一轮' : '进入下一周'}
             </Button>
           </View>
         )}
       </> : <>
         {/* ================= 日常:练什么 ================= */}
-        <View className="pv-routine-bar">
-          {plan.days.length > 0 && (
+        <View className="pv-routines-head">
+          <View className="pv-routines-head-l">
+            <Text className="pv-sec-title">训练日</Text>
+            <Text className="pv-routines-count">{plan.days.length} 套</Text>
+          </View>
+          <View className="pv-routines-acts">
             <Text className="pv-textbtn" onClick={() => setEditDays((v) => !v)}>
               {editDays ? '完成' : '调整'}
             </Text>
-          )}
-          <Text className="pv-textbtn pv-textbtn--add" onClick={addDayToSchedule}>＋ 新建日常运动</Text>
+            <Text className="pv-newbtn" onClick={addDayToSchedule}>＋ 新建</Text>
+          </View>
         </View>
-        <Text className="pv-routine-hint">
-          这里管「练什么」;每周哪天练、固定周还是轮转,去「日程」里排。
-        </Text>
 
+        <View className="card pv-routine-list">
         {plan.days.map((d, di) => {
           const open = !!dayOpen[d.key];
           const days = weekdaysOf(plan, d.key);
           const loopAt = rot.seq.indexOf(d.key);
+          const when = [
+            days.length ? days.map((w) => WEEKDAY_ZH[w]).join('、') : '',
+            loopAt >= 0 ? `轮转第 ${loopAt + 1} 套` : ''
+          ].filter(Boolean).join(' · ') || '未排日程';
           return (
-            <View className={`card pv-routine${open ? '' : ' pv-routine--row'}`} key={d.key}>
-              <View className="pv-routine-head">
-                <View
-                  className="pv-routine-main"
-                  onClick={() => setDayOpen((m) => ({ ...m, [d.key]: !open }))}
-                >
-                  <View className="pv-day-mark"><Text>{d.title.slice(0, 1)}</Text></View>
-                  <View className="pv-day-copy">
-                    <Text className="fs-h1">{d.title}</Text>
-                    <Text className="fs-mini text-secondary">
-                      {d.items.length} 个动作 · {d.focus || '自由编排'} · 约 {d.estMin} 分钟
-                    </Text>
-                    <View className="pv-routine-tags">
-                      {days.length ? (
-                        days.map((w) => <Text className="pv-routine-tag" key={w}>{WEEKDAY_ZH[w]}</Text>)
-                      ) : (
-                        <Text className="pv-routine-tag is-dim">未排进固定周</Text>
-                      )}
-                      {loopAt >= 0 ? (
-                        <Text className="pv-routine-tag is-loop">轮转第 {loopAt + 1} 位</Text>
-                      ) : (
-                        <Text className="pv-routine-tag is-dim">未进轮转</Text>
-                      )}
-                    </View>
-                  </View>
-                  <Text className="pv-day-chev">{open ? '▴' : '▾'}</Text>
+            <View className={`pv-routine${open ? ' is-open' : ''}`} key={d.key}>
+              <View
+                className="pv-routine-head"
+                onClick={() => setDayOpen((m) => ({ ...m, [d.key]: !open }))}
+              >
+                <View className="pv-day-mark"><Text>{d.title.slice(0, 1)}</Text></View>
+                <View className="pv-day-copy">
+                  <Text className="pv-routine-name">{d.title}</Text>
+                  <Text className="fs-mini text-secondary">
+                    {d.items.length} 个动作 · 约 {d.estMin} 分钟
+                  </Text>
+                  <Text className="pv-routine-when">{when}</Text>
                 </View>
+                <Text className="pv-day-chev">›</Text>
               </View>
 
               {editDays ? (
@@ -853,10 +750,18 @@ export default function PlanView() {
                   <Text className="pv-routine-op is-danger" onClick={() => void deleteDayAt(di)}>删除</Text>
                 </View>
               ) : open && (
-                <>
-                  <Button className="btn btn--secondary btn--block pv-start" onClick={() => start([d.key])}>
-                    练 {d.title}
-                  </Button>
+                <View className="pv-routine-detail">
+                  <View className="pv-routine-actions">
+                    <Button className="btn btn--primary btn--mini" onClick={() => start([d.key])}>
+                      开始训练
+                    </Button>
+                    <Text
+                      className="pv-routine-edit"
+                      onClick={() => navigate(`/pkg-exercise/plan-build/index?mode=routine&day=${encodeURIComponent(d.key)}`)}
+                    >
+                      编排 ›
+                    </Text>
+                  </View>
                   {d.items.map((it, ii) => {
                     const t = it.cycleLocked
                       ? { weightKg: it.weightKg, repsMin: it.repsMin, repsMax: it.repsMax, holdSec: it.holdSec, streak: 0, suggestion: null }
@@ -886,24 +791,19 @@ export default function PlanView() {
                       </View>
                     );
                   })}
-                  <Text
-                    className="pv-routine-edit"
-                    onClick={() => navigate(`/pkg-exercise/plan-build/index?mode=routine&day=${encodeURIComponent(d.key)}`)}
-                  >
-                    编排这套动作 / 组次 ›
-                  </Text>
-                </>
+                </View>
               )}
             </View>
           );
         })}
+        </View>
       </>}
 
       {/* 最近记录 —— 只有 5 行,看全部去训练记录页 */}
-      {logs.length > 0 && (
+      {tab === 'schedule' && logs.length > 0 && (
         <View className="card">
           <View className="pv-hist-head">
-            <Text className="fs-h1">最近训练</Text>
+            <Text className="pv-sec-title">最近训练</Text>
             <Text
               className="pv-hist-all"
               onClick={() => navigate('/pkg-exercise/log-history/index')}
@@ -915,71 +815,69 @@ export default function PlanView() {
         </View>
       )}
 
-      <View className="pv-actions">
-        <Button
-          className="btn btn--primary btn--block"
-          onClick={() => navigate('/pkg-exercise/plan-edit/index')}
-        >
-          编排动作 / 改组次
-        </Button>
-        <Button
-          className="btn btn--secondary btn--block pv-regen"
-          onClick={() => navigate('/pkg-exercise/plan-build/index?mode=swap')}
-        >
-          换一套计划
-        </Button>
-        {canUndo && (
-          <Text className="pv-undo-swap" onClick={undoSwap}>换错了?换回上一套</Text>
-        )}
-        <Text
-          className="pv-backfill"
-          onClick={() => navigate('/pkg-exercise/log-edit/index')}
-        >
-          补录一次练过的训练
-        </Text>
-        <Text
-          className="pv-backfill"
-          onClick={() => navigate('/pkg-exercise/plan-share/index')}
-        >
-          分享 / 存下这份计划
-        </Text>
-        {!todayNote && (
-          <Text className="pv-backfill" onClick={() => void markOff()}>
-            今天不练:记一天请假
-          </Text>
-        )}
-      </View>
-
-      {/* 训练工具 */}
-      <View className={`card pv-tools${toolsOpen ? '' : ' pv-tools--row'}`}>
-        <View className="pv-tool-head" onClick={() => setToolsOpen((v) => !v)}>
-          <View className="pv-day-copy">
-            <Text className="fs-h1">训练工具</Text>
-            <Text className="fs-mini text-secondary">
-              统计 · 记录 · 恢复 · 器材 · 动作库 · 提醒 · 同步 · 导出 · 分享卡
-            </Text>
-          </View>
-          <Text className="pv-day-chev">{toolsOpen ? '▴' : '▾'}</Text>
-        </View>
-        {!toolsOpen ? null : TRAINING_TOOLS.map((group) => (
-          <View className="pv-tool-group" key={group.title}>
-            <Text className="pv-tool-group__title">{group.title}</Text>
-            {group.items.map((it) => (
-              <View
-                className="pv-tool"
-                key={it.url}
-                onClick={() => navigate(it.url)}
+      {tab === 'schedule' && (
+        <>
+          <View className="pv-actions">
+            {canUndo && (
+              <Text className="pv-undo-swap" onClick={undoSwap}>换回上一套</Text>
+            )}
+            <View className="pv-footlinks">
+              <Text
+                className="pv-footlink"
+                onClick={() => navigate('/pkg-exercise/plan-edit/index')}
               >
-                <View className="pv-tool__copy">
-                  <Text className="pv-tool__name">{it.name}</Text>
-                  <Text className="pv-tool__desc">{it.desc}</Text>
-                </View>
-                <Text className="pv-tool__arrow">›</Text>
+                编辑组次
+              </Text>
+              <Text
+                className="pv-footlink"
+                onClick={() => navigate('/pkg-exercise/log-edit/index')}
+              >
+                补录训练
+              </Text>
+              <Text
+                className="pv-footlink"
+                onClick={() => navigate('/pkg-exercise/plan-share/index')}
+              >
+                分享计划
+              </Text>
+              {!todayNote && !!todayDay && !todayLog && (
+                <Text className="pv-footlink" onClick={() => void markOff()}>
+                  今天不练
+                </Text>
+              )}
+            </View>
+          </View>
+
+          {/* 训练工具 */}
+          <View className={`card pv-tools${toolsOpen ? '' : ' pv-tools--row'}`}>
+            <View className="pv-tool-head" onClick={() => setToolsOpen((v) => !v)}>
+              <View className="pv-day-copy">
+                <Text className="pv-sec-title">训练工具</Text>
+                <Text className="fs-mini text-secondary">统计 · 记录 · 器材 · 设置</Text>
+              </View>
+              <Text className="pv-day-chev">{toolsOpen ? '▴' : '▾'}</Text>
+            </View>
+            {!toolsOpen ? null : TRAINING_TOOLS.map((group) => (
+              <View className="pv-tool-group" key={group.title}>
+                <Text className="pv-tool-group__title">{group.title}</Text>
+                {group.items.map((it) => (
+                  <View
+                    className="pv-tool"
+                    key={it.url}
+                    onClick={() => navigate(it.url)}
+                  >
+                    <View className="pv-tool__copy">
+                      <Text className="pv-tool__name">{it.name}</Text>
+                      <Text className="pv-tool__desc">{it.desc}</Text>
+                    </View>
+                    <Text className="pv-tool__arrow">›</Text>
+                  </View>
+                ))}
               </View>
             ))}
           </View>
-        ))}
-      </View>
+        </>
+      )}
 
       {/* ============ 固定周:这一天练什么 ============ */}
       {assignSheet && <>
@@ -990,7 +888,7 @@ export default function PlanView() {
           <View className="pv-sheet-head">
             <View>
               <Text className="fs-h1">{WEEKDAY_ZH[assignSheet.dow]}练什么?</Text>
-              <Text className="fs-mini text-secondary">可以多选 —— 同一天两套会合并成一次训练。</Text>
+              <Text className="fs-mini text-secondary">可多选,同一天会合并成一次训练。</Text>
             </View>
             <Text className="pv-sheet-close" onClick={() => setAssignSheet(null)}>✕</Text>
           </View>
@@ -1034,7 +932,7 @@ export default function PlanView() {
           <View className="pv-sheet-head">
             <View>
               <Text className="fs-h1">加到轮转</Text>
-              <Text className="fs-mini text-secondary">按你想要的顺序一组组加,之后还能调整。</Text>
+              <Text className="fs-mini text-secondary">按顺序加入,之后可调整。</Text>
             </View>
             <Text className="pv-sheet-close" onClick={() => setAddLoop(false)}>✕</Text>
           </View>
@@ -1047,7 +945,7 @@ export default function PlanView() {
               <Text className="pv-pick-plus">＋</Text>
             </View>
           )) : (
-            <Text className="fs-mini text-secondary">所有训练日都已在轮转里了。</Text>
+            <Text className="fs-mini text-secondary">都在轮转里了。</Text>
           )}
           </View>
         </ScrollView>

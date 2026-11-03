@@ -34,37 +34,37 @@ export const NUDGE_TONE_ZH: Record<NudgeTone, string> = {
   cheer: '打气'
 };
 export const NUDGE_TONE_DESC: Record<NudgeTone, string> = {
-  gentle: '像朋友问一句,不催',
-  fun: '拿你的肌肉开个玩笑',
+  gentle: '像朋友问一句',
+  fun: '轻松一点',
   cheer: '直接推你一把'
 };
-/** 每档语气四句话,按日期轮换(见 lineIndex) */
+/** 每档语气四句话,按日期轮换(见 lineIndex)。短句,不加解释。 */
 export const NUDGE_COPY: Record<NudgeTone, { title: string; lines: string[] }> = {
   gentle: {
     title: '今天练不练?',
     lines: [
-      '{0} 今天有空就练上,半小时就够。',
-      '今天不练也没关系,明天接着来。',
-      '{0} 给你留着呢,状态好了再上。',
-      '歇够了就动一动,{0} 其实不长。'
+      '{0} 今天有空就练。',
+      '今天不练,明天接着来。',
+      '{0} 留着,状态好再练。',
+      '歇够了,练一组也行。'
     ]
   },
   fun: {
-    title: '你的肌肉开了个会',
+    title: '动一动吧',
     lines: [
-      '会议纪要第一条:希望今天能见你一面({0})。',
-      '它们一致表示,躺着的时候真的很想念那种酸。',
-      '有人提议今天就练 {0},全票通过,就等你了。',
-      '它们托我转告:今天的 {0} 真的不长,别怕。'
+      '{0} 今天排上了。',
+      '练完再躺,更舒服。',
+      '今天这套不长。',
+      '肌肉说:来吧。'
     ]
   },
   cheer: {
-    title: '今天该练了',
+    title: '该练了',
     lines: [
       '别等了,{0} 现在就上。',
-      '{0} 不长,做完你会庆幸自己动了。',
-      '状态是练出来的,不是等出来的。',
-      '今天这一次,就是下次更轻松的底气。'
+      '{0} 不长,做完再说。',
+      '状态是练出来的。',
+      '今天练一次,下次更轻。'
     ]
   }
 };
@@ -73,20 +73,20 @@ export const NUDGE_COPY: Record<NudgeTone, { title: string; lines: string[] }> =
 export const BACK_COPY = {
   title: '回来就好',
   lines: [
-    '停了这么久,今天先动 15 分钟就算赢。',
-    '别管欠了多少,今天重新开始就行。',
-    '从一组开始也行,先让自己动起来。',
-    '身体还记得怎么练,回来就好。'
+    '今天先练 15 分钟。',
+    '不补欠的,今天重新开始。',
+    '从一组开始。',
+    '身体还认得怎么练。'
   ]
 };
 
 /** 有计划但一次都没练过 —— 这时候不说「你该练了」,说「先开个头」 */
 export const FIRST_COPY = {
   lines: [
-    '计划已经排好了,今天先动一次就有底了。',
-    '第一次不用做完,做一半也算数。',
-    '今天开个头,后面就顺了。',
-    '先从最简单的那个动作开始。'
+    '今天练一次,就有数了。',
+    '第一次,做一半也算。',
+    '先做第一个动作。',
+    '先做一组,找找感觉。'
   ]
 };
 
@@ -179,7 +179,7 @@ export function nudgeFor(
 
 /** 「隔了 4 天」/「14 天没练了」—— 卡片上的小字,只在该提的时候提 */
 export function gapText(gapDays: number | null, missed: number): string {
-  if (gapDays == null) return '还没开张';
+  if (gapDays == null) return '还没有记录';
   if (gapDays <= 1) return '昨天刚练过';
   if (missed <= 1) return `距上次训练 ${gapDays} 天`;
   return `已经 ${gapDays} 天没练了`;

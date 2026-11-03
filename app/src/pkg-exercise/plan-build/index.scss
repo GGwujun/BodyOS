@@ -170,67 +170,49 @@
   .pb-head {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 6px 4px 0;
-  }
-
-  /* 日常运动:名字永远摆在编辑区最上面,点一下就能改 */
-  .pb-routine-card {
-    display: flex;
-    flex-direction: column;
     gap: 4px;
-    padding: 14px 16px;
+    padding: 8px 4px 0;
   }
-  .pb-routine-titlewrap {
+  .pb-head-line {
     display: flex;
     align-items: baseline;
     gap: 10px;
   }
-  .pb-routine-name {
+  .pb-title {
     flex: 1;
     min-width: 0;
-    font-size: $fs-h1;
+    font-size: $fs-title;
     font-weight: $fw-bold;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
     color: $color-text-primary;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .pb-routine-rename {
+  .pb-title-edit {
     flex: none;
     font-size: $fs-mini;
     font-weight: $fw-bold;
     color: $color-primary-dark;
   }
+  .pb-sub { font-size: $fs-mini; color: $color-text-secondary; }
 
   /* 空态起步:两条路放在一张卡里,不和编辑器抢位置 */
   .pb-start {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 16px;
+    gap: 0;
+    padding: 4px 18px;
   }
-  .pb-start-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 2px;
-  }
-  .pb-start-t {
-    font-size: $fs-h2;
-    font-weight: $fw-bold;
-    color: $color-text-primary;
-  }
+  .pb-start-line { height: 1px; background: $color-divider; }
   .pb-start-act {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 14px;
-    border-radius: $radius-md;
-    background: $color-bg-soft;
+    padding: 14px 0;
 
-    &:active { background: $color-fill; }
+    &:active { opacity: 0.7; }
   }
   .pb-start-copy {
     flex: 1;
@@ -245,8 +227,8 @@
     color: $color-text-primary;
   }
   .pb-start-act-s {
-    font-size: $fs-mini;
-    color: $color-text-secondary;
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
     line-height: 1.4;
   }
   .pb-start-arrow {
@@ -260,7 +242,7 @@
   .pb-source {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     padding: 0 4px;
   }
   .pb-source-t {
@@ -352,13 +334,17 @@
   .pb-items {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 0;
+    padding: 2px 14px;
   }
   .pb-item {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 14px;
+    gap: 9px;
+    padding: 13px 0;
+    border-bottom: 1px solid $color-divider;
+
+    &:last-child { border-bottom: none; }
   }
   .pb-item-top {
     display: flex;
@@ -387,40 +373,35 @@
     flex: none;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 1px;
   }
   .pb-item-up,
   .pb-item-down {
-    width: 24px; height: 20px;
+    width: 22px; height: 17px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
-    background: $color-bg-soft;
-    color: $color-text-secondary;
-    font-size: 12px;
+    color: $color-text-tertiary;
+    font-size: 11px;
     line-height: 1;
 
-    &.off { opacity: 0.3; }
+    &.off { opacity: 0.22; }
   }
   .pb-item-swap {
     flex: none;
-    padding: 5px 10px;
-    border-radius: $radius-pill;
-    background: $color-primary-a10;
+    padding: 6px 2px;
     color: $color-primary-dark;
     font-size: $fs-mini;
-    font-weight: $fw-bold;
-    line-height: 1.2;
+    font-weight: $fw-medium;
+    line-height: 1;
   }
   .pb-item-del {
     flex: none;
-    width: 26px; height: 26px;
+    width: 24px; height: 24px;
     display: flex; align-items: center; justify-content: center;
-    border-radius: 50%;
-    background: $color-bg-soft;
     color: $color-text-tertiary;
-    font-size: 16px;
+    font-size: 17px;
     line-height: 1;
   }
 
@@ -470,62 +451,19 @@
     overflow: hidden;
   }
 
-  /* 加动作:整块虚线大按钮 —— 这一步是唯一的门槛,要显眼 */
+  /* 加动作:一行虚线入口 —— 贯穿整页的编辑动作,不抢主标题的位置 */
   .pb-add {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 18px 16px;
+    justify-content: center;
+    padding: 12px 16px;
     border-radius: $radius-md;
-    border: 1.5px dashed $color-primary-light;
+    border: 1.5px dashed $color-primary-border;
     background: $color-primary-a10;
 
     &:active { background: $color-primary-a20; }
   }
-  .pb-add-t { font-size: $fs-body; font-weight: $fw-bold; color: $color-primary-dark; }
-
-  /* 全周摘要 + 出口:流内,不和浮底导航抢 */
-  .pb-summary {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    margin-top: 2px;
-  }
-  .pb-summary-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .pb-summary-t { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
-  .pb-week {
-    display: flex;
-    gap: 4px;
-    margin: 2px 0;
-  }
-  .pb-wd {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-  .pb-wd-d {
-    font-size: $fs-nano;
-    color: $color-text-tertiary;
-  }
-  .pb-wd-dot {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    border: 1.5px solid $color-border-strong;
-    background: transparent;
-  }
-  .pb-wd.on {
-    .pb-wd-d { color: $color-primary-dark; font-weight: $fw-bold; }
-    .pb-wd-dot { background: $color-primary; border-color: $color-primary; }
-  }
-  .pb-summary-note { line-height: 1.55; }
+  .pb-add-t { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark; }
 }
 
 /* ============ 模版弹层 ============ */
