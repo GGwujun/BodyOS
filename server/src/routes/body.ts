@@ -19,8 +19,15 @@ const extras = z.record(
   z.number().finite().min(10, '围度看起来不对').max(300, '围度看起来不对').nullable()
 ).refine(o => Object.keys(o).length <= 16, '自定义部位太多了');
 
+/** 设备时钟不一定准:11-07 有用户连试 5 次都因为「测量时间晚于现在」被挡 —— 他点的是「现在」,
+ *  只是手机比服务器快了几秒。给 10 分钟余量,超过这个数才真的是在记未来。 */
+const MEASURE_FUTURE_SKEW_MS = 10 * 60 * 1000;
+
 export const CreateBodySchema = z.object({
-  measuredAt: z.string().datetime().refine(value => new Date(value).getTime() <= Date.now(), '测量时间不能晚于当前时间'),
+  measuredAt: z.string().datetime().refine(
+    value => new Date(value).getTime() <= Date.now() + MEASURE_FUTURE_SKEW_MS,
+    '测量时间不能晚于当前时间'
+  ),
   // 和资料里的体重同一个范围:以前这里只挡 >0,450kg 能直接写进档案,
   // 再被 BMR 拿去做公式,整页热量目标跟着离谱
   weightKg: z.number().finite().min(20, '体重看起来不对').max(400, '体重超出合理范围').nullable().optional(),

@@ -11,6 +11,14 @@
 --   「打开过」= 当天有 AnalyticsEvent。两者都按 Asia/Shanghai 分日。
 --   2026-10-30 起另有 app_launch(带 scene 场景归因)/session_end(停留秒数)/
 --   onboarding_step(引导步骤)/login(服务端落的活跃分母)四个事件可分析。
+--   2026-11-08 起 User.isInternal 标记内部号。下面的口径没有自动排除它们,
+--   跑完第 0 节后把内部号 userId 记下来,在需要人看的漏斗里手工加
+--   `AND "userId" NOT IN (...)`,否则作者自己的测试量会把转化率抬得很高。
+
+\echo === 0. 内部号(分析时默认排除) ===
+SELECT id, nickname, "isInternal" FROM "User"
+WHERE "isInternal" = true OR id IN (SELECT id FROM "User" WHERE nickname LIKE '%测试%')
+ORDER BY "createdAt";
 
 \echo === 1. 用户总览 ===
 SELECT count(*) AS 总用户,

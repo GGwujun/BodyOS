@@ -36,7 +36,14 @@ export async function flush(): Promise<void> {
     await request({
       url: '/analytics/track-batch',
       method: 'POST',
-      data: queue.map((e) => ({ name: e.name, category: e.category, props: e.props }))
+      /* 带上客户端发生时间:服务端以前在入库时盖 occurredAt,一批事件全挤在同一毫秒,
+         漏斗顺序和停留时长都没法看。 */
+      data: queue.map((e) => ({
+        name: e.name,
+        category: e.category,
+        props: e.props,
+        ts: new Date(e.ts).toISOString()
+      }))
     });
     // 成功才清队列:小程序进程可能在请求中途被杀,先清后发会把没送达的事件两头丢光
     // (切后台的 flush 尤其如此)。极端情况下响应丢失会重发产生少量重复 —— 分析场景宁可重复不可丢。
@@ -50,7 +57,11 @@ export async function flush(): Promise<void> {
 /** 单条上报(关键事件,不进队列) */
 export async function trackNow(name: string, category: EventCategory = 'other', props?: Record<string, unknown>) {
   try {
-    await request({ url: '/analytics/track', method: 'POST', data: { name, category, props } });
+    await request({
+      url: '/analytics/track',
+      method: 'POST',
+      data: { name, category, props, ts: new Date().toISOString() }
+    });
   } catch {
     /* 静默 */
   }

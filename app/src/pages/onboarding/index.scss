@@ -26,6 +26,35 @@
     border-radius: $radius-md; padding: 12px 14px;
   }
 
+  /* 目标数值的常选项:能点一下就别让人打字 —— 第 2 步是整个漏斗掉人最多的地方 */
+  .target-chips { display: flex; gap: 8px; margin-top: 2px; }
+  .target-chip {
+    flex: 1; text-align: center; padding: 9px 0;
+    border: 1px solid $color-border; border-radius: $radius-pill;
+    background: $color-bg-card; color: $color-text-secondary;
+    font-size: $fs-mini; line-height: 1;
+  }
+  .target-chip.active {
+    border-color: $color-primary; background: $color-primary-bg;
+    color: $color-primary-dark; font-weight: $fw-bold;
+  }
+
+  /* 第 3 步的核对卡:只有两行字时整页太空,把要确认的三件事拎成一张卡 */
+  .confirm-card {
+    background: $color-bg-card; border: 1px solid $color-border;
+    border-radius: $radius-card; box-shadow: $shadow-card;
+    padding: 2px 16px;
+  }
+  .confirm-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 15px 0; border-bottom: 1px solid $color-divider;
+    font-size: $fs-caption; color: $color-text-secondary;
+
+    &:last-child { border-bottom: none; }
+  }
+  .confirm-row .confirm-val { font-size: $fs-body; font-weight: $fw-bold; color: $color-primary-dark; }
+  .confirm-hint { text-align: center; font-size: $fs-mini; color: $color-text-tertiary; }
+
   /* 目标选项 */
   .goal-list { display: flex; flex-direction: column; gap: 10px; }
   .goal-option {

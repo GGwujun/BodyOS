@@ -71,6 +71,12 @@ router.post('/wechat', async (req, res, next) => {
     });
     const isNewUser = user.createdAt.getTime() > Date.now() - 60 * 1000;
 
+    // 内部号:配在 INTERNAL_USER_IDS 里的账号在下次登录时打标,分析默认排除
+    if (env.internalUserIds.includes(user.id) && !user.isInternal) {
+      await prisma.user.update({ where: { id: user.id }, data: { isInternal: true } })
+        .catch((e) => logError('auth', '内部号标记失败', e));
+    }
+
     const token = await issueToken(user.id, session.session_key);
     // 登录即落一条 activation 事件:有用户在启动遮罩阶段就退出,客户端埋点一条都发不出来,
     // 只有服务端看得见 —— 这条是活跃漏斗的分母(独立于客户端的 DAU 口径)。失败不阻塞登录。

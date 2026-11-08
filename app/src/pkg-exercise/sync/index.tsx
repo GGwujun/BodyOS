@@ -146,8 +146,8 @@ export default function SyncPage() {
       <View className="card sy-auto">
         <View className="sy-auto-row">
           <View className="sy-auto-text">
-            <Text className="sy-auto-title">练完自动同步</Text>
-            <Text className="fs-mini text-secondary">每次练完顺手传一次,不用记着手动点</Text>
+            <Text className="sy-auto-title">自动同步</Text>
+            <Text className="fs-mini text-secondary">练完或打开计划时顺手传一次,不用记着手动点</Text>
           </View>
           <Switch checked={auto} color={THEME.primary} onChange={(e) => toggleAuto(e.detail.value)} />
         </View>

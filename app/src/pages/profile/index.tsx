@@ -78,6 +78,18 @@ export default function ProfilePage(){
     if(savingBody)return;
     if([height,weight].some(value=>value.trim()&&(!Number.isFinite(Number(value))||Number(value)<=0))){setBodyError('身高和体重必须为大于0的数字');return}
     if(birth&&birth>todayStr()){setBodyError('出生日期不能晚于今天');return}
+    /* 这里只收 kg,但很多人家的秤读「斤」。160 斤填成 160 kg 会让 BMR/TDEE 整页失真,
+       先让他自己确认一次;确认是 160 kg 的也照存,不硬拦。 */
+    const weightValue=weight.trim()?Number(weight):null;
+    if(weightValue!=null&&(weightValue<30||weightValue>150)){
+      const {confirm}=await Taro.showModal({
+        title:'确认体重',
+        content:`这次填的是 ${weightValue} kg。如果是按「斤」称的，请先除以 2；数字没错再保存。`,
+        confirmText:'没错，保存',
+        cancelText:'改一下'
+      });
+      if(!confirm)return;
+    }
     setSavingBody(true);setBodyError('');
     try{await userApi.updateProfile({heightCm:height.trim()?Number(height):null,weightKg:weight.trim()?Number(weight):null,birthDate:birth?`${birth}T00:00:00.000Z`:null,gender:GENDERS[genderIdx].key,activityLevel:ACTIVITY[actIdx].key as Profile['activityLevel']});toast('已保存');setEditing(false);await refreshProfile()}
     catch(e){setBodyError((e as {message?:string})?.message||'保存失败，请重试')}
@@ -175,7 +187,7 @@ export default function ProfilePage(){
       <Field label="性别（用于公式）"><Picker mode="selector" range={GENDERS.map(g=>g.label)} value={genderIdx} onChange={e=>setGenderIdx(Number(e.detail.value))}><View className="picker-value">{GENDERS[genderIdx].label}</View></Picker></Field>
       <Field label="出生日期"><Picker mode="date" end={todayStr()} value={birth} onChange={e=>setBirth(String(e.detail.value))}><View className="picker-value">{birth||'请选择出生日期'}</View></Picker>{birth&&<Text onClick={()=>setBirth('')}>清除</Text>}</Field>
       <Field label="身高 (cm)"><Input className="form-input" type="digit" value={height} onInput={e=>setHeight(e.detail.value)} placeholder="请输入身高"/></Field>
-      <Field label="体重 (kg)"><Input className="form-input" type="digit" value={weight} onInput={e=>setWeight(e.detail.value)} placeholder="请输入体重"/></Field>
+      <Field label="体重 (kg)"><Input className="form-input" type="digit" value={weight} onInput={e=>setWeight(e.detail.value)} placeholder="请输入体重（公斤）"/></Field>
       <Field label="活动水平"><Picker mode="selector" range={ACTIVITY.map(a=>a.label)} value={actIdx} onChange={e=>setActIdx(Number(e.detail.value))}><View className="picker-value">{ACTIVITY[actIdx].label}</View></Picker></Field>
       {bodyError&&<Text className="diet-error">{bodyError}</Text>}
       <Button className="sheet-save" loading={savingBody} disabled={savingBody} onClick={save}>保存身体信息</Button><Button className="sheet-cancel" disabled={savingBody} onClick={()=>setEditing(false)}>取消</Button>

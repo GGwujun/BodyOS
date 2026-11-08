@@ -139,6 +139,27 @@
 }
 .section-title { display: block; font-size: 18px; font-weight: $fw-bold; color: $color-text-primary; }
 
+/* ============ 今天先做一件事 ============ */
+/* 首屏只给一个动作:左边一句话说清做什么、多久,右边一枚实心按钮。
+   底子用极浅的绿,和下面的白卡分开一层,但颜色比主按钮弱,不抢视线 */
+.first-card {
+  background: linear-gradient(135deg, $color-primary-bg 0%, $color-bg-card 100%);
+  border-color: rgba(23, 107, 85, .16);
+  padding: 16px;
+}
+.first-main { display: flex; align-items: center; gap: 12px; }
+.first-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.first-kicker { font-size: $fs-nano; color: $color-primary; letter-spacing: .08em; }
+.first-title { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-primary; }
+.first-sub { font-size: $fs-mini; color: $color-text-secondary; }
+.first-cta {
+  flex-shrink: 0; display: flex; align-items: center; gap: 2px;
+  padding: 8px 12px; border-radius: $radius-pill;
+  background: $color-primary; color: $color-text-inverse;
+  font-size: $fs-mini; font-weight: $fw-bold;
+}
+.first-cta__arrow { font-size: $fs-body; line-height: 1; }
+
 /* 数值占位统一弱化。`!important` 是**故意的**:各卡片的数值类都带自己的颜色,
    不压住就散成好几种灰。反之下面的 .x.is-empty 不生效,要改就在这儿改 */
 .is-empty { color: $color-text-disabled !important; }

@@ -316,10 +316,14 @@ export const lastSyncedAt = (): string | null => Taro.getStorageSync(SYNCED_AT_K
 /** 本机有没有值得同步的东西 —— 决定页面是引导态还是有数据可同步 */
 export const hasLocalData = (): boolean => collectDocs().length > 0;
 
-export const autoSyncOn = (): boolean => !!Taro.getStorageSync(AUTO_KEY);
+/**
+ * 默认开。训练计划/日志本来只在本机,换手机或清缓存就全没了 ——
+ * 让用户先知道有这个开关再手动打开,代价是那之前的数据已经丢了。
+ * 只有明确关过(false)才关;旧版本留下的「已开」和从没设置过都按开处理。
+ */
+export const autoSyncOn = (): boolean => Taro.getStorageSync(AUTO_KEY) !== false;
 export function setAutoSync(on: boolean): void {
-  if (on) Taro.setStorageSync(AUTO_KEY, true);
-  else Taro.removeStorageSync(AUTO_KEY);
+  Taro.setStorageSync(AUTO_KEY, on);
 }
 
 let autoRunning = false;

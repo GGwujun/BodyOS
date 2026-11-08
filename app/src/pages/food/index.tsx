@@ -39,6 +39,8 @@ export default function Food() {
   const [items, setItems] = useState<FoodItem[]>([]);
   const [resultConf, setResultConf] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  /** 失败分两种:额度/限流 → 直接转手动;其他 → 可以重试 */
+  const [errorKind, setErrorKind] = useState<'quota' | 'other'>('other');
   const [logs, setLogs] = useState<FoodLog[]>([]);
   /** 今天的宏量合计与供能占比(占比在没有克数时是 null —— 没有分母) */
   const dayMacro = useMemo(() => sumMacros(logs), [logs]);
@@ -166,6 +168,7 @@ export default function Food() {
     }
     setState('parsing');
     setErrorMsg('');
+    setErrorKind('other');
     track('ai_food_parse_start', 'ai', { mode: useImage ? 'image' : 'text' });
     try {
       let r;
@@ -184,8 +187,17 @@ export default function Food() {
       setResultConf(typeof r.confidence === 'number' ? r.confidence : null);
       setState('need_confirm');
     } catch (e) {
+      const err = e as { message?: string; code?: number };
+      /* 额度用完时重试只会再失败一次:服务端把食物识别额度错误单独回成 429,
+         这里据此把按钮换成「手动记一条」。 */
+      const quota = err.code === 429 || /额度|限流/.test(err.message ?? '');
+      setErrorKind(quota ? 'quota' : 'other');
+      track('ai_food_parse_fail', 'ai', {
+        mode: useImage ? 'image' : 'text',
+        reason: quota ? 'quota' : 'other'
+      });
       // 兜底不要和上面那句标题同名 —— 渲染出来会变成「识别失败:识别失败」
-      setErrorMsg((e as { message?: string })?.message || '没能读出内容');
+      setErrorMsg(quota ? '识别额度暂时用完了' : err.message || '没能读出内容');
       setState('failed');
     }
   };
@@ -210,7 +222,7 @@ export default function Food() {
 
   /** 轻入口「手动记一条」:还没有待保存卡时新起一张空的,已经在核对识别结果时
    *  只是把卡里那行「+ 手动添加一条」展开 —— 两种情况落进同一个编辑器 */
-  const startManual = () => {
+  const startManual = (seed?: unknown) => {
     if (state === 'parsing') return;
     if (state !== 'need_confirm') {
       setSource('manual');
@@ -219,6 +231,11 @@ export default function Food() {
       setKcalDraft({});
       setEditId(null);
       setState('need_confirm');
+    }
+    /* 从失败态转过来时把刚才的描述带进名称框 —— 用户已经打过一遍字,
+       不该因为服务不可用再打一遍。onClick 直接传事件对象时 seed 不是字符串,忽略。 */
+    if (typeof seed === 'string' && seed.trim() && !manualName.trim()) {
+      setManualName(seed.trim().slice(0, 30));
     }
     setManualOpen(true);
   };
@@ -264,8 +281,11 @@ export default function Food() {
         toast('已更新');
       } else {
         await foodApi.createFoodLog({ meal, items: itemsForSave, source });
-        track('ai_food_parse_confirm', 'ai', { items: items.length });
-        if (aiEditedRef.current) track('ai_food_parse_edit', 'ai', { items: items.length });
+        // 手动记录不该算进识别确认率 —— 以前这里不看 source,confirm 率被手动条目抬高
+        if (source.startsWith('ai_')) {
+          track('ai_food_parse_confirm', 'ai', { items: items.length });
+          if (aiEditedRef.current) track('ai_food_parse_edit', 'ai', { items: items.length });
+        }
         aiEditedRef.current = false;
         toast('已保存');
       }
@@ -418,9 +438,24 @@ export default function Food() {
 
       {state === 'failed' && (
         <View className="card">
-          <Text className="fs-h2 text-danger">识别失败</Text>
-          <Text className="fs-caption">{errorMsg}。未影响数据,请重试或换一种描述。</Text>
-          <Button className="btn btn--primary" style={{ marginTop: 10 }} onClick={() => parse()}>重试识别</Button>
+          <Text className="fs-h2 text-danger">{errorKind === 'quota' ? '识别暂时用不了' : '识别失败'}</Text>
+          {errorKind === 'quota' ? (
+            <Text className="fs-caption">识别额度暂时用完了，先用下面的手动记录。今天的汇总照样算。</Text>
+          ) : (
+            <Text className="fs-caption">{errorMsg}。未影响数据，请重试或换一种描述。</Text>
+          )}
+          <Button
+            className="btn btn--primary btn--block"
+            style={{ marginTop: 10 }}
+            onClick={() => startManual(text)}
+          >手动记一条</Button>
+          {errorKind !== 'quota' && (
+            <Text
+              className="fs-mini text-brand"
+              style={{ display: 'block', marginTop: 10 }}
+              onClick={() => parse()}
+            >再试一次</Text>
+          )}
         </View>
       )}
 

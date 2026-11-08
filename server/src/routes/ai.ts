@@ -11,7 +11,7 @@ import { scanIngredients } from '../ai/ingredientScan';
 import { buildCoachContext, ChatInputSchema } from '../ai/coachContext';
 import { completeCoachTurn } from '../ai/coachTurn';
 import { wrap } from '../lib/asyncHandler';
-import { isUserError, fallbackMessage } from '../lib/userError';
+import { isUserError, isQuotaError, fallbackMessage } from '../lib/userError';
 
 const router = Router();
 
@@ -32,6 +32,10 @@ router.post('/food/parse', wrap(async (req, res) => {
     const result = await recognizeAndCalculate(parsed.data.text, parsed.data.image);
     return ok(res, result);
   } catch (e) {
+    // 额度用完时重试没有意义:给一个客户端能识别的 429,页面据此直接转手动记录。
+    if (isQuotaError(e)) {
+      return err(res, 429, '识别额度暂时用完了，先手动记一条', { affectsData: false, code: 429 });
+    }
     return err(res, 500, isUserError(e) ? e.message : fallbackMessage('ai/food/parse', e), { affectsData: false });
   }
 }));

@@ -8,6 +8,14 @@ import { nowISO } from '@/utils/date';
 import type { BodyMeasurement } from '@/services/types';
 import './index.scss';
 
+type WeightUnit = 'kg' | 'jin';
+const UNIT_KEY = 'bodyos.weight.unit';
+
+/** 上次用「斤」的人下次打开还是斤 —— 国内体重秤很多只读斤,每次重选一遍太烦 */
+function initialUnit(): WeightUnit {
+  try { return Taro.getStorageSync(UNIT_KEY) === 'jin' ? 'jin' : 'kg'; } catch { return 'kg'; }
+}
+
 interface WeightSheetProps {
   open: boolean;
   onClose: () => void;
@@ -28,6 +36,7 @@ interface WeightSheetProps {
 /** 记录体重底部弹层 — 速记 / 记录 / 体重数据 / 方案 / 训练中 共用 */
 export default function WeightSheet({ open, onClose, onSaved, history = true }: WeightSheetProps) {
   const [weight, setWeight] = useState('');
+  const [unit, setUnit] = useState<WeightUnit>(initialUnit);
   const [saving, setSaving] = useState(false);
   // 历史:每次打开都重拉(含刚存进去的那笔),失败可就地重试
   const [list, setList] = useState<BodyMeasurement[] | null>(null);
@@ -67,15 +76,34 @@ export default function WeightSheet({ open, onClose, onSaved, history = true }: 
     }
   };
 
+  const pickUnit = (next: WeightUnit) => {
+    setUnit(next);
+    try { Taro.setStorageSync(UNIT_KEY, next); } catch { /* 存不下也不影响这一次 */ }
+  };
+
   const save = async () => {
     if (saving) return;
     const value = Number(weight);
     if (!weight.trim() || !Number.isFinite(value) || value <= 0) { toast('请输入大于 0 的体重', 'none'); return; }
-    // 上限是防手滑多按一个 0(500 公斤以上不是记录,是错字)
-    if (value > 500) { toast('体重超出合理范围，请检查', 'none'); return; }
+    // 服务端只存 kg:斤按 1 斤 = 0.5 kg 换算。历史上有人把 160 斤直接当 160 kg 记进去,
+    // 首页的 BMR/TDEE 跟着一起离谱 —— 单位摆出来,超范围再确认一次。
+    const kg = unit === 'jin' ? value / 2 : value;
+    if (kg < 20 || kg > 400) { toast('体重超出合理范围，请检查', 'none'); return; }
+    if (kg < 30 || kg > 150) {
+      const { confirm } = await Taro.showModal({
+        title: '确认体重',
+        content: `这次记的是 ${kg.toFixed(1)} kg${unit === 'jin' ? `（${value} 斤）` : ''}，数字对吗？`,
+        confirmText: '对，保存',
+        cancelText: '改一下'
+      });
+      if (!confirm) return;
+    }
     setSaving(true);
     try {
-      await bodyApi.createBodyMeasurement({ measuredAt: nowISO(), weightKg: value });
+      await bodyApi.createBodyMeasurement({
+        measuredAt: nowISO(),
+        weightKg: Math.round(kg * 10) / 10
+      });
       toast('已记录');
       setWeight('');
       onClose();
@@ -94,10 +122,13 @@ export default function WeightSheet({ open, onClose, onSaved, history = true }: 
         <Text className="ws-title">记录体重</Text>
         <View className="ws-input-row">
           <Input
-            className="ws-input" type="digit" placeholder="请输入体重" disabled={saving}
+            className="ws-input" type="digit" placeholder="输入体重" disabled={saving}
             value={weight} onInput={(e) => setWeight(e.detail.value)} focus
           />
-          <Text className="ws-unit">kg</Text>
+          <View className="ws-unit-switch">
+            <Text className={`ws-unit-opt${unit === 'kg' ? ' active' : ''}`} onClick={() => pickUnit('kg')}>kg</Text>
+            <Text className={`ws-unit-opt${unit === 'jin' ? ' active' : ''}`} onClick={() => pickUnit('jin')}>斤</Text>
+          </View>
         </View>
         <Button className="ws-save" loading={saving} disabled={saving} onClick={save}>
           {saving ? '正在保存…' : '保存记录'}

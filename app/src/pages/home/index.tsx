@@ -10,6 +10,7 @@ import { track } from '@/services/analytics';
 import { todayStr } from '@/utils/date';
 import { THEME } from '@/constants/theme';
 import TrainStateIcon from '@/components/TrainStateIcon';
+import WeightSheet from '@/components/WeightSheet';
 import LineChart from '@/components/LineChart';
 import dropIcon from '@/assets/icons/drop.png';
 import timerIcon from '@/assets/icons/timer.png';
@@ -174,6 +175,8 @@ export default function Home() {
     setDraft(null);
   };
 
+  const [weightOpen, setWeightOpen] = useState(false);
+
   // 今日解读:懒加载,用户展开才调用(控制成本);当日结果缓存不再重复请求
   const [insightOpen, setInsightOpen] = useState(false);
   const [insight, setInsight] = useState<DailyAnalysis | null>(null);
@@ -290,6 +293,31 @@ export default function Home() {
     : burnParts;
   /** 空态(读了、但今天什么都没有)—— 只有这时那句提示才是一个入口 */
   const noEnergy = !!data && !failed && !data.intakeCalories;
+
+  /**
+   * 今天先做一件事。
+   *
+   * 首页以前把分数、热量、习惯、趋势、目标一次全铺出来 —— 新用户读完仍然不知道
+   * 现在该干什么,而引导漏斗正是在「设完目标、回到首页」这一步开始掉人。
+   * 这里只挑**一件**最要紧的事:资料缺了先补,没称先称(10 秒),没吃先记(30 秒)。
+   * 都做过就整张卡消失,不再占首屏。
+   */
+  const firstAction = !isToday || loading || trend.loading || failed || !data
+    ? null
+    : profileIncomplete
+      ? { kind: 'profile' as const, title: `补一下${missingProfileText}`, sub: '填完才能算出每日消耗和身体评分', cta: '去补齐' }
+      : !weights.some((w) => w.date === today)
+        ? { kind: 'weight' as const, title: '今天还没称体重', sub: '站上秤记一笔，10 秒就好', cta: '记体重' }
+        : (data.intakeCalories ?? 0) <= 0
+          ? { kind: 'food' as const, title: '今天还没记饮食', sub: '吃了什么，30 秒记一条', cta: '记饮食' }
+          : null;
+  const runFirstAction = () => {
+    if (!firstAction) return;
+    track('home_first_action', 'home', { kind: firstAction.kind });
+    if (firstAction.kind === 'profile') { openBodyEditor(); return; }
+    if (firstAction.kind === 'weight') { setWeightOpen(true); return; }
+    go(RoutePath.Food);
+  };
 
   /* ---- 今日概览:身体评分 + 能量,合成一张卡 ---- */
   const hasEnergy = !!data && !failed && ((data.intakeCalories ?? 0) > 0 || data.burnCalories != null || data.netCalories != null);
@@ -444,6 +472,24 @@ export default function Home() {
             <Text className="live-action">接着练 ›</Text>
             {/* 「放弃」要吃下这次点击,不然顺手就把训练页打开了 */}
             <Text className="live-drop" onClick={(e) => { e.stopPropagation(); void dropDraft(); }}>放弃</Text>
+          </View>
+        </View>
+      )}
+
+      {/* 今天先做一件事 —— 排在这一屏的第一张卡(未完成的训练排它前面,
+          那是已经付出过的,先收尾)。做完就消失,不长期占位 */}
+      {firstAction && (
+        <View className="dashboard-card first-card" onClick={runFirstAction}>
+          <View className="first-main">
+            <View className="first-copy">
+              <Text className="first-kicker">今天先做一件</Text>
+              <Text className="first-title">{firstAction.title}</Text>
+              <Text className="first-sub">{firstAction.sub}</Text>
+            </View>
+            <View className="first-cta">
+              <Text>{firstAction.cta}</Text>
+              <Text className="first-cta__arrow">›</Text>
+            </View>
           </View>
         </View>
       )}
@@ -750,6 +796,14 @@ export default function Home() {
         )}
         {insightOpen && !insightLoading && insight && <Text className="insight-regen" onClick={(e) => { e.stopPropagation(); regenInsight(); }}>记录有更新？重新生成 ›</Text>}
       </View>}
+
+      {/* 首页这一笔称重直接记,不给历史列表(那是体重数据页的事) */}
+      <WeightSheet
+        open={weightOpen}
+        history={false}
+        onClose={() => setWeightOpen(false)}
+        onSaved={() => { void refresh(); void trend.refresh(); }}
+      />
     </View>
   );
 }

@@ -12,8 +12,26 @@ const router = Router();
 const TrackSchema = z.object({
   name: z.string().min(1).max(64),
   category: z.enum(['activation', 'home', 'ai', 'datasource', 'other']).default('other'),
-  props: z.record(z.unknown()).optional()
+  props: z.record(z.unknown()).optional(),
+  /** 客户端发生时间(ISO)。缺省时退回入库时间 —— 老版本客户端没有这个字段。 */
+  ts: z.string().datetime().optional()
 });
+
+const MAX_EVENT_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_EVENT_FUTURE_MS = 5 * 60 * 1000;
+
+/**
+ * 用客户端时间入库,但只接受合理区间:离线队列最多留 30 天,未来只容 5 分钟时钟误差。
+ * 超出区间就按现在记 —— 宁可丢一点精度,也不让一条坏时间把整段漏斗排到别处。
+ */
+function occurredAtOf(ts?: string): Date {
+  if (!ts) return new Date();
+  const time = new Date(ts).getTime();
+  if (!Number.isFinite(time)) return new Date();
+  const now = Date.now();
+  if (time < now - MAX_EVENT_AGE_MS || time > now + MAX_EVENT_FUTURE_MS) return new Date();
+  return new Date(time);
+}
 
 /** POST /analytics/track — 单条事件 */
 router.post('/track', wrap(async (req, res) => {
@@ -24,7 +42,8 @@ router.post('/track', wrap(async (req, res) => {
       userId: getUserId(res),
       name: parsed.data.name,
       category: parsed.data.category,
-      props: (parsed.data.props ?? null) as never
+      props: (parsed.data.props ?? null) as never,
+      occurredAt: occurredAtOf(parsed.data.ts)
     }
   });
   return ok(res, event);
@@ -39,7 +58,8 @@ router.post('/track-batch', wrap(async (req, res) => {
       userId: getUserId(res),
       name: e.name,
       category: e.category,
-      props: (e.props ?? null) as never
+      props: (e.props ?? null) as never,
+      occurredAt: occurredAtOf(e.ts)
     }))
   });
   return ok(res, { accepted: arr.data.length });
@@ -66,14 +86,29 @@ router.get('/metrics', wrap(async (req, res) => {
   const weekAgo = new Date(today);
   weekAgo.setDate(weekAgo.getDate() - 7);
 
+  /* 内部号默认不进指标:作者自己的测试量能占到总事件的一半以上,
+     留着它算出来的「留存/转化」是失真的。环境变量和库里的标记两条都认,
+     标记还没落到库里的账号(刚配好 env、还没重新登录)也能立刻排除。 */
+  const internalUsers = await prisma.user.findMany({
+    where: {
+      OR: [
+        { isInternal: true },
+        ...(env.internalUserIds.length ? [{ id: { in: env.internalUserIds } }] : [])
+      ]
+    },
+    select: { id: true }
+  });
+  const internalIds = internalUsers.map((u) => u.id);
+  const scope = internalIds.length ? { userId: { notIn: internalIds } } : {};
+
   const [activation, d1Active, d7Active, weekFoodDays, aiParses, aiConfirms, aiAdopts, syncSuccess, syncErrors, homeViews] =
     await Promise.all([
       count('onboarding_complete'),
-      prisma.analyticsEvent.count({ where: { name: 'home_view', occurredAt: { gte: day1 } } }),
-      prisma.analyticsEvent.count({ where: { name: 'home_view', occurredAt: { gte: day7 } } }),
+      prisma.analyticsEvent.count({ where: { name: 'home_view', occurredAt: { gte: day1 }, ...scope } }),
+      prisma.analyticsEvent.count({ where: { name: 'home_view', occurredAt: { gte: day7 }, ...scope } }),
       prisma.foodLog.groupBy({
         by: ['date'],
-        where: { deletedAt: null, date: { gte: weekAgo } },
+        where: { deletedAt: null, date: { gte: weekAgo }, ...scope },
         _count: { _all: true }
       }),
       countSince('ai_food_parse_start', weekAgo),
@@ -85,10 +120,10 @@ router.get('/metrics', wrap(async (req, res) => {
     ]);
 
   async function count(name: string) {
-    return prisma.analyticsEvent.count({ where: { name } });
+    return prisma.analyticsEvent.count({ where: { name, ...scope } });
   }
   async function countSince(name: string, since: Date) {
-    return prisma.analyticsEvent.count({ where: { name, occurredAt: { gte: since } } });
+    return prisma.analyticsEvent.count({ where: { name, occurredAt: { gte: since }, ...scope } });
   }
 
   // 每周有效记录天数(至少1条食物)
@@ -104,7 +139,9 @@ router.get('/metrics', wrap(async (req, res) => {
     aiConfirmRate: aiParses > 0 ? +(aiConfirms / aiParses).toFixed(2) : 0,
     aiAdoptionRate: homeViews > 0 ? +(aiAdopts / homeViews).toFixed(2) : 0,
     syncSuccessRate: syncSuccess + syncErrors > 0 ? +(syncSuccess / (syncSuccess + syncErrors)).toFixed(2) : 0,
-    homeViews7dTotal: homeViews
+    homeViews7dTotal: homeViews,
+    /** 这次统计排除了几个内部号 —— 指标突然变了时先看这个数 */
+    internalUsersExcluded: internalIds.length
   };
 
   return ok(res, metrics);

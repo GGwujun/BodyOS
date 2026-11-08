@@ -25,6 +25,13 @@ export const env = {
   // 平台指标接口(/analytics/metrics)的管理密钥;生产未配置时该接口返回 404
   adminApiKey: process.env.ADMIN_API_KEY || '',
 
+  // 内部测试号/作者号的 userId(逗号分隔)。分析指标默认排除它们,
+  // 否则一个高频内部账号就能把整个漏斗的转化率带偏。
+  internalUserIds: (process.env.INTERNAL_USER_IDS || '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean),
+
   // 用户上传的媒体(进度照片等)落盘目录;经 GET /media/:file 静态提供。
   // 相对路径按 server/ 解析,部署时挂持久卷即可。
   mediaDir: process.env.MEDIA_DIR || 'media',

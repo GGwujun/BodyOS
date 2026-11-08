@@ -135,6 +135,10 @@ export default function PlanView() {
   const [editDays, setEditDays] = useState(false);
   /** 换计划前留的底还在不在 —— 在,就给一条「撤回上一次换计划」 */
   const [canUndo, setCanUndo] = useState(false);
+  /** 本机没计划时先别把「还没有计划」摆出来:云端可能有一份正在拉回来 */
+  const [restoring, setRestoring] = useState(false);
+  /** 一次进页只试着找回一次 —— 确实没有计划的人不该每次返回都闪一下加载 */
+  const restoreTried = useRef(false);
   /** storage 读进来没有:下面那个 effect 的第一写要等它,不然会先把一张空小抄写下去 */
   const loaded = useRef(false);
   const params = Taro.getCurrentInstance().router?.params ?? {};
@@ -175,7 +179,8 @@ export default function PlanView() {
     toast('已换回上一套', 'none');
   };
 
-  useDidShow(() => {
+  /** 把本机几份小抄读进页面;返回刚读到的内容,调用方接着用 */
+  const applyLocal = () => {
     const nextPlan = loadPlan();
     const nextLogs = loadLogs();
     const nextNotes = loadNotes();
@@ -190,15 +195,33 @@ export default function PlanView() {
     setDayNotes(nextDayNotes);
     setAssigns(nextAssigns);
     setCanUndo(!!peekPrev());
+    return { nextPlan, nextLogs, nextDayNotes, nextAssigns };
+  };
+
+  useDidShow(() => {
+    const state = applyLocal();
     loaded.current = true;
-    void backfillWorkoutEnergy(nextLogs);
+    void backfillWorkoutEnergy(state.nextLogs);
     if (params.off === '1' && !offAsked.current) {
       offAsked.current = true;
-      void markOff(nextDayNotes);
+      void markOff(state.nextDayNotes);
     }
-    saveTrainingDigest(todayDigest(nextPlan, nextLogs, nextDayNotes, nextAssigns, today));
-    saveTrainingProgress(progressOf(nextLogs));
+    saveTrainingDigest(todayDigest(state.nextPlan, state.nextLogs, state.nextDayNotes, state.nextAssigns, today));
+    saveTrainingProgress(progressOf(state.nextLogs));
     track('training_plan_view', 'other');
+    /* 换手机/清过缓存后本机是空的。自动同步默认开着,这里把云端计划拉回来再读一遍 ——
+       只在本机确实没有计划时触发,平时不多发请求。 */
+    if (!state.nextPlan && !restoreTried.current) {
+      restoreTried.current = true;
+      setRestoring(true);
+      void autoSync().then(() => {
+        const pulled = applyLocal();
+        void backfillWorkoutEnergy(pulled.nextLogs);
+        if (!pulled.nextPlan) return;
+        saveTrainingDigest(todayDigest(pulled.nextPlan, pulled.nextLogs, pulled.nextDayNotes, pulled.nextAssigns, today));
+        saveTrainingProgress(progressOf(pulled.nextLogs));
+      }).catch(() => undefined).finally(() => setRestoring(false));
+    }
   });
 
   useEffect(() => {
@@ -207,6 +230,17 @@ export default function PlanView() {
   }, [plan, logs, dayNotes, assigns]);
 
   if (!plan) {
+    /* 拉云端那一小会儿别显示「还没有计划」:用户手一快就点进新建,把云端那份盖掉 */
+    if (restoring) {
+      return (
+        <Screen className="pview-page">
+          <View className="card pv-empty">
+            <Text className="fs-h1">正在找回训练计划…</Text>
+            <Text className="fs-mini text-secondary">换过手机或清过缓存的话，计划、日志会从云端补回来。</Text>
+          </View>
+        </Screen>
+      );
+    }
     return (
       <Screen className="pview-page">
         <View className="card pv-empty">

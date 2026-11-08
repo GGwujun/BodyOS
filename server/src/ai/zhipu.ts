@@ -1,5 +1,5 @@
 import { env } from '../env';
-import { UserError } from '../lib/userError';
+import { UserError, QuotaError } from '../lib/userError';
 
 /**
  * 智谱 GLM 调用封装(Anthropic Messages 协议兼容端点)。
@@ -74,7 +74,7 @@ export async function chat(
       detail = typeof errBody.error === 'string' ? errBody.error : (errBody.error?.message ?? '');
     } catch { /* 非 JSON 响应体时忽略 */ }
     console.error(`[zhipu] 上游 ${res.status}:`, detail);
-    if (res.status === 429) throw new UserError('云端服务额度不足或正在限流，请稍后重试');
+    if (res.status === 429) throw new QuotaError('云端服务额度不足，请稍后再试');
     throw new UserError('云端服务请求失败，请稍后重试');
   }
 

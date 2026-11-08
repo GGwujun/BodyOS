@@ -12,6 +12,13 @@ test('只量围度也能存,量错一位数会被挡', () => {
   assert.equal(CreateBodySchema.safeParse({ measuredAt: at }).success, false, '什么都没填要拦住');
 });
 
+test('测量时间容忍设备时钟快几分钟,但不收真的未来时间', () => {
+  const soon = new Date(Date.now() + 60 * 1000).toISOString();
+  const later = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  assert.equal(CreateBodySchema.safeParse({ measuredAt: soon, waistCm: 80 }).success, true, '快一分钟不该挡');
+  assert.equal(CreateBodySchema.safeParse({ measuredAt: later, waistCm: 80 }).success, false, '晚半小时就是未来');
+});
+
 test('自建部位(extras):键值同围度规则,只填自建部位也能存', () => {
   const at = '2026-01-01T00:00:00.000Z';
   assert.equal(CreateBodySchema.safeParse({ measuredAt: at, extras: { 'x-ab12cd': 36.5 } }).success, true);

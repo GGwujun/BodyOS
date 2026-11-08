@@ -21,6 +21,7 @@ import { TEMPLATES, templateToPlan, type PlanTemplate } from '../engine/template
 import { scheduleOf } from '../engine/schedule';
 import { accessFor, kitEmpty, loadKit, type Kit } from '../engine/kit';
 import { setLeaveGuard, syncNativeGuard } from '@/utils/leave-guard';
+import { autoSync } from '../engine/sync';
 import { LEVEL_ZH, type EquipAccess, type Goal, type TrainingPlan } from '../engine/types';
 import './index.scss';
 
@@ -514,6 +515,8 @@ export default function PlanBuild() {
     };
     if (old) savePrev(old); // 换错了还能从计划页撤回
     savePlan(final);
+    // 计划刚建好就上云一次:默认开自动同步后,换手机打开计划页能直接拉回来
+    void autoSync().catch(() => undefined);
     clearDraft();
     saved.current = true;
     setLeaveGuard(null);

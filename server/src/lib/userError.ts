@@ -7,8 +7,15 @@
  */
 export class UserError extends Error {}
 
+/** 上游额度用完/限流。单拎出来:饮食识别要据此直接把人送到手动记录,而不是让他反复重试。 */
+export class QuotaError extends UserError {}
+
 export function isUserError(e: unknown): e is UserError {
   return e instanceof UserError;
+}
+
+export function isQuotaError(e: unknown): e is QuotaError {
+  return e instanceof QuotaError;
 }
 
 /** 服务端留痕 + 返回统一兜底文案(给路由 catch 用) */
