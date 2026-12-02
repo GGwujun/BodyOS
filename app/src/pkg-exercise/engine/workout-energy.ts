@@ -30,13 +30,14 @@
 // 而这一层要能在 smoke 里单独编译(见 tsconfig.smoke.json)
 import * as activityApi from '@/services/activity';
 import * as userApi from '@/services/user';
-import { estimateCalories } from '@/utils/cardio';
 import { addDays, localDayOf } from '@/utils/date';
 import type { WorkoutLog } from './types';
 
 /**
- * 回写记录的 `type`。**必须和运动页的类型表对得上**(`pages/exercise` 的 EX_TYPES)
- * —— 用户点进那条记录改的时候,表单要能认出是哪一项,认不出就会落成「其他」。
+ * 回写记录的 `type`。它**不在**快记弹层的类型表里(components/CardioQuickAdd 的
+ * EX_TYPES,2026-12-01 起「力量训练」从那张表里删了 —— 在那儿记一条力量只记个
+ * 消耗、不进渐进,是假记录) —— 没冲突:回写的这条 `source='training'`,列表上
+ * 本来就不给编辑/删除,真身在训练日志那边(见运动页列表那段注释)。
  */
 export const STRENGTH_ACTIVITY_TYPE = '力量训练';
 
@@ -62,11 +63,48 @@ async function bodyWeightKg(): Promise<number | null> {
   return weightCache;
 }
 
-/** 这次训练大约消耗多少 kcal;时长不足以成一次训练时返回 null */
-export function workoutKcal(durationSec: number, weightKg?: number | null): number | null {
+/**
+ * 体重(带会话缓存)—— 汇总卡那格「消耗」也用这一个:同一个缓存、同一个兜底,
+ * 卡片上的数才是账上的数,不会出现「卡片 300、账上 280」两个说法。
+ */
+export const sessionWeightKg = bodyWeightKg;
+
+/**
+ * 强度那一档的 MET。RIR 是「还剩几下力竭」,越小越狠 —— 一场每组都打到 2 以内
+ * 的课和一场全程轻松的课,墙钟一样长,消耗不该一样(MET 3.5 一刀切的时代,这两场
+ * 在账上一模一样,不诚实)。
+ *
+ * 三档(Compendium 抗阻训练 moderate 3.5 / vigorous 6.0,口径全文见 docs/09):
+ *   ≤ 2  → 4.8   接近力竭。顶档压在 4.8、不上 6.0 —— 估高了会让人当天多吃,
+ *               估低了只是保守(cardio.ts 那条老口径,分档继承它)
+ *   3-4  → 4.0   中高
+ *   其他 → 3.5   轻训,或**没打分**。没打分回落而不是猜中间值:老日志、跳过 RIR
+ *               的人,账上数字和分档之前一字不差 —— 分档只奖赏愿意反馈的人,
+ *               不惩罚没反馈的人。
+ */
+export function strengthMet(avgRir: number | null): number {
+  if (avgRir == null || !Number.isFinite(avgRir)) return 3.5;
+  if (avgRir <= 2) return 4.8;
+  if (avgRir <= 4) return 4.0;
+  return 3.5;
+}
+
+/**
+ * 一场力量训练大约消耗多少 kcal。公式和 `utils/cardio.ts` 的 `estimateCalories`
+ * 一字不差(MET × 3.5 × kg × 分钟 / 200),差别只在 MET 按这一场的平均 RIR 分档
+ * (`strengthMet`)、体重兜底 65 也是同一个数。回写进账和练完汇总卡都用它 ——
+ * 两处必须永远算出同一个数。时长不足一分钟返回 null(不成一次训练)。
+ */
+export function strengthKcal(durationSec: number, avgRir: number | null, weightKg?: number | null): number | null {
   const minutes = Math.round(durationSec / 60);
   if (!Number.isFinite(minutes) || minutes <= 0) return null;
-  return estimateCalories(STRENGTH_ACTIVITY_TYPE, minutes, weightKg);
+  const kg = weightKg != null && weightKg > 0 ? weightKg : FALLBACK_WEIGHT_KG;
+  return Math.round((strengthMet(avgRir) * 3.5 * kg * minutes) / 200);
+}
+
+/** 这条日志大约消耗多少 kcal —— 强度取它自己的 `avgRir` */
+function workoutKcal(log: WorkoutLog, weightKg?: number | null): number | null {
+  return strengthKcal(log.durationSec, log.avgRir, weightKg);
 }
 
 /**
@@ -107,7 +145,7 @@ export interface SyncOptions {
  */
 export async function syncWorkoutActivity(log: WorkoutLog, opts: SyncOptions = {}): Promise<'created' | 'updated' | 'skipped'> {
   const kg = await bodyWeightKg();
-  const calories = workoutKcal(log.durationSec, kg ?? FALLBACK_WEIGHT_KG);
+  const calories = workoutKcal(log, kg);
   if (calories == null) return 'skipped';
   const durationMin = Math.max(1, Math.round(log.durationSec / 60));
 
@@ -247,7 +285,7 @@ export async function backfillWorkoutEnergy(
       const have = new Set(rows.map((a) => a.externalId).filter(Boolean) as string[]);
       for (const log of byDate.get(date) as WorkoutLog[]) {
         if (have.has(log.id)) continue;
-        const calories = workoutKcal(log.durationSec, kg ?? FALLBACK_WEIGHT_KG);
+        const calories = workoutKcal(log, kg);
         if (calories == null) continue;
         await createRow(log, Math.max(1, Math.round(log.durationSec / 60)), calories);
         created++;

@@ -257,13 +257,13 @@ export function digestView(d: TrainingDigest | null): DigestView {
     return d
       ? {
         title: '还没有训练计划',
-        sub: '排好每周练什么,组次自动调',
+        sub: '排好每周练什么',
         action: '去加训练计划',
         href: TRAINING_PLAN_URL
       }
       : {
         title: '力量训练',
-        sub: '按计划练 · 逐组渐进',
+        sub: '按计划练',
         action: '看今天的计划',
         href: TRAINING_PLAN_URL
       };
@@ -271,7 +271,8 @@ export function digestView(d: TrainingDigest | null): DigestView {
   if (d.state === 'done') {
     return {
       title: d.title ? `今天练完了 · ${d.title}` : '今天练完了',
-      sub: '已记下,下次接着来',
+      // 第二行报一件用户关心的新事实:这场训练的消耗已经写进当天的账(见 workout-energy)
+      sub: '消耗已计入当天',
       action: '看这次练了什么',
       href: TRAINING_LOGS_URL
     };
@@ -281,7 +282,7 @@ export function digestView(d: TrainingDigest | null): DigestView {
       title: '今天是休息日',
       // 休息不是「没有下一步」:轮转的下一套算得出来。固定周里则把用户送去日程页,
       // 那里能看到这周每一天排了什么
-      sub: d.title ? `日程留白 · 下次练「${d.title}」` : '日程把今天留白 · 恢复也是训练',
+      sub: d.title ? `下次练「${d.title}」` : '今天没有安排训练',
       action: '看这周安排',
       href: TRAINING_PLAN_URL
     };
@@ -289,11 +290,10 @@ export function digestView(d: TrainingDigest | null): DigestView {
   if (d.state === 'off') {
     return {
       title: '今天请假',
-      // 请假不是「没有下一步」:下次练哪一套是算得出来的(轮转最久没练的那天),
-      // 说出来比只安慰一句有用 —— 这也是 openGym 首页那句「Next session: 周三 · 腿」
-      // 在我们这套轮转里的等价说法。今天被改练过就不说了:那个 dayKey 说的是
-      // 「本来今天要练的」,不是下一次
-      sub: d.title && !d.reassigned ? `不算欠账 · 下次练「${d.title}」` : '不算欠账,也不催你',
+      // 请假不是「没有下一步」:下次练哪一套是算得出来的(轮转最久没练的那天)——
+      // 这也是 openGym 首页那句「Next session: 周三 · 腿」在我们这套轮转里的等价说法。
+      // 今天被改练过就不说了:那个 dayKey 说的是「本来今天要练的」,不是下一次
+      sub: d.title && !d.reassigned ? `下次练「${d.title}」` : '哪天练什么,计划页里看',
       action: '去计划页',
       href: TRAINING_PLAN_URL
     };

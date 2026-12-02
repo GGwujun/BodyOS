@@ -4,7 +4,6 @@ import { useDidShow } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { track } from '@/services/analytics';
 import { toast } from '@/utils/ui';
-import { loadPhotos } from '@/utils/photos';
 import { kitDocEmpty, loadKitDoc } from '../engine/kit';
 import { loadLogs, loadNotes, loadPlan } from '../engine/store';
 import {
@@ -24,12 +23,10 @@ function when(iso: string): string {
 /** 本机有什么,同步前先让人看见自己攒了多少东西 */
 function localCounts() {
   const logs = loadLogs();
-  const photos = loadPhotos();
   const notes = Object.keys(loadNotes()).length;
   return {
     plan: loadPlan() ? 1 : 0,
     logs: logs.length,
-    photos: photos.length,
     notes,
     // 数的是**整份**(几套器材都算)—— 传上去的就是整份,这里只数当前那套的话,
     // 数字和真正要传的东西对不上
@@ -38,7 +35,7 @@ function localCounts() {
 }
 
 /**
- * 训练数据同步 —— 计划/渐进/日志/备注/器材/照片本来只在这台手机上,换手机就没了。
+ * 训练数据同步 —— 计划/渐进/日志/备注/器材本来只在这台手机上,换手机就没了。
  * 这里把它们镜像到账号下;合并规则(谁改得晚听谁的)在 engine/sync.ts。
  */
 export default function SyncPage() {
@@ -86,7 +83,7 @@ export default function SyncPage() {
       <View className="card sy-head">
         <Text className="fs-h1">训练数据同步</Text>
         <Text className="fs-caption">
-          计划、渐进重量、训练日志、动作备注、器材清单、进度照片本来只存在这台手机上,
+          计划、渐进重量、训练日志、动作备注、器材清单本来只存在这台手机上,
           换手机或清理小程序缓存就全没了。同步一次,换台设备也能接着练。
         </Text>
       </View>
@@ -103,8 +100,7 @@ export default function SyncPage() {
               counts.plan ? '计划 1 份' : null,
               counts.logs ? `训练日志 ${counts.logs} 次` : null,
               counts.notes ? `动作备注 ${counts.notes} 条` : null,
-              counts.kit ? '器材清单' : null,
-              counts.photos ? `照片 ${counts.photos} 张` : null
+              counts.kit ? '器材清单' : null
             ].filter(Boolean).join(' · ') || '还没有训练数据'}
           </Text>
         </View>
@@ -129,12 +125,6 @@ export default function SyncPage() {
           <Text className="fs-mini sy-line">
             下载:云端补回 {result.pulled} 条{result.adopted ? ` · 换上新版 ${result.adopted} 条` : ''}
           </Text>
-          {result.photosUploaded > 0 && (
-            <Text className="fs-mini sy-line">照片:上传 {result.photosUploaded} 张</Text>
-          )}
-          {result.photosFailed > 0 && (
-            <Text className="fs-mini sy-line sy-warn">有 {result.photosFailed} 张照片没传上去,下次同步会自动重试</Text>
-          )}
           {result.failed > 0 && (
             <Text className="fs-mini sy-line sy-warn">
               有 {result.failed} 批没传上去(网络原因),本机数据一条没动,下次同步会补上
@@ -159,7 +149,6 @@ export default function SyncPage() {
         <Text className="fs-mini sy-note-line">· 两台设备各自练的日志都会留着,不会互相盖掉。</Text>
         <Text className="fs-mini sy-note-line">· 在一台上删掉整个计划,同步后另一台也跟着删。</Text>
         <Text className="fs-mini sy-note-line">· 本机只保留最近 300 次训练日志,更早的仍在云端,不会因为这个同步丢掉。</Text>
-        <Text className="fs-mini sy-note-line">· 照片上传后,在小程序里删掉只会删掉这条记录,服务器上的图片文件不会自动清除。</Text>
       </View>
     </Screen>
   );

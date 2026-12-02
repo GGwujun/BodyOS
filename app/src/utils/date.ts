@@ -54,6 +54,18 @@ export function nowISO(): string {
 }
 
 /**
+ * 指定日期(YYYY-MM-DD)+ 现在的钟点 → ISO 时间。
+ * 补记昨天用:接口要的是时间戳,而补的那笔只知道「是哪天」—— 钟点取当下的,
+ * 语义是「我现在补昨天的事」,比替用户伪造成早上八点诚实。
+ */
+export function dayAtNowTime(date: string): string {
+  const d = parseDay(date);
+  const now = new Date();
+  d.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), 0);
+  return d.toISOString();
+}
+
+/**
  * 服务端时间戳(UTC 的 ISO 串)→ **本地**那一天的 YYYY-MM-DD。
  *
  * 别用 `iso.slice(0, 10)` 代替它:那是 UTC 那天。东八区早上 8 点前,

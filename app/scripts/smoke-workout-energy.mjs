@@ -134,19 +134,37 @@ const log = (over = {}) => ({
 });
 
 /* ================= ① 换算 ================= */
-section('MET 换算:力量训练这一档不该是空的');
+section('MET 换算 + RIR 分档(docs/09:狠课和轻松课不该一个价)');
 {
   const W = fresh({ weightKg: 70 });
   // 教科书公式 kcal = MET × 3.5 × kg ÷ 200 × min,和运动页 estimateCalories 同一个
-  const expect = Math.round((3.5 * 3.5 * 70 * 45) / 200);
-  ok('45 分钟 / 70kg 的结果和公式对得上', W.workoutKcal(45 * 60, 70) === expect, `${W.workoutKcal(45 * 60, 70)} vs ${expect}`);
-  ok('时长按分钟取整(44分59秒 → 45 分钟那一档)', W.workoutKcal(2699, 70) === W.workoutKcal(2700, 70));
-  ok('1 分钟也照样有值(不因为短就丢掉)', W.workoutKcal(60, 70) > 0);
-  ok('没有时长 → null(不写一笔 0 kcal 的记录)', W.workoutKcal(0, 70) === null);
-  ok('负时长/NaN → null', W.workoutKcal(-60, 70) === null && W.workoutKcal(NaN, 70) === null);
-  ok('体重未知时按 65kg 估,而不是不记', W.workoutKcal(45 * 60, null) === Math.round((3.5 * 3.5 * 65 * 45) / 200));
-  // 力量训练必须真的在 MET 表里 —— 少了这一条,整条链路一行都不写,而且不报错
+  const f = (met, kg, min) => Math.round((met * 3.5 * kg * min) / 200);
+  ok('45 分钟 / 70kg / 没打分 → 回落 3.5,和公式对得上', W.strengthKcal(45 * 60, null, 70) === f(3.5, 70, 45), `${W.strengthKcal(45 * 60, null, 70)} vs ${f(3.5, 70, 45)}`);
+  ok('三档:接近力竭 4.8 > 中高 4.0 > 轻 3.5', W.strengthMet(1) === 4.8 && W.strengthMet(3) === 4.0 && W.strengthMet(6) === 3.5);
+  ok('档界:RIR 2 在高档、RIR 4 在中档、RIR 5 回落', W.strengthMet(2) === 4.8 && W.strengthMet(4) === 4.0 && W.strengthMet(5) === 3.5);
+  ok('一场狠课比一场轻松课账上多(60 分钟/75kg)', W.strengthKcal(60 * 60, 1, 75) > W.strengthKcal(60 * 60, 6, 75));
+  ok('顶档 4.8 压在 vigorous 6.0 之下(估高了会让人当天多吃)', W.strengthMet(0) < 6);
+  ok('时长按分钟取整(44分59秒 → 45 分钟那一档)', W.strengthKcal(2699, null, 70) === W.strengthKcal(2700, null, 70));
+  ok('1 分钟也照样有值(不因为短就丢掉)', W.strengthKcal(60, null, 70) > 0);
+  ok('没有时长 → null(不写一笔 0 kcal 的记录)', W.strengthKcal(0, null, 70) === null);
+  ok('负时长/NaN → null', W.strengthKcal(-60, null, 70) === null && W.strengthKcal(NaN, null, 70) === null);
+  ok('体重未知时按 65kg 估,而不是不记', W.strengthKcal(45 * 60, null, null) === f(3.5, 65, 45));
+  ok('NaN 的 RIR 当没打分(老日志的脏数据不炸)', W.strengthMet(NaN) === 3.5);
+  // 力量训练必须真的认得出来 —— 少了这一条,整条链路一行都不写,而且不报错
   ok('这个类型在运动页的类型表里(用户点进去改要认得出来)', W.STRENGTH_ACTIVITY_TYPE === '力量训练');
+}
+
+section('分档进了账:补打 RIR 后,同一笔消耗会重算');
+{
+  const W = fresh({ weightKg: 70 });
+  await W.syncWorkoutActivity(log());
+  const before = { ...allRows()[0] };
+  // 同一条日志事后补上了强度(补录页改 RIR 再保存)
+  const r = await W.syncWorkoutActivity(log({ avgRir: 1 }));
+  ok('返回 updated(calories 变了,幂等比较拦不住它)', r === 'updated', String(r));
+  ok('账上那笔按高档重算了', allRows()[0].calories > before.calories, `${allRows()[0].calories} vs ${before.calories}`);
+  ok('重算的值就是分档公式那个数', allRows()[0].calories === Math.round((4.8 * 3.5 * 70 * 45) / 200), String(allRows()[0].calories));
+  ok('总共仍然只有一条', allRows().length === 1, String(allRows().length));
 }
 
 /* ================= ② 建 ================= */

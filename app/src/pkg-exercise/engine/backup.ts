@@ -5,15 +5,12 @@
  * 数据就出不来。这里把本机的训练数据摊成一段**纯文本**:复制走、存进备忘录、发给自己都行,
  * 换机或清缓存之后粘回来即可复原。格式就是带个头的 JSON,人能读懂,也不怕以后解不开。
  *
- * 不含什么:照片的**图片文件**。图片是二进制,塞进剪贴板不现实;导出的是照片索引
- * (日期/姿势/云端地址),重新登录同步后云端那份还能显示,但本机没传过的照片就只剩一条记录。
  *
  * 导入一律走「合」而不是「替」:本机有的东西不该因为粘错一段文本就没了。
  * 真要覆盖,页面上有明确的一次确认。
  */
 import Taro from '@tarojs/taro';
 import { todayStr } from '../../utils/date';
-import { loadPhotos, savePhotos, type PhotoEntry } from '../../utils/photos';
 import { markTouched } from '../../utils/sync-marks';
 import { allCustom, sanitizeCustom, saveCustom, type CustomExercise } from './custom';
 import { applyKitDoc, kitDocEmpty, loadKitDoc, type KitDoc } from './kit';
@@ -38,7 +35,6 @@ export interface BackupBundle {
   /** 几套器材 + 哪套在用(见 kit.ts)。老备份里这一格是裸的 `Kit`,导入时同一个迁移口收下 */
   kit?: KitDoc;
   maxes?: MaxMap;
-  photos?: PhotoEntry[];
   /** 自定义动作(含已退场的那些 —— 它们撑着历史训练的统计,见 custom.ts) */
   custom?: CustomExercise[];
 }
@@ -49,15 +45,13 @@ export interface BackupCounts {
   notes: number;
   kit: number;
   maxes: number;
-  photos: number;
   custom: number;
 }
 
 // ---------- 导出 ----------
 
-/** 把本机数据收成一个可序列化的包(照片只收索引) */
+/** 把本机数据收成一个可序列化的包 */
 export function buildBundle(): BackupBundle {
-  const photos = loadPhotos().map((p) => ({ ...p, path: undefined }));
   return {
     v: BACKUP_VERSION,
     at: new Date().toISOString(),
@@ -68,8 +62,7 @@ export function buildBundle(): BackupBundle {
     // 器材是**整份**(几套 + 哪套在用)—— 只导当前那套等于把别的几套丢了
     kit: loadKitDoc(),
     maxes: loadMaxes(),
-    photos,
-    // 自定义动作是**用户自己写的东西**,和照片一样属于「换手机就没了」的那一类
+    // 自定义动作是**用户自己写的东西**,属于「换手机就没了」的那一类
     // (收藏/请假条是设置,不在备份里 —— 这条线是按「丢了要重做多久」划的)
     custom: allCustom()
   };
@@ -84,7 +77,6 @@ export const countsOf = (b: BackupBundle): BackupCounts => ({
   // 老备份里这一格是裸的 `Kit` —— `kitDocEmpty` 自己会归一,不用在这里分辨是哪一版
   kit: kitDocEmpty(b.kit) ? 0 : 1,
   maxes: Object.keys(b.maxes ?? {}).length,
-  photos: b.photos?.length ?? 0,
   custom: b.custom?.length ?? 0
 });
 
@@ -132,7 +124,6 @@ export function parseBundle(text: string): ParseResult {
     // 只做「是不是个对象」这一道判断,形状交给 kit.ts 的归一(老备份是裸 Kit、新的是 v2)
     kit: isMap(raw.kit) ? (raw.kit as unknown as KitDoc) : undefined,
     maxes: isMap(raw.maxes) ? (raw.maxes as MaxMap) : {},
-    photos: Array.isArray(raw.photos) ? (raw.photos as PhotoEntry[]).filter((p) => !!p?.id && !!p?.date) : [],
     // 和其它字段一个路子:认不出来的条目在这一步就丢掉(清洗规则在 custom.ts,不在这儿再写一份)
     custom: sanitizeCustom(raw.custom)
   };
@@ -149,7 +140,6 @@ export interface ImportResult {
   plan: boolean;
   kit: boolean;
   maxes: number;
-  photosAdded: number;
   customAdded: number;
 }
 
@@ -163,7 +153,7 @@ const byDateDesc = <T extends { date: string }>(list: T[]): T[] =>
  */
 export function applyBundle(b: BackupBundle, mode: 'merge' | 'replace' = 'merge'): ImportResult {
   const res: ImportResult = {
-    mode, logsAdded: 0, notesAdded: 0, plan: false, kit: false, maxes: 0, photosAdded: 0, customAdded: 0
+    mode, logsAdded: 0, notesAdded: 0, plan: false, kit: false, maxes: 0, customAdded: 0
   };
 
   // 日志:按 id 取并集,并按日期倒序保留最近 LOG_CAP 条(本机 key 有大小上限)
@@ -216,12 +206,6 @@ export function applyBundle(b: BackupBundle, mode: 'merge' | 'replace' = 'merge'
     markTouched('custom', 'main');
   }
 
-  // 照片:按 id 取并集;本地文件路径在上传成功后由同步补上
-  const own = mode === 'replace' ? [] : loadPhotos();
-  const ownIds = new Set(own.map((p) => p.id));
-  const newPhotos = (b.photos ?? []).filter((p) => !ownIds.has(p.id));
-  res.photosAdded = newPhotos.length;
-  if (newPhotos.length || mode === 'replace') savePhotos(byDateDesc([...newPhotos, ...own]));
 
   return res;
 }

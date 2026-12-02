@@ -159,7 +159,7 @@ export default function WeightPage() {
           <Text className="chart-note fs-mini">
             {weeks.length < 2
               ? '再称一周,这里就能比出周与周的变化。'
-              : '一天之内体重会随水分、盐和上一顿饭浮动好几斤,而真实变化一周也就 0.3 ~ 0.7 公斤 —— 所以看周均值,别盯单日数字。'}
+              : '一天内体重随水分、盐和上一顿饭能浮动好几斤;真实变化一周约 0.3~0.7 公斤。看周均值,别盯单日。'}
           </Text>
         </View>
       )}
@@ -241,7 +241,7 @@ export default function WeightPage() {
 
       <View className="card chart-card">
         <Text className="fs-h1">围度记录</Text>
-        <Text className="chart-empty fs-mini">体重只说明重了多少,围度才说明变在哪 —— 减脂期体重没动、腰围细了两厘米,是常有的事。</Text>
+        <Text className="chart-empty fs-mini">体重没动、腰围先细,减脂期常有。</Text>
         <Button className="btn btn--secondary btn--block" onClick={() => navigate('/pages/measure/index')}>量一次围度和体脂</Button>
       </View>
 

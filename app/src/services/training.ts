@@ -1,10 +1,10 @@
 /**
- * 训练数据云同步接口 —— 计划/渐进/日志/备注/器材/照片索引的云端镜像。
+ * 训练数据云同步接口 —— 计划/渐进/日志/备注/器材的云端镜像。
  * 服务端是哑存储(逐条 last-write-wins),合并规则在客户端 utils/training-sync。
  */
 import { request } from './request';
 
-// 常量在 utils:那里不依赖请求层/别名,备份与照片的冒烟测试能直接编译运行
+// 常量在 utils:那里不依赖请求层/别名,备份的冒烟测试能直接编译运行
 export { mediaUrl } from '@/utils/media';
 
 /** 一条云端文档 */

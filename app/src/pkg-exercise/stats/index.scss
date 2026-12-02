@@ -125,8 +125,7 @@
   /* 图卡:图上一句提示,图下一行读数(LineChart 自己带) */
   .st-chart { display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
 
-  /* 体重卡底下的两个入口:围度 / 进度照片 —— 它们不属于训练统计,
-     但「练成什么样」这件事用户会在这儿接着看 */
+  /* 体重卡底下的入口:围度 —— 它不属于训练统计,但「练成什么样」这件事用户会在这儿接着看 */
   .st-links { display: flex; gap: 18px; padding-top: 2px; }
   .st-link { color: $color-info; font-weight: $fw-medium; }
 

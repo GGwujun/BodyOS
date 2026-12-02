@@ -21,8 +21,7 @@ const PATH_OVERRIDES: Record<string, string> = {
   'assess-page': 'pages/assessment/index',
   'ing-page': 'pages/ingredient/index',
   'ft-page': 'pages/food-tools/index',
-  'rank-page': 'pages/food-rank/index',
-  'quick-page': 'pages/quick-record/index'
+  'rank-page': 'pages/food-rank/index'
 };
 
 /**

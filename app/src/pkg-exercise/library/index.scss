@@ -609,23 +609,8 @@
   }
 }
 
-/* 行尾的「＋ 计划」—— 排进计划是一个动作,不是一种状态;给它清楚的按钮边界和 28px 高度 */
-.ex-plan {
-  flex: none;
-  height: 28px;
-  padding: 0 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $radius-pill;
-  font-size: $fs-mini;
-  font-weight: $fw-bold;
-  color: $color-primary-dark;
-  background: $color-primary-bg;
-  border: 1px solid $color-primary-light;
-
-  &:active { opacity: .6; }
-}
+/* 行尾的「＋ 计划」2026-12-01 收掉了:排进计划统一从详情弹层走,列表行只干「浏览」
+   (原 .ex-plan 的样式随之删除;星标独占行尾) */
 
 /* 星标要够大才好点(手指头不是鼠标),所以给固定宽高而不是让字撑 */
 .ex-star {

@@ -147,24 +147,20 @@ const K = require(`${ENGINE}kit.js`);
 K.saveKit({ plates: { 25: 2 }, dumbbells: [10, 14] });
 const MX = require(`${ENGINE}max.js`);
 MX.setMax('0025', '杠铃卧推', 72.5);
-const P = require('../.smoke/utils/photos.js');
-P.savePhotos([{ id: 'ph-1', date: '2026-10-01', pose: 'front', path: 'wxfile://a.jpg' }]);
 
 const r1 = await S.syncNow();
-// 计划 + 渐进 + 备注 + 器材 + 力量基准 + 2 条日志 + 照片索引 = 8
-ok('A 首次同步:云端新建了全部文档', r1.created === 8, `created=${r1.created}`);
+// 计划 + 渐进 + 备注 + 器材 + 力量基准 + 2 条日志 = 7
+ok('A 首次同步:云端新建了全部文档', r1.created === 7, `created=${r1.created}`);
 ok('A 首次同步没有回拉(云端本来是空的)', r1.pulled === 0 && r1.adopted === 0);
 ok('同步成功后记下「上次同步」时间', !!S.lastSyncedAt());
-ok('云端有了 8 条文档', cloud.docs.size === 8, `size=${cloud.docs.size}`);
-ok('照片传上去了,并记下云端地址', cloud.media.length === 1 && P.loadPhotos()[0].url === '/media/1.jpg');
+ok('云端有了 7 条文档', cloud.docs.size === 7, `size=${cloud.docs.size}`);
 
 section('第二次同步要收敛(不能反复推同一份)');
 const before = JSON.stringify([...cloud.docs.values()].map((x) => x.rev));
 const r2 = await S.syncNow();
 const after = JSON.stringify([...cloud.docs.values()].map((x) => x.rev));
-ok('再同步一次:没有新建也没有覆盖', r2.created === 0 && r2.updated === 0 && r2.kept === 8, JSON.stringify(r2).slice(0, 90));
+ok('再同步一次:没有新建也没有覆盖', r2.created === 0 && r2.updated === 0 && r2.kept === 7, JSON.stringify(r2).slice(0, 90));
 ok('云端 rev 一个都没涨(收敛了)', before === after);
-ok('照片不会重复上传', cloud.media.length === 1);
 
 section('设备 B 换机:第一次同步把数据拉回来');
 use('B');
@@ -176,7 +172,6 @@ ok('B 拉回了两条日志', Store.loadLogs().map((l) => l.id).sort().join() ==
 ok('B 拉回了器材', K.loadKit().dumbbells.join() === '10,14');
 ok('B 拉回了手填的力量基准', MX.loadMaxes()['0025']?.tmKg === 72.5 && MX.loadMaxes()['0025']?.source === 'manual');
 ok('B 拉回了动作备注', Store.loadNotes()['0025'].includes('左肩'));
-ok('B 拉回了照片索引,但没有本机文件', P.loadPhotos()[0]?.url === '/media/1.jpg' && !P.loadPhotos()[0]?.path);
 ok('B 没把空数据推上去覆盖云端', Store.loadPlan()?.lastNote === '第一版');
 ok('B 这次同步「从云端补回来」的条数被算出来', r3.pulled >= 5, `pulled=${r3.pulled}`);
 

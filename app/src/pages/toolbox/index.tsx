@@ -2,9 +2,7 @@ import { View, Text, Image } from '@tarojs/components';
 import { useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { QA_BANK } from '@/data/qa';
-import { FOOD_LIBRARY } from '@/data/foods';
 import { ASSESSMENTS } from '@/data/assessments';
-import foodIcon from '@/assets/icons/food.png';
 import scaleIcon from '@/assets/icons/scale.png';
 import statsIcon from '@/assets/icons/stats.png';
 import cameraIcon from '@/assets/icons/camera.png';
@@ -41,16 +39,17 @@ interface ToolItem {
  */
 const SECTIONS: { title: string; items: ToolItem[] }[] = [
   {
+    /* 「食物库」那格删了:名字说的是查食物,点进去其实是**饮食记录页**(名不副实),
+       而且那页从记录页/首页能量卡都到得了 —— 按这一页自己的规矩,到得了的不留 */
     title: '食物工具',
     items: [
-      { name: '食物库', desc: `${FOOD_LIBRARY.length} 种食物热量`, icon: foodIcon, url: '/pages/food/index' },
       { name: '食物对比', desc: '对比 · 估重 · 红黑榜', icon: scaleIcon, url: '/pages/food-tools/index' },
       { name: '食物排行', desc: '高糖高脂 · 奶茶换算', icon: statsIcon, url: '/pages/food-rank/index' },
       { name: '配料识别', desc: '拍配料表看懂成分', icon: cameraIcon, url: '/pages/ingredient/index' }
     ]
   },
   {
-    /* 这里**没有**体重数据、围度、进度照片:它们是数据页,不是一个「工具」——
+    /* 这里**没有**体重数据、围度:它们是数据页,不是一个「工具」——
        记的在「记录」,看的在「趋势」,两边都已经有门了(见 docs/04 第三节第 2 条)。
        留下来的这几格是算的、查的、测的,放哪儿都不像有家。 */
     title: '身体与计划',
@@ -80,7 +79,6 @@ export default function Toolbox() {
     <Screen className="toolbox-page">
       <View className="toolbox-header">
         <Text className="toolbox-title">健康工具箱</Text>
-        <Text className="toolbox-subtitle">算一算、查一查、测一测。</Text>
       </View>
       {SECTIONS.map((sec) => (
         <View className="card" key={sec.title}>

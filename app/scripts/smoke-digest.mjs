@@ -137,7 +137,7 @@ const off = viewOf({ ...TEMPLATE, state: 'off' });
 ok('请假了:回计划页(销假在那儿)', off.href === planView);
 ok('请假不说「该练了」', !off.title.includes('该练'), off.title);
 ok('请假也告诉你下次练哪一套', off.sub.includes('下次练') && off.sub.includes('推 · 胸肩三头'), off.sub);
-ok('不知道下次练什么就只说「不催你」', viewOf({ ...TEMPLATE, state: 'off', title: '' }).sub.includes('不催'));
+ok('不知道下次练什么就把人送计划页', viewOf({ ...TEMPLATE, state: 'off', title: '' }).sub.includes('计划页'));
 ok('今天被改练过就不拿它当下一次', !viewOf({ ...TEMPLATE, state: 'off', reassigned: true }).sub.includes('下次练'));
 
 section('周条 —— 这一周哪几天有说头');

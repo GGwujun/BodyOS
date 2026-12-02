@@ -1,21 +1,18 @@
 /**
- * 训练数据云同步 —— 把只在本机 storage 里的训练数据(计划/渐进/日志/备注/器材/照片索引)
+ * 训练数据云同步 —— 把只在本机 storage 里的训练数据(计划/渐进/日志/备注/器材)
  * 镜像到账号下,换设备、清缓存之后还能拉回来。
  *
  * 服务端是哑存储(逐条 last-write-wins),合并规则在 sync-merge.ts(纯函数,单测覆盖)。
  * 这里只做「读本机 → 拉云端 → 合并 → 推回 → 按服务端的结果改写本机」这条流水线。
  *
  * 三条要守住的底线:
- *  1. **只增不删**:推送是 upsert,云端不会因为本机裁掉旧日志而丢历史;
- *     照片删了只删索引,云端文件不动(彻底删文件是另一件事)。
+ *  1. **只增不删**:推送是 upsert,云端不会因为本机裁掉旧日志而丢历史。
  *  2. **失败的批次不动本机数据**:网络断了最多是这次没传上去,绝不会反向覆盖。
- *  3. **本机路径不上云**:照片只把 URL 传上去,本机路径换台设备毫无意义。
  */
 import Taro from '@tarojs/taro';
 import { trainingApi } from '@/services';
 import type { TrainingDocDto } from '@/services/training';
 import { markTouched, touchedAt } from '@/utils/sync-marks';
-import { loadPhotos, pendingUploads, savePhotos, setPhotoUrl, type PhotoEntry } from '@/utils/photos';
 import { loadGirthPrefs, sanitizeGirthPrefs, saveGirthPrefs } from '@/utils/girth-prefs';
 import { allCustom, saveCustom } from './custom';
 import { applyKitDoc, kitDocEmpty, loadKitDoc } from './kit';
@@ -52,9 +49,6 @@ export type SyncStep = (text: string) => void;
 
 // ---------- 本机 → 文档 ----------
 
-const photoForCloud = (p: PhotoEntry) => ({
-  id: p.id, date: p.date, pose: p.pose, url: p.url, note: p.note
-});
 
 /**
  * 把本机数据摊成一串文档。
@@ -139,14 +133,6 @@ export function collectDocs(): SyncDoc[] {
     docs.push({
       kind: 'logs', docKey: log.id, payload: log,
       clientUpdatedAt: touchedAt('logs', log.id) ?? dayFallback(log.date)
-    });
-  }
-
-  const photos = loadPhotos();
-  if (photos.length || touchedAt('photos', 'main')) {
-    docs.push({
-      kind: 'photos', docKey: 'main', payload: photos.map(photoForCloud),
-      clientUpdatedAt: touchedAt('photos', 'main') ?? EPOCH
     });
   }
 
@@ -241,58 +227,6 @@ export function applyDocs(docs: SyncDoc[]): void {
     saveLogs(byDateDesc([...byId.values()]).slice(0, LOG_CAP));
     for (const d of logDocs) markTouched('logs', d.docKey, d.clientUpdatedAt);
   }
-
-  // 照片整份替换,但保住本机的文件路径:本机还有那份文件就继续用它(快、离线可看)
-  const photoDoc = pick('photos');
-  if (photoDoc) {
-    const remote = Array.isArray(photoDoc.payload) ? (photoDoc.payload as PhotoEntry[]) : [];
-    const localById = new Map(loadPhotos().map((p) => [p.id, p]));
-    savePhotos(remote.map((r) => {
-      const l = localById.get(r.id);
-      return l ? { ...r, path: l.path ?? r.path } : r;
-    }));
-    markTouched('photos', photoDoc.docKey, photoDoc.clientUpdatedAt);
-  }
-}
-
-// ---------- 照片上传 ----------
-
-const mimeOf = (filePath: string): string =>
-  /\.png$/i.test(filePath) ? 'image/png' : /\.webp$/i.test(filePath) ? 'image/webp' : 'image/jpeg';
-
-function readBase64(filePath: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    Taro.getFileSystemManager().readFile({
-      filePath,
-      encoding: 'base64',
-      success: (r) => {
-        const data = (r as { data?: unknown }).data;
-        if (typeof data === 'string' && data) resolve(data);
-        else reject(new Error('照片读不出来'));
-      },
-      fail: () => reject(new Error('照片读不出来(文件可能已被系统清理)'))
-    });
-  });
-}
-
-/** 把还没传过的照片传上去。单张失败不影响其它张,也不影响整次同步 */
-async function uploadPhotos(onStep?: SyncStep): Promise<{ done: number; failed: number }> {
-  const todo = pendingUploads(loadPhotos());
-  let done = 0;
-  let failed = 0;
-  for (let i = 0; i < todo.length; i++) {
-    onStep?.(`正在上传照片 ${i + 1}/${todo.length}`);
-    const p = todo[i];
-    try {
-      if (!p.path) continue;
-      const { url } = await trainingApi.uploadMedia(await readBase64(p.path), mimeOf(p.path));
-      setPhotoUrl(p.id, url);
-      done++;
-    } catch {
-      failed++;
-    }
-  }
-  return { done, failed };
 }
 
 // ---------- 一次同步 ----------
@@ -305,8 +239,6 @@ export interface SyncSummary {
   created: number;
   updated: number;
   kept: number;
-  photosUploaded: number;
-  photosFailed: number;
   /** 没传上去的批次数(网络问题居多);> 0 就不更新「上次同步」时间 */
   failed: number;
   at: string;
@@ -358,10 +290,6 @@ function chunk<T>(list: T[], size: number): T[][] {
  * (唯一的写入是 applyDocs,而它只吃服务端确认过的结果)。
  */
 export async function syncNow(onStep?: SyncStep): Promise<SyncSummary> {
-  // 先传照片:传完的照片带上 URL,下面的 collectDocs 才会把它一起同步出去
-  onStep?.('正在上传照片');
-  const photoRes = await uploadPhotos(onStep);
-
   onStep?.('正在读取本机数据');
   const local = collectDocs();
 
@@ -404,8 +332,6 @@ export async function syncNow(onStep?: SyncStep): Promise<SyncSummary> {
     pulled: pulledCount,
     adopted: Math.max(0, merged.fromRemote - pulledCount),
     created, updated, kept,
-    photosUploaded: photoRes.done,
-    photosFailed: photoRes.failed,
     failed, at
   };
 }

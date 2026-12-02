@@ -2,7 +2,6 @@ export default defineAppConfig({
   pages: [
     'pages/home/index',
     'pages/record/index',
-    'pages/quick-record/index',
     'pages/food/index',
     'pages/exercise/index',
     'pages/trends/index',
@@ -21,7 +20,6 @@ export default defineAppConfig({
     'pages/toolbox/index',
     'pages/weight/index',
     'pages/measure/index',
-    'pages/photos/index',
     'pages/plan/index',
     'pages/training/index',
     'pages/feedback/index'
@@ -38,6 +36,9 @@ export default defineAppConfig({
         'plan-edit/index',
         'plan-share/index',
         'workout/index',
+        /* 实时有氧记录(GPS 前台计距,docs/10)。挨着 workout:两页都是「人已经站到
+           起跑线/杠铃前面」才进的页,预下载名单里的分包在 wifi 下早就就绪 */
+        'live/index',
         'log-edit/index',
         'muscles/index',
         'stats/index',
@@ -53,8 +54,8 @@ export default defineAppConfig({
     }
   ],
   preloadRule: {
-    /* 首页、记录页、训练 tab 都通向训练:首页那张「今天练什么」卡、记录页那格
-       「力量训练」、训练 tab 上那个「开始练」。**训练 tab 是最要紧的一个**：
+    /* 首页、记录页、运动 tab 都通向训练:首页那张「今天练什么」卡、记录页那格
+       「力量训练」、运动 tab 上那个「开始练」。**运动 tab 是最要紧的一个**：
        它整页就是为了按下去开练,而那一下如果还要等分包下载,人已经站到杠铃前面了。
        **「我的」也必须在这里**:动作库和「我的器材」的入口就在那一页的格子列表里
        (pages/profile/index.tsx),而它不在这个名单上的那段时间,从「我的」点动作库 =
@@ -79,6 +80,21 @@ export default defineAppConfig({
    * (触发时通常只是控制台噪音;真正危险的是底栏点不动、页面白屏 —— 那是 webview 真丢了。)
    */
   lazyCodeLoading: 'requiredComponents',
+  /* 地理位置 —— 实时有氧记录用的持续定位(pkg-exercise/live,docs/10)。
+     **只声明已批的接口**:2026-12-02 管理端批了 onLocationChange + startLocationUpdate +
+     getLocation 三个。前两个是持续定位本体;getLocation(单点)在全屏地图版式里
+     用来「开跑那一秒先垫地图中心」(见 live 页的 seedCenter),不做没法用。
+     startLocationUpdateBackground(后台持续定位)按类目审、没拿 —— 按预案(docs/10 §2.5)
+     删掉它的声明和整行 requiredBackgroundModes,代码零改动:live 页运行时先试后台接口、
+     失败自动退前台接口 + 切后台自动暂停,日后批了再把这两行加回来即可。
+     2022-07-14 之后发布的小程序不声明这个字段,定位接口直接不可用。 */
+  requiredPrivateInfos: ['getLocation', 'onLocationChange', 'startLocationUpdate'],
+  permission: {
+    'scope.userLocation': {
+      /* desc 限 30 字(标点也算,真机调试上传按这个卡,错误码 80058) */
+      desc: '记录跑步、骑行等运动的距离、配速与轨迹'
+    }
+  },
   /* 深色模式:页面样式靠 styles/tokens.scss 的 @media 切换;
      导航栏/标签栏这些**原生**外观只能走 theme.json 的 @变量(见 src/theme.json,
      经 config/index.ts 的 copy 原样拷进 dist)。 */
@@ -104,8 +120,12 @@ export default defineAppConfig({
       /* 中间这一格以前是「速记」(喝水、体重两件事)。它让给训练的理由不是速记没用,
          是**中间这一格的分量**:喝水/体重记完就完了,而训练是这一版里唯一有整套流程的东西,
          它原先只能从首页一张卡进,连个自己的落脚点都没有。速记那两件事记录页本来就有
-         (喝水打卡、体重记录两格),速记页也还在(见 pages/record 顶部那条「一下记完」)。 */
-      { pagePath: 'pages/training/index', text: '训练', iconPath: '@iconTrain', selectedIconPath: '@iconTrainActive' },
+         (喝水打卡、体重记录两格)——后来睡眠也进了记录页目录,速记页三件事全重合,
+         成了一扇重复的门,2026-11-29 收掉了(原 pages/quick-record 已删)。
+         2026-12-01「训练」改名「运动」:这一格管的是整个出桶(力量/有氧/步数 三层),
+         「训练」两个字把有氧和步数挡在门外 —— 页面还是那一页(pages/training),
+         换的是身份不是地址(见 docs/08)。 */
+      { pagePath: 'pages/training/index', text: '运动', iconPath: '@iconTrain', selectedIconPath: '@iconTrainActive' },
       { pagePath: 'pages/trends/index', text: '趋势', iconPath: '@iconTrends', selectedIconPath: '@iconTrendsActive' },
       { pagePath: 'pages/profile/index', text: '我的', iconPath: '@iconProfile', selectedIconPath: '@iconProfileActive' }
     ]

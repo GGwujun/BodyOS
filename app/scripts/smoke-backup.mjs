@@ -41,7 +41,6 @@ const Store = require(`${ENGINE}store.js`);
 const K = require(`${ENGINE}kit.js`);
 const MX = require(`${ENGINE}max.js`);
 const CU = require(`${ENGINE}custom.js`);
-const P = require('../.smoke/utils/photos.js');
 /** 换到某台设备上看它自己的自定义动作(use 里已经把缓存换成那台的了) */
 const customOn = (dev) => { use(dev); return CU.allCustom(); };
 
@@ -79,8 +78,7 @@ K.addProfile('家里');
 K.saveKit({ plates: { 10: 1 } });
 K.switchProfile(K.listProfiles()[0].id);
 MX.setMax('0025', '杠铃卧推', 72.5);
-P.savePhotos([{ id: 'ph-1', date: '2026-10-01', pose: 'front', path: 'wxfile://a.jpg', url: '/media/1.jpg' }]);
-// 自定义动作是**用户自己写的东西**,和照片一样属于「换手机就没了」的那一类
+// 自定义动作是**用户自己写的东西**,属于「换手机就没了」的那一类
 const myEx = CU.addCustom({ name: '我的推胸机', bodyPart: 'chest', equipment: 'leverage machine', target: 'chest', secondary: ['shoulders'] });
 if (!myEx.ok) throw new Error(`建动作失败:${myEx.why}`);
 
@@ -93,10 +91,8 @@ ok('导出数出器材清单', counts.kit === 1);
 ok('器材导的是整份(两套 + 哪套在用)', bundle.kit.list.length === 2 && bundle.kit.current === K.currentProfileId(),
   `两套=${bundle.kit.list.map((p) => p.name).join('/')}`);
 ok('导出数出力量基准', counts.maxes === 1);
-ok('导出数出照片记录', counts.photos === 1);
 ok('导出数出我自己建的动作', counts.custom === 1 && bundle.custom[0].id === myEx.ex.id);
 ok('有东西可导', B.hasAnything(bundle));
-ok('照片只导索引,不带本机文件路径', bundle.photos[0].path === undefined && bundle.photos[0].url === '/media/1.jpg');
 
 const text = B.bundleText(bundle);
 ok('文本带抬头标记', text.startsWith(B.BACKUP_HEAD));
@@ -154,7 +150,6 @@ ok('几套器材一起回来了(不是只剩当前那套)', K.listProfiles().map
   K.listProfiles().map((p) => p.name).join());
 ok('「哪套在用」也跟着回来', K.currentProfileId() === K.listProfiles()[0].id && K.loadKit().plates['25'] === 2);
 ok('补齐了力量基准(手填的仍是 manual)', MX.loadMaxes()['0025'].source === 'manual');
-ok('补齐了照片记录', P.loadPhotos()[0]?.url === '/media/1.jpg');
 ok('日志按日期倒序(最新在前)', Store.loadLogs()[0].date === '2026-10-14');
 ok('导入不会凭空多算', r1.logsAdded === 2 && r1.notesAdded === 1);
 ok('补齐了我自己建的动作(同一个 id,老计划里的引用接得上)', r1.customAdded === 1, `customAdded=${r1.customAdded}`);
@@ -207,7 +202,6 @@ const twice = B.bundleText(B.buildBundle());
 const strip = (t) => {
   const b = JSON.parse(t.slice(B.BACKUP_HEAD.length + 1));
   delete b.at;                 // 导出时间每次都不同,不比它
-  if (b.photos) b.photos = b.photos.map((p) => ({ ...p, path: undefined }));
   return JSON.stringify(b);
 };
 ok('A → C 的内容一模一样', strip(once) === strip(twice));

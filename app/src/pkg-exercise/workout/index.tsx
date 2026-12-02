@@ -42,7 +42,7 @@ import {
 } from '../engine/timed';
 import { todayStr } from '@/utils/date';
 import { autoSync } from '../engine/sync';
-import { syncWorkoutActivity } from '../engine/workout-energy';
+import { sessionWeightKg, strengthKcal, syncWorkoutActivity } from '../engine/workout-energy';
 import { logDayKeys, type PlanDay, type PlannedExercise, type ProgressState, type TrainingPlan, type WorkoutLog } from '../engine/types';
 import { dayForKeys, splitDayKey } from '../engine/schedule';
 import { param } from '@/utils/url-param';
@@ -55,6 +55,7 @@ import { progressOf } from '../engine/progress';
 import { clearDraft, draftAlreadyDone, draftBrief, loadDraft, saveDraft, type DraftRow, type WorkoutDraft } from '@/utils/workout-draft';
 import { copyText } from '@/utils/ui';
 import { refreshReminderGrant, topUpReminderGrant } from '@/utils/reminder-grant';
+import { loadWeeklyOffer, askWeekly, type WeeklyOffer } from '@/utils/weekly-offer';
 import './index.scss';
 import { THEME } from '@/constants/theme';
 import { navigate } from '@/utils/nav';
@@ -174,6 +175,30 @@ export default function Workout() {
    * 见 utils/duration.ts 的收口与下面的 `saveDuration` —— 计时是墙钟算的,被打断那次会虚高。
    */
   const [durMin, setDurMin] = useState<number | null>(null);
+  /**
+   * 消耗那一格用的体重(回写那次请求顺手热好的会话缓存,见 engine/workout-energy)。
+   * `undefined` = 还没回来(按 65kg 兜底显示,和账上的兜底同一个数);`null` = 拿不到。
+   */
+  const [burnKg, setBurnKg] = useState<number | null | undefined>(undefined);
+  /**
+   * 周报订阅的「攒授权」:总结卡出来时才决定摆不摆那行「每周一发一份上周小结」
+   * (见 utils/weekly-offer.ts —— 没开过推送、模板已配、近 14 天没问过,三条全满足才问)。
+   * 模板 id 先在这里备好,点「开启」的同步链里才调得起授权弹窗
+   */
+  const [weeklyOffer, setWeeklyOffer] = useState<WeeklyOffer | null>(null);
+  const summaryShown = summary != null;
+  useEffect(() => {
+    if (!summaryShown) { setWeeklyOffer(null); return; }
+    void loadWeeklyOffer().then(setWeeklyOffer);
+  }, [summaryShown]);
+  /**
+   * 这一格「消耗」的数 —— 和回写进热量引擎的那笔**同一个函数、同一个体重兜底**
+   * (strengthKcal,见 engine/workout-energy),卡片上写的就是账上记的。
+   * render 时现算:上面改时长(「接电话记多了」)这一格跟着走,不用另存一份会漏更新的数。
+   */
+  const burnKcal = summary
+    ? strengthKcal((durMin ?? summary.sec / 60) * 60, summary.avgRir, burnKg ?? null)
+    : null;
   /** 正在打分的组:{ri, si} | null — 打开自感强度选择器 */
   const [rating, setRating] = useState<{ ri: number; si: number } | null>(null);
   /** 是否显示强度列(用户第一次打分后自动开启并记住) */
@@ -1117,6 +1142,9 @@ export default function Workout() {
         sessionNote: result.log.note ?? null,
         noProg
       });
+      // 消耗那格的体重:上面的回写已经把会话缓存热好,这一次 then 基本是立刻的;
+      // 万一没回来,那一格按 65kg 兜底 —— 和账上的兜底是同一个数,不会各说各话
+      void sessionWeightKg().then(setBurnKg);
     } finally {
       setFinishing(false);
     }
@@ -2045,11 +2073,16 @@ export default function Workout() {
             <Image className="wk-sheet-icon" src={checkIcon} mode="aspectFit" />
             <Text className="wk-sheet-title">训练完成!</Text>
             <View className="wk-sheet-stats">
-              {/* 改时长时这一格跟着走(改的是同一条记录),不然「上面 45 分钟、下面 72 分」 */}
+              {/* 改时长时「时长」和「消耗」两格都跟着走(改的是同一条记录),
+                  不然「上面 45 分钟、下面 72 分」、消耗也停在改之前的数 */}
               <View className="wk-stat"><Text className="wk-stat-v">{fmtSpan(durMin != null ? durMin * 60 : summary.sec)}</Text><Text className="wk-stat-k">时长</Text></View>
               <View className="wk-stat"><Text className="wk-stat-v">{summary.sets}</Text><Text className="wk-stat-k">总组数</Text></View>
               <View className="wk-stat"><Text className="wk-stat-v">{summary.reps}</Text><Text className="wk-stat-k">总次数</Text></View>
               <View className="wk-stat"><Text className="wk-stat-v">{summary.volume >= 1000 ? `${(summary.volume / 1000).toFixed(1)}t` : summary.volume}</Text><Text className="wk-stat-k">容量kg</Text></View>
+              {/* 消耗 = 回写进账的那一笔,按这一场的平均强度分档估的(docs/09) */}
+              {burnKcal != null && (
+                <View className="wk-stat"><Text className="wk-stat-v">{burnKcal}</Text><Text className="wk-stat-k">消耗kcal</Text></View>
+              )}
               {summary.holdSec > 0 && (
                 <View className="wk-stat wk-stat--hold"><Text className="wk-stat-v">{holdText(summary.holdSec)}</Text><Text className="wk-stat-k">保持</Text></View>
               )}
@@ -2124,6 +2157,24 @@ export default function Workout() {
               <View className="wk-sheet-notes">
                 <Text className="fs-mini wk-sheet-notes-title">下次目标已更新</Text>
                 {summary.notes.map((n, i) => <Text className="wk-sheet-note" key={i}>{n}</Text>)}
+              </View>
+            )}
+            {/* 攒周报订阅:全站推送额度是 0,没人会专门去设置页开 —— 挂在练完这一刻问。
+                勾过「总是保持」的人无感拿额度;拒绝过的人 14 天内不再看见这行 */}
+            {weeklyOffer && (
+              <View
+                className="wk-sheet-weekly"
+                onClick={() => {
+                  track('training_weekly_offer_tap', 'other');
+                  setWeeklyOffer(null);
+                  askWeekly(weeklyOffer);
+                }}
+              >
+                <View className="wk-sheet-weekly-copy">
+                  <Text className="wk-sheet-weekly-t">每周一早上，把上周的小结发给你</Text>
+                  <Text className="wk-sheet-weekly-s">记录几天 · 体重怎么答的，一页看完</Text>
+                </View>
+                <Text className="wk-sheet-weekly-btn">开启</Text>
               </View>
             )}
             {/* 练完这一刻分享欲最强:一张图发出去,或者一段文字粘给教练 */}

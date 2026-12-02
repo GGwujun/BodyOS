@@ -109,6 +109,73 @@
     color: $color-text-secondary;
   }
 
+  /* ---- 无计划三活路:竖三条,每条一指高 ---- */
+  .tr-paths { position: relative; z-index: 1; display: flex; flex-direction: column; }
+  .tr-path {
+    display: flex; align-items: center;
+    min-height: 44px;
+    font-size: $fs-caption; font-weight: $fw-medium;
+    color: $color-text-primary;
+    border-bottom: 1px solid $color-divider;
+  }
+  .tr-path:last-child { border-bottom: 0; }
+  .tr-path--act { color: $color-primary-dark; font-weight: $fw-bold; }
+
+  /* ---- 中层:有氧快记卡(浅一点的卡,主卡的分量留给力量) ---- */
+  /* 户外有氧 —— 竖排:标题两行 / 三枚类型 / 开始键 / 手动小链接(docs/10) */
+  .tr-cardio {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px 16px;
+  }
+  .tr-cardio-copy { display: flex; flex-direction: column; gap: 3px; }
+  .tr-cardio-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
+  .tr-kinds { display: flex; gap: 8px; }
+  .tr-kind {
+    flex: 1; padding: 9px 0; text-align: center;
+    font-size: $fs-caption; color: $color-text-primary;
+    border: 1px solid $color-border; border-radius: $radius-md;
+    background: $color-bg-card;
+
+    &.is-on {
+      border-color: $color-primary;
+      background: $color-primary-bg;
+      color: $color-primary-dark;
+      font-weight: $fw-bold;
+    }
+  }
+  .tr-cardio-manual {
+    align-self: center;
+    font-size: $fs-mini; color: $color-text-secondary;
+    padding: 2px 0;
+  }
+
+  /* 没记完的那趟 —— 视觉对齐上面的力量草稿卡(tr-live),两张「继续」卡长一个样 */
+  .tr-resume {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px 16px;
+    background: $color-primary-bg;
+    border-color: $color-primary-border;
+  }
+  .tr-resume:active { opacity: .85; }
+  .tr-resume-copy { display: flex; flex-direction: column; gap: 3px; }
+  .tr-resume-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
+  .tr-resume-ops {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .tr-resume-go { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark; }
+  .tr-resume-drop {
+    display: inline-flex; align-items: center;
+    min-height: 44px;   /* 手指够得着的最小高度,和 tr-live-drop 同一条规矩 */
+    font-size: $fs-mini; color: $color-text-tertiary;
+  }
+
+  /* ---- 底层:步数行(最轻,一行文字,没连上时右端那半句是门) ---- */
+  .tr-steps {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 2px 4px 0;
+  }
+  .tr-steps-link { flex-shrink: 0; font-size: $fs-mini; color: $color-primary-dark; }
+
   /* ---- 这周 ---- */
   .tr-week { display: flex; flex-direction: column; gap: 12px; }
   .tr-week-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -172,28 +239,6 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .tr-link-arrow { flex-shrink: 0; font-size: $fs-body; color: $color-text-tertiary; }
-
-  /* ---- 页脚的一句 ---- */
-  .tr-quote-card {
-    position: relative; overflow: hidden;
-    border-radius: $radius-card;
-    background: linear-gradient(135deg, #eef2e8 0%, #e7eee2 100%);
-    border: 1px solid $color-primary-border;
-  }
-  .tr-quote-bg {
-    position: absolute; left: 0; top: 0;
-    width: 100%; height: auto; pointer-events: none;
-  }
-  .tr-quote {
-    position: relative; z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    padding: 26px 16px 22px;
-  }
-  .tr-quote__title { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: .04em; }
-  .tr-quote__sub { font-size: $fs-small; color: $color-text-secondary; }
 }
 
 @media (min-width: 600px) { .training-page { max-width: 430px; margin: 0 auto; } }
@@ -208,5 +253,4 @@
     border-color: #2e3a30;
   }
   .training-page .tr-hero-items { background: rgba(28, 33, 29, .66); }
-  .training-page .tr-quote-card { background: linear-gradient(135deg, #20261f 0%, #1a211b 100%); }
 }

@@ -54,8 +54,8 @@ function Compare() {
         <CmpRow label="碳水" a={`${left.carbG}g`} b={`${right.carbG}g`} winA={left.carbG < right.carbG} winB={right.carbG < left.carbG} winnerNote="更低" />
         <CmpRow label="脂肪" a={`${left.fatG}g`} b={`${right.fatG}g`} winA={left.fatG < right.fatG} winB={right.fatG < left.fatG} winnerNote="更低" />
         <Text className="cmp-note">
-          {left.calories === right.calories ? '两者热量接近,按口味和搭配选即可。'
-            : `${left.calories < right.calories ? left.name : right.name} 热量更低;${left.proteinG > right.proteinG ? left.name : right.name} 蛋白更高。控体重优先低热量高蛋白的一侧。`}
+          {left.calories === right.calories ? '两者热量接近'
+            : `${left.calories < right.calories ? left.name : right.name} 热量更低;${left.proteinG > right.proteinG ? left.name : right.name} 蛋白更高`}
         </Text>
       </View>
     )}

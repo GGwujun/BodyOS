@@ -4,7 +4,7 @@ import Taro from '@tarojs/taro';
 import { Delete } from '@taroify/icons';
 import { bodyApi } from '@/services';
 import { toast } from '@/utils/ui';
-import { nowISO } from '@/utils/date';
+import { nowISO, dayAtNowTime } from '@/utils/date';
 import type { BodyMeasurement } from '@/services/types';
 import './index.scss';
 
@@ -24,17 +24,23 @@ interface WeightSheetProps {
   /**
    * 要不要带那截历史(默认带)。
    * **记错一笔是常事**(小数点点错、早上称完晚上想改),而删掉它的门以前只有一处:
-   * 记录页那个弹层自己写的版本。速记页、体重页、方案页用的是这个共用版,没有历史 ——
+   * 记录页那个弹层自己写的版本。首页、体重页、方案页用的是这个共用版,没有历史 ——
    * 同一个动作在三个地方三种长相,而且只有在其中一处能改错。
    *
    * 训练中那一次(`workout`)传 false:那一趟是练到一半顺手站上秤,
    * 历史列表会跟「回到训练」抢地方。
    */
   history?: boolean;
+  /**
+   * 记哪一天(YYYY-MM-DD),默认今天。补记昨天用:体重是「那天的读数」,
+   * 早上忘了称、中午想起来补 —— 日期得落在昨天,不然曲线长错地方
+   * (measuredAt 的钟点取当下,见 utils/date 的 dayAtNowTime)。
+   */
+  date?: string;
 }
 
-/** 记录体重底部弹层 — 速记 / 记录 / 体重数据 / 方案 / 训练中 共用 */
-export default function WeightSheet({ open, onClose, onSaved, history = true }: WeightSheetProps) {
+/** 记录体重底部弹层 — 首页 / 记录 / 体重数据 / 方案 / 训练中 共用 */
+export default function WeightSheet({ open, onClose, onSaved, history = true, date }: WeightSheetProps) {
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState<WeightUnit>(initialUnit);
   const [saving, setSaving] = useState(false);
@@ -101,7 +107,7 @@ export default function WeightSheet({ open, onClose, onSaved, history = true }: 
     setSaving(true);
     try {
       await bodyApi.createBodyMeasurement({
-        measuredAt: nowISO(),
+        measuredAt: date ? dayAtNowTime(date) : nowISO(),
         weightKg: Math.round(kg * 10) / 10
       });
       toast('已记录');

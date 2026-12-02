@@ -37,7 +37,7 @@ trendsRouter.get('/', async (req, res, next) => {
   // 确保今天有汇总
   await recomputeDaily(getUserId(res), end);
 
-  const [summaries, measurements, foodDates, activityDates, latestWeight, profile, goal, plateauWeights] = await Promise.all([
+  const [summaries, measurements, foodDates, activityDates, latestWeight, profile, goal, plateauWeights, cardioRows] = await Promise.all([
     prisma.dailySummary.findMany({
       where: { userId: getUserId(res), date: { in: days } },
       orderBy: { date: 'asc' }
@@ -68,6 +68,12 @@ trendsRouter.get('/', async (req, res, next) => {
     prisma.bodyMeasurement.findMany({
       where: { userId: getUserId(res), weightKg: { not: null }, measuredAt: measurementWindow(addDays(end, -20), end) },
       orderBy: { measuredAt: 'asc' }
+    }),
+    // 有氧记录(力量训练回写的是 type='力量训练',排除掉)—— 趋势页「近 N 天有氧几次/多久/多远」。
+    // 力量有自己的长程视图(客户端 training-progress),这一份只管有氧那一半
+    prisma.activityRecord.findMany({
+      where: { userId: getUserId(res), deletedAt: null, date: { in: days }, type: { not: '力量训练' } },
+      select: { durationMin: true, distanceM: true }
     })
   ]);
 
@@ -101,6 +107,10 @@ trendsRouter.get('/', async (req, res, next) => {
       ? validScores.reduce((s, x) => s + x.bodyScore!, 0) / validScores.length
       : null;
 
+  /** 有氧合计:近 N 天几次/多久/多远。距离可空(没记距离的只进次数和分钟),公里留一位小数 */
+  const cardioMinutes = cardioRows.reduce((sum, r) => sum + (r.durationMin ?? 0), 0);
+  const cardioKm = cardioRows.reduce((sum, r) => sum + (r.distanceM ?? 0), 0) / 1000;
+
   return ok(res, {
     range,
     summaries: summaries.map((s) => ({
@@ -116,12 +126,17 @@ trendsRouter.get('/', async (req, res, next) => {
       netCalories: s.netCalories,
       steps: s.steps,
       sleepMinutes: s.sleepMinutes,
+      waterMl: s.waterMl,
       nutrition: macroOf(s.nutrition)
     })),
     weights,
     macroTarget,
     // 趋势页要按目标方向决定「掉秤」是好事还是坏事(增肌掉秤不该标绿)
     goal,
+    // 有氧长程回话(docs/13 §五#4):一条都没有时为 null,趋势页据此给空态和去运动的门
+    cardio: cardioRows.length
+      ? { count: cardioRows.length, minutes: cardioMinutes, km: Math.round(cardioKm * 10) / 10 }
+      : null,
     /** 平台期(纯规则判定,见 engine/plateau.ts):null = 没卡住或数据不够,不下结论 */
     plateau: detectPlateau(
       plateauWeights.map((m) => ({ date: toDateStr(m.measuredAt), weightKg: m.weightKg as number })),

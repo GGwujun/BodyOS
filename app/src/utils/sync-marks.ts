@@ -1,10 +1,10 @@
 /**
  * 本地修改时间戳 —— 云同步判断「谁改得晚」的唯一依据。
  *
- * 训练域的本地数据(计划/渐进/日志/备注/器材/照片索引)原本都没有修改时间:
+ * 训练域的本地数据(计划/渐进/日志/备注/器材)原本都没有修改时间:
  * 计划的 createdAt 是生成时间、日志的 date 只到天、渐进状态连时间都没有。
  * 光看内容无法判断两台设备哪份更新,所以每次写入顺手记一笔 time。
- * 放在主包(而不是训练分包里):照片索引在主包,两处都要写。
+ * 放在主包(而不是训练分包里):围度部位偏好这些主包数据也要写它。
  */
 import Taro from '@tarojs/taro';
 
@@ -13,7 +13,7 @@ const KEY = 'bodyos.sync.marks';
 const CAP = 600;
 
 export type MarkKind =
-  'plan' | 'progress' | 'logs' | 'notes' | 'kit' | 'photos' | 'maxes' | 'daynotes' | 'favs' | 'custom'
+  'plan' | 'progress' | 'logs' | 'notes' | 'kit' | 'maxes' | 'daynotes' | 'favs' | 'custom'
   /** 按天改练(哪一天练哪一套)—— 和 daynotes(请假条)是两份,别合并见 engine/dayassign.ts */
   | 'dayassign'
   /** 围度部位偏好(自建部位 + 显隐)—— 在主包 utils/girth-prefs.ts,但跟着这份同步走 */

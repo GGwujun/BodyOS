@@ -436,6 +436,14 @@ export default function PlanView() {
               : `每周 ${plan.daysPerWeek} 练`}
           </Text>
         </View>
+        {/* 分享从页脚提上来(docs/13 A1):计划⇄文字是熟人裂变最顺手的钩子,
+            埋在五条日志下面的页脚链接里等于没有。门是挪不是加 —— 页脚那条已删 */}
+        <Text
+          className="pv-hdr-action"
+          onClick={() => navigate('/pkg-exercise/plan-share/index')}
+        >
+          分享
+        </Text>
         <Text
           className="pv-hdr-action"
           onClick={() => navigate('/pkg-exercise/plan-build/index?mode=swap')}
@@ -867,12 +875,6 @@ export default function PlanView() {
                 onClick={() => navigate('/pkg-exercise/log-edit/index')}
               >
                 补录训练
-              </Text>
-              <Text
-                className="pv-footlink"
-                onClick={() => navigate('/pkg-exercise/plan-share/index')}
-              >
-                分享计划
               </Text>
               {!todayNote && !!todayDay && !todayLog && (
                 <Text className="pv-footlink" onClick={() => void markOff()}>

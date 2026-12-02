@@ -134,6 +134,10 @@ export default function PlanBuild() {
   const isSwap = params?.mode === 'swap';
   /** 日常运动模式:只编一套(一个训练日),保存后并回现有计划的日常列表 */
   const isRoutine = params?.mode === 'routine';
+  /** 运动 tab「无计划三活路」的直达:tpl=进来先开模版弹层,tune=先开问答弹层 ——
+   *  用户在那一页点的是「挑一个模版/帮我排一套」那一句,落到编辑器中央他就不知道点哪了 */
+  const isTpl = params?.mode === 'tpl';
+  const isTune = params?.mode === 'tune';
   const routineKey = (() => {
     const raw = params?.day ?? '';
     if (!raw) return '';
@@ -174,9 +178,9 @@ export default function PlanBuild() {
   const [startLabel, setStartLabel] = useState('');
   const [preferredDays, setPreferredDays] = useState<number[]>([]);
 
-  /** swap 模式进来先开模版弹层 —— 用户点的是「换一套」,不是「从空白搭」 */
-  const [tplOpen, setTplOpen] = useState(isSwap);
-  const [tuneOpen, setTuneOpen] = useState(false);
+  /** swap / tpl 模式进来先开模版弹层 —— 用户点的是「换一套」或「挑一个模版」,不是「从空白搭」 */
+  const [tplOpen, setTplOpen] = useState(isSwap || isTpl);
+  const [tuneOpen, setTuneOpen] = useState(isTune);
   const [tune, setTune] = useState<TuneProfile>(() => loadTune());
   const [variant, setVariant] = useState(0);
   const [kit] = useState<Kit>(() => loadKit());

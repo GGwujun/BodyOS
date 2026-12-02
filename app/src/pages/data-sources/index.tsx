@@ -86,7 +86,7 @@ export default function DataSources() {
       {/* 拉失败的时候那句「更多持续接入中」会读成「本来就没有数据源」——
           和上面的错误框说的是两件事,那就别说 */}
       {!error && <View className="ds-more"><Text>更多数据来源持续接入中</Text></View>}
-      <View className="privacy-note"><ShieldOutlined /><Text>数据安全：所有数据仅用于你的身体管理和分析</Text></View>
+      <View className="privacy-note"><ShieldOutlined /><Text>数据仅用于你自己的健康管理</Text></View>
       {/* 同步失败时给一条**带上下文**的反馈入口:页面路径写死在 from=sync 里,
           用户不用解释自己在哪一页,我们也不用猜 */}
       {(actionError || sources.some((s) => s.status === 'error')) && (

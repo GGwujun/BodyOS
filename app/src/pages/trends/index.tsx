@@ -21,11 +21,16 @@ import { navigate, switchTab } from '@/utils/nav';
 /** 训练统计页 —— 趋势页训练那一块的「看全部」 */
 const TRAINING_STATS_URL = '/pkg-exercise/stats/index';
 
-/** 身体那几条下钻 —— 这一页只给读数,细节各自有页 */
+/** 身体那几条下钻 —— 这一页只给读数,细节各自有页。
+    每周小结(周报)也挂这儿:它是「一周维度的回话」,和这一页的日/月维度同一族;
+    那页原先全站无门,这里是它的第二扇(第一扇在首页卡)。
+    体重管理方案(BMR/TDEE+每餐预算)原先只有 weight 二级和工具箱两扇深门,
+    减脂的人在这一页盯着目标线却摸不到「这个数怎么来的」—— 补第三扇(docs/13 A3) */
 const BODY_LINKS: { label: string; url: string }[] = [
   { label: '体重目标与曲线', url: '/pages/weight/index' },
+  { label: '体重管理方案', url: '/pages/plan/index' },
   { label: '围度', url: '/pages/measure/index' },
-  { label: '进度照片', url: '/pages/photos/index' }
+  { label: '每周小结(周报)', url: '/pages/weekly-report/index' }
 ];
 
 const RANGES = [7, 30, 90] as const;
@@ -106,6 +111,11 @@ export default function Trends() {
   const avgSleep = sleepDays.length
     ? (sleepDays.reduce((sum, s) => sum + s.sleepMinutes, 0) / sleepDays.length / 60).toFixed(1)
     : null;
+  /* 喝水:同一口径 —— 只平均记过的那天(记录页天天打卡,这儿是它唯一的回话处,docs/13 §五#3) */
+  const waterDays = summaries.filter((s) => (s.waterMl ?? 0) > 0);
+  const avgWaterMl = waterDays.length
+    ? Math.round(waterDays.reduce((sum, s) => sum + (s.waterMl ?? 0), 0) / waterDays.length)
+    : null;
   const macroDays = intakeDays.filter((s) => anyMacros([s.nutrition]));
   const avgMacro = avgMacros(macroDays.map((s) => s.nutrition), macroDays.length);
   const share = avgMacro ? energyShare(avgMacro) : null;
@@ -139,7 +149,7 @@ export default function Trends() {
         {/* 平台期(纯规则判定,服务端算好):减脂的人盯着一条不动的曲线最容易泄气,
             这里把「为什么不掉」变成一条说得出口的规则和两个可试的抓手 */}
         {data?.plateau && <Text className="weight-plateau">
-          近 {data.plateau.days} 天体重基本没动（{data.plateau.changeKg > 0 ? '+' : ''}{data.plateau.changeKg}kg）—— 平台期很常见，可以试着调整饮食热量或训练强度
+          近 {data.plateau.days} 天体重基本没动（{data.plateau.changeKg > 0 ? '+' : ''}{data.plateau.changeKg}kg）。平台期常见,可调整饮食热量或训练强度
         </Text>}
         {weights.length === 0 && <Text className="chart-action" onClick={() => switchTab(`/${RoutePath.Record}`)}>去记录体重 ›</Text>}
         {weights.length === 1 && <Text className="chart-hint">已有 1 次记录，再记一次就能看到变化曲线</Text>}
@@ -147,6 +157,32 @@ export default function Trends() {
       {/* 训练 —— 挨着体重摆:这一页答的是「我有没有变」,而变的不只是秤上的数。
           时间档跟这一页那排 7/30/90 天走,不另立一套口径(见 utils/training-progress.ts) */}
       <TrainingCard progress={progress} range={range} />
+      {/* 有氧 —— 挨着力量那块:出桶的另一半。以前有氧只有「今天」(运动页今日列表),
+          跑了一个月的人想看「这周跑了几公里」没有任何地方答(docs/13 §五#4)。
+          数据是 trends 接口顺带聚合的(非力量的运动记录),空态给去运动的门 */}
+      {data?.cardio ? (
+        <View className="metric-card main-chart">
+          <View className="metric-head">
+            <View>
+              <Text className="metric-label">有氧运动 (分钟)</Text>
+              <Text className="metric-value">{data.cardio.minutes}</Text>
+            </View>
+            <Text className="muted">近 {range} 天合计</Text>
+          </View>
+          <Text className="chart-hint">{data.cardio.count} 次{data.cardio.km > 0 ? ` · 合计 ${data.cardio.km} 公里` : ''}</Text>
+        </View>
+      ) : (
+        <View className="metric-card main-chart">
+          <View className="metric-head">
+            <View>
+              <Text className="metric-label">有氧运动</Text>
+              <Text className="metric-value">—</Text>
+            </View>
+          </View>
+          <Text className="chart-placeholder">所选时间内暂无有氧记录</Text>
+          <Text className="chart-action" onClick={() => navigate('/pages/exercise/index')}>去记一笔有氧 ›</Text>
+        </View>
+      )}
       {/* 饮食 —— 这一页原先只摆了体重、步数、评分,而「吃」在任何地方都没有曲线:
           首页那行能量只说今天,记录页只说刚刚记了什么。接口一直是把每天的
           intakeCalories / netCalories 一起返回的,只是没人用 —— 一天吃超没吃超,
@@ -177,7 +213,7 @@ export default function Trends() {
         {stepsPoints.length === 0 && <Text className="chart-action" onClick={() => navigate(`/${RoutePath.DataSources}`)}>去连接数据源自动同步 ›</Text>}
       </View>
       {/* 身体数据的三条下钻。这一页给的是读数,要看细节各自有页 ——
-          而它们以前只在「我的 → 健康工具箱」里有一格(进度照片连那儿都是唯一入口),
+          而它们以前只在「我的 → 健康工具箱」里有一格,
           用户在这一页看到体重曲线想去改目标,却没有下一步可走 */}
       <View className="body-links">
         {BODY_LINKS.map((l) => (
@@ -186,7 +222,7 @@ export default function Trends() {
       </View>
     </>}
     {section === 'data' && !loading && !error && <>
-      <View className="mini-grid"><View className="metric-card"><ChartTrendingOutlined/><Text className="mini-label">身体评分</Text><Text className="mini-value">{stats?.avgScore != null ? Math.round(stats.avgScore) : '—'}</Text><Text className="good">近 {range} 天均分</Text></View><View className="metric-card"><BarChartOutlined/><Text className="mini-label">记录天数</Text><Text className="mini-value">{stats?.recordDays ?? '—'}</Text><Text className="muted">持续积累数据</Text></View><View className="metric-card"><ChartTrendingOutlined/><Text className="mini-label">平均睡眠</Text><Text className="mini-value">{avgSleep ?? '—'}</Text><Text className="muted">{sleepDays.length ? `小时 · ${sleepDays.length} 晚有记录` : '速记页记睡眠'}</Text></View></View>
+      <View className="mini-grid"><View className="metric-card"><ChartTrendingOutlined/><Text className="mini-label">身体评分</Text><Text className="mini-value">{stats?.avgScore != null ? Math.round(stats.avgScore) : '—'}</Text><Text className="good">近 {range} 天均分</Text></View><View className="metric-card"><BarChartOutlined/><Text className="mini-label">记录天数</Text><Text className="mini-value">{stats?.recordDays ?? '—'}</Text><Text className="muted">持续积累数据</Text></View><View className="metric-card"><ChartTrendingOutlined/><Text className="mini-label">平均睡眠</Text><Text className="mini-value">{avgSleep ?? '—'}</Text><Text className="muted">{sleepDays.length ? `小时 · ${sleepDays.length} 晚有记录` : '去记录页记睡眠'}</Text></View><View className="metric-card"><ChartTrendingOutlined/><Text className="mini-label">平均饮水</Text><Text className="mini-value">{avgWaterMl != null ? (avgWaterMl / 1000).toFixed(1) : '—'}</Text><Text className="muted">{waterDays.length ? `升 · ${waterDays.length} 天有记录` : '去记录页喝水打卡'}</Text></View></View>
       <View className="metric-card data-list"><Text className="card-title">每日 Body Score</Text>{!summaries.length && <Text className="data-empty">所选时间内暂无评分记录</Text>}{[...summaries].reverse().map(item => <View key={item.date}><Text>{item.date.slice(5)}</Text><Text>{item.bodyScore ?? '—'}</Text></View>)}</View>
     </>}
     {section === 'analysis' && <View className="metric-card insight"><BulbOutlined/><Text className="card-title">今日解读</Text>{analysisLoading && !analysis && <Text>正在结合你的身体数据生成分析…</Text>}{analysisError && !analysis && <Text onClick={() => loadAnalysis()}>分析失败，点击重试</Text>}{analysis && <Text>{analysis.summary}</Text>}{analysis?.actions?.map(a => <Text className="action" key={a.title}>{a.title}</Text>)}</View>}
@@ -208,7 +244,7 @@ function TrainingCard({ progress, range }: { progress: TrainingProgress | null; 
           <Image className="train-empty__icon-img" src={dumbbellIcon} mode="aspectFit" />
         </View>
         <Text className="train-empty__title">暂无记录</Text>
-        <Text className="train-empty__hint">还没有力量训练记录，去添加一次吧</Text>
+        <Text className="train-empty__hint">还没有力量训练记录</Text>
       </View>
       <View className="train-empty__action" onClick={() => navigate('/pkg-exercise/plan-view/index')}>去安排一周训练 ›</View>
     </View>;

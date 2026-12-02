@@ -10,6 +10,26 @@
 
   .section-title { display: block; font-size: $fs-small; font-weight: $fw-bold; color: $color-slate-600; padding: 2px 2px 0; }
 
+  /* 记一笔 —— 页面的主入口:浅绿底胶囊行,当场记完(弹层)所以是 + 不是 › */
+  .ex-add {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 14px 16px;
+    background: $color-primary-bg;
+    border: 1px solid $color-primary;
+    border-radius: $radius-md;
+    transition: opacity .12s ease;
+  }
+  .ex-add:active { opacity: .8; }
+  .ex-add-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-primary-dark; }
+  .ex-add-s { font-size: $fs-nano; color: $color-text-secondary; }
+  /* 手动那行 —— 次一级:软底细边,绿色留给「实时记录」那扇正门(docs/10) */
+  .ex-add--manual {
+    background: $color-bg-soft;
+    border-color: $color-border;
+
+    .ex-add-t { color: $color-text-primary; font-weight: $fw-medium; }
+  }
+
   /* 微信运动同步:降级后的一行轻入口(「拉数据」不是「记一笔」,不配整卡) */
   .ex-sync-link {
     align-self: center; padding: 2px 0;
@@ -25,29 +45,8 @@
     border-radius: $radius-md; font-size: $fs-caption; box-sizing: border-box;
   }
 
-  /* 表单行 */
-  /* 唯一那个必填项旁边的小标记 —— 光把「选填」写在别的格子里,读不出哪个是必填 */
-  .ex-req {
-    margin-left: 6px; padding: 1px 6px;
-    font-size: $fs-nano; color: $color-danger;
-    background: $color-danger-bg; border-radius: $radius-sm;
-  }
-  .form-field {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 11px 0; border-bottom: 1px solid $color-divider;
-  }
-  .form-input { flex: 1; text-align: right; font-size: $fs-caption; background: transparent; width: 140px; }
-  .manual-card .fs-h1 { display: flex; align-items: center; gap: 6px; }
-  /* 边填边算出来的配速:填完距离和时长立刻能看到值对不对 */
-  .ex-pace {
-    display: block; text-align: right; padding: 6px 0 0;
-    color: $color-primary-dark; font-weight: $fw-medium;
-  }
-  /* 估算消耗:是建议,不是结论 —— 点一下才填进去 */
-  .ex-guess {
-    display: block; padding: 6px 0 0;
-    color: $color-info; text-decoration: underline;
-  }
+  /* 折叠表单时代的样式(form-field/form-input/ex-req/ex-pace/ex-guess)随表单一起
+     走了 —— 快记弹层自己带一套(components/CardioQuickAdd/index.scss),别处没引用 */
 
   /* 运动列表 */
   .ex-item {
@@ -60,4 +59,39 @@
   .ex-del { color: $color-text-tertiary; font-size: $fs-mini; white-space: nowrap; }
 
   .btn--primary { background: $color-primary !important; border-color: $color-primary !important; }
+
+  /* ---- 轨迹弹层(底部弹起,和快记弹层同一个姿态/同一个 z 层) ---- */
+  .trk-mask {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; align-items: flex-end;
+    background: rgba(23, 43, 41, .46);
+  }
+
+  .trk-card {
+    width: 100%; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    background: $color-bg-card;
+    border-radius: $radius-lg $radius-lg 0 0;
+  }
+
+  .trk-close { font-size: $fs-caption; color: $color-text-secondary; }
+
+  .trk-map { width: 100%; height: 220px; border-radius: $radius-md; }
+
+  .trk-stats {
+    font-size: $fs-caption; color: $color-text-primary;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 分段列表:长跑能攒几十行,滚动交给 scroll-view(弹层滚动的老坑),
+     高度掐住让地图+首行分段同屏 */
+  .trk-splits { max-height: 180px; }
+
+  .trk-split {
+    display: flex; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid $color-divider;
+    font-variant-numeric: tabular-nums;
+  }
+  .trk-split:last-child { border-bottom: 0; }
 }

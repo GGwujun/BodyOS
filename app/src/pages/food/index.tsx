@@ -541,7 +541,7 @@ export default function Food() {
           <ScrollView scrollY className="fd-sheet" onClick={(e) => e.stopPropagation()}>
             <View className="fd-handle" />
             <Text className="fd-sheet-title">食物库</Text>
-            <Text className="fs-mini text-secondary fd-sheet-sub">{libCat === '我的' ? '你自己存下的条目,一键加回本餐。' : '180+ 种常见食物,热量按常见份量估算,一键加入本餐。'}</Text>
+            <Text className="fs-mini text-secondary fd-sheet-sub">{libCat === '我的' ? '存过的条目,一键加回' : '180+ 种食物,按常见份量估热量'}</Text>
             <Text className="lib-tool-link" onClick={() => navigate('/pages/food-tools/index')}>小工具:食物对比 · 估重参考 · 红黑榜 ›</Text>
             <Input className="lib-search" placeholder="搜索食物名称,如:鸡胸肉" value={libKw} onInput={(e) => setLibKw(e.detail.value)} />
             <View className="lib-chips">
@@ -550,7 +550,7 @@ export default function Food() {
             {/* 「我的」是服务端数据,其余分组是本地静态库 —— 两边行长相近,但「我的」多一个删除 */}
             {libCat === '我的' && <>
               {myFoods === null && <Text className="fs-mini text-secondary">正在加载…</Text>}
-              {myFoods !== null && myFoods.length === 0 && <Text className="fs-mini text-secondary">还没有存过的食物。记一餐时点行尾的「存」,下次就能在这里一键加回。</Text>}
+              {myFoods !== null && myFoods.length === 0 && <Text className="fs-mini text-secondary">记一餐时点行尾的「存」,存过的会出现在这里</Text>}
               {myFoods !== null && myFoods.length > 0 && myFiltered.length === 0 && <Text className="fs-mini text-secondary">「我的」里没有匹配的,换个关键词试试。</Text>}
               {myFiltered.map((f) => (
                 <View className="edit-item" key={f.id}>
@@ -588,7 +588,7 @@ export default function Food() {
           <ScrollView scrollY className="fd-sheet" onClick={(e) => e.stopPropagation()}>
             <View className="fd-handle" />
             <Text className="fd-sheet-title">常用食物</Text>
-            <Text className="fs-mini text-secondary fd-sheet-sub">根据你近 30 天的记录自动沉淀，一键加入本餐。</Text>
+            <Text className="fs-mini text-secondary fd-sheet-sub">按近 30 天记录自动沉淀</Text>
             {frequent === null && <Text className="fs-mini text-secondary">正在加载…</Text>}
             {frequentError && <Text className="fs-mini text-secondary" onClick={loadFrequent}>常用食物加载失败，点击重试</Text>}
             {frequent !== null && !frequentError && frequent.length === 0 && <>

@@ -53,7 +53,6 @@
   font-size: $fs-title; line-height: 1.2; font-weight: $fw-bold;
   color: $color-text-primary; letter-spacing: -.4px;
 }
-.home-tagline { font-size: $fs-mini; color: $color-text-secondary; letter-spacing: .02em; }
 .home-eyebrow-row {
   display: flex;
   align-items: center;
@@ -62,11 +61,6 @@
 }
 .home-eyebrow { font-size: $fs-caption; color: $color-text-secondary; letter-spacing: .02em; }
 .home-greeting { flex-shrink: 0; font-size: $fs-mini; color: $color-primary-dark; font-weight: $fw-medium; }
-.home-title {
-  font-size: 32px; line-height: 1.22; font-weight: $fw-bold;
-  color: $color-text-primary; letter-spacing: -.8px;
-}
-.home-subtitle { font-size: $fs-caption; color: $color-text-secondary; }
 
 /* ============ 日期条 ============ */
 /* 日期条不再做成一张白卡:设计稿这里是页头下面一行轻量的日期切换,
@@ -138,6 +132,8 @@
   font-size: 18px; font-weight: $fw-bold; color: $color-text-primary;
 }
 .section-title { display: block; font-size: 18px; font-weight: $fw-bold; color: $color-text-primary; }
+/* 区块标题右侧那枚小箭头:颜色走 token(以前写在组件 props 里的 #8a958f,深色模式不翻页) */
+.card-heading .card-heading-arrow { color: $color-text-tertiary; }
 
 /* ============ 今天先做一件事 ============ */
 /* 首屏只给一个动作:左边一句话说清做什么、多久,右边一枚实心按钮。
@@ -472,7 +468,8 @@
 .insight-head { display: flex; align-items: center; justify-content: space-between; }
 .insight-chevron { display: flex; transition: transform .25s ease; }
 .insight-chevron.is-open { transform: rotate(180deg); }
-.insight-hint { margin-top: 8px; font-size: $fs-mini; color: $color-text-tertiary; }
+/* 本周小结卡那行一句变化:真数,不抢卡片的戏 —— 和卡片小字同一档灰,稍重一点(它是数据) */
+.weekly-line { margin-top: 8px; font-size: $fs-mini; color: $color-text-secondary; }
 .insight-loading { margin-top: 14px; font-size: $fs-mini; color: $color-text-secondary; }
 .insight-error { margin-top: 14px; font-size: $fs-mini; color: $color-warning; }
 .insight-regen { margin-top: 12px; font-size: $fs-mini; font-weight: $fw-bold; color: $color-primary-dark; }

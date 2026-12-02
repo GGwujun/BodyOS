@@ -46,6 +46,8 @@ page {
   --color-bg-card: #fffefa;
   --color-bg-soft: #f4f1e8;
   --color-fill: #ece8dd;
+  /* 暖调图标底:记录页运动/体重那一列要和白卡有温差,全用主色浅底会让图标糊成一片绿 */
+  --color-tile-warm: #f3eee1;
   --color-border: #e8e4d9;
   --color-divider: #efebe0;
   --color-border-dashed: #d9d4c7;
@@ -114,6 +116,7 @@ page {
     --color-bg-card: #1c211d;
     --color-bg-soft: #232925;
     --color-fill: #2a312b;
+    --color-tile-warm: #2b2820;
     --color-border: #343c35;
     --color-divider: #272e29;
     --color-border-dashed: #3d453e;

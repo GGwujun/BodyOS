@@ -630,7 +630,6 @@ export default function Stats() {
             )}
             <View className="st-links">
               <Text className="fs-mini st-link" onClick={() => navigate('/pages/measure/index')}>量一次围度 ›</Text>
-              <Text className="fs-mini st-link" onClick={() => navigate('/pages/photos/index')}>进度照片 ›</Text>
             </View>
           </View>
 

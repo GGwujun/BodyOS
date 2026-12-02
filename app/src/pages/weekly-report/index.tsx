@@ -239,8 +239,7 @@ export default function WeeklyReport() {
           />
         </View>
         <Text className="fs-mini push-note">
-          微信规定一次授权只发一条,发完要再点一次。内容是上周的评分、体重变化和记录天数,
-          点进去就是这份报告。
+          微信一次授权只发一条,发完要再点。内容就是这份报告。
         </Text>
         {pushOnline && tmplId && pushOn ? (
           <Text

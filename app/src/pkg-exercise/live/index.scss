@@ -1,0 +1,300 @@
+@import '../../styles/variables.scss';
+
+/* ============ 实时记录(分包) —— 表盘要一眼读清,数字给足分量 ============ */
+.live-page {
+  background: $color-bg;
+  gap: 10px;
+
+  .live-pick { gap: 10px; }
+
+  .live-label {
+    display: block;
+    margin-top: 4px;
+    font-size: $fs-caption;
+    font-weight: $fw-medium;
+    color: $color-text-secondary;
+  }
+
+  .live-kinds {
+    display: flex;
+    gap: 8px;
+  }
+
+  .live-kind {
+    flex: 1;
+    padding: 12px 0;
+    text-align: center;
+    font-size: $fs-medium;
+    color: $color-text-primary;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    background: $color-bg-card;
+
+    &.is-on {
+      border-color: $color-primary;
+      background: $color-primary-bg;
+      color: $color-primary-dark;
+      font-weight: $fw-bold;
+    }
+  }
+
+  .live-go { margin-top: 4px; }
+
+  /* 上次没记完的横幅 —— 挂在挑选卡顶部,别盖住「开始」 */
+  .live-stale {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: $radius-md;
+    background: $color-bg-soft;
+  }
+
+  .live-stale-line {
+    font-size: $fs-caption;
+    line-height: 18px;
+    color: $color-text-primary;
+  }
+
+  .live-stale-ops {
+    display: flex;
+    gap: 16px;
+  }
+
+  .live-stale-go {
+    font-size: $fs-caption;
+    color: $color-primary-dark;
+    font-weight: $fw-medium;
+  }
+
+  .live-stale-drop {
+    font-size: $fs-caption;
+    color: $color-text-secondary;
+  }
+
+  /* ---- 表盘(跑步机的卡片版式) ---- */
+  .live-board {
+    gap: 6px;
+    padding: 22px 16px;
+  }
+
+  /* ---- GPS 三类:全屏地图打底 + 浮层数据(2026-12-02 版式拍板,竞品同款) ----
+     fixed 铺满视口,从 Screen 的安全边距里跳出去;地图是原生同层渲染,
+     后到的兄弟节点 + z-index 压得住,浮层照常接事件 */
+  .live-full {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+  }
+
+  .live-full-map,
+  .live-full-wait {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* 首个定位点还没来的空窗(通常一两秒):全屏等位态,说清在等什么 */
+  .live-full-wait {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: $color-bg;
+  }
+
+  .live-full-wait-t { font-size: $fs-caption; color: $color-text-primary; }
+  .live-full-wait-s { font-size: $fs-mini; color: $color-text-secondary; }
+
+  /* 浮层骨架:整层穿透点击(不然地图拖不动),胶囊和数据面板各自 pointer-events:auto 接回 */
+  .live-full-ui {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+
+  .live-flex { flex: 1; }
+
+  /* 顶部数据卡:实心(地图再花,数字永远第一眼),影向下压,把卡从图上托出来 */
+  .live-panel {
+    gap: 6px;
+    padding: 18px 16px;
+    pointer-events: auto;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.14);
+  }
+
+  /* GPS 状态行(搜索中/信号弱):回到数据卡里 —— 一屏的警示只在一个地方出现 */
+  .live-gps {
+    margin-top: 2px;
+    text-align: center;
+    font-size: $fs-mini;
+    color: $color-warning;
+  }
+
+  /* 底部操作条:按钮直接浮在地图上(两枚都是实心,瓦片上读得清);
+     「放弃」是灰字裸放读不清,收进半透明深色小胶囊 */
+  .live-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .live-bottom .live-ops { margin-top: 0; }
+
+  .live-bottom .live-discard {
+    align-self: center;
+    margin-top: 0;
+    color: #fff;
+    text-decoration: none;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .live-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .live-type {
+    font-size: $fs-h2;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+
+  /* 状态点 + 字:记录中绿点缓闪,暂停灰点不闪 —— 隔着两米瞟一眼就知道还记不记 */
+  .live-state {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: $fs-caption;
+    color: $color-primary-dark;
+
+    &::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: $color-primary;
+      animation: live-pulse 1.6s ease-in-out infinite;
+    }
+
+    &.is-off {
+      color: $color-text-secondary;
+
+      &::before {
+        background: $color-text-secondary;
+        animation: none;
+      }
+    }
+  }
+
+  .live-clock {
+    margin-top: 10px;
+    font-size: 56px;
+    line-height: 1.1;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .live-dist {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: $fw-medium;
+    color: $color-primary-dark;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .live-sub {
+    min-height: 20px;
+    line-height: 20px;
+    text-align: center;
+    font-size: $fs-caption;
+    color: $color-text-secondary;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 每公里分段:一行横滑胶囊,最新的在右边(顺着跑的顺序长) */
+  .live-splits {
+    margin-top: 4px;
+    white-space: nowrap;
+
+    .live-split {
+      display: inline-block;
+      padding: 2px 8px;
+      margin-right: 8px;
+      font-size: $fs-mini;
+      color: $color-primary-dark;
+      background: $color-primary-bg;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .live-ops {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .live-op { flex: 1; }
+
+  .live-discard {
+    margin-top: 8px;
+    text-align: center;
+    font-size: $fs-caption;
+    color: $color-text-secondary;
+    text-decoration: underline;
+  }
+
+  /* ---- 权限被拒 ---- */
+  .live-deny { gap: 10px; }
+
+  /* ---- 跑步机收尾填空 ---- */
+  .live-fill {
+    gap: 10px;
+
+    .live-fill-input {
+      padding: 12px 16px;
+      font-size: $fs-h2;
+      font-weight: $fw-bold;
+      color: $color-text-primary;
+      background: $color-bg-soft;
+      border-radius: $radius-md;
+    }
+  }
+}
+
+/* 实时记录整页是沉浸页:浮动底栏关掉(原生返回键在顶上,该走的路还在;少掉的那条
+   switchTab 路,恰好是记录中最不该被误触的一条 —— 点它等于关掉所有非 tab 页),
+   底部占位一并撤 —— 全屏地图是 fixed 的,留着只垫出一截空白。
+   **必须写在文件顶层**:上一版把它嵌进 .live-page {} 里,编译成
+   `.live-page .live-page .page-navigation`,页面上没有两层 live-page,选择器
+   永远落空 —— 底栏照常浮上来把按钮盖住,2026-12-02 真机截图逮出来的 */
+.live-page .page-navigation,
+.live-page .screen-navigation-space {
+  display: none;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}

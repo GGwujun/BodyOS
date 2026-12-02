@@ -74,10 +74,10 @@ function pastTrainView(dot: StripDot | undefined): {
   icon: 'done' | 'off' | 'moved'; tone: string; title: string; sub: string;
 } | null {
   if (dot === 'done') {
-    return { icon: 'done', tone: STATE_TONE.done, title: '这天练过了', sub: '训练记录里能看到这次练了什么' };
+    return { icon: 'done', tone: STATE_TONE.done, title: '这天练过了', sub: '看这次练了什么' };
   }
   if (dot === 'off') {
-    return { icon: 'off', tone: STATE_TONE.off, title: '这天请假了', sub: '不算欠账,也不催你' };
+    return { icon: 'off', tone: STATE_TONE.off, title: '这天请假了', sub: '' };
   }
   if (dot === 'moved') {
     return { icon: 'moved', tone: '', title: '这天改过安排', sub: '当天没有留下训练记录' };
@@ -95,8 +95,8 @@ export default function Home() {
 
   /* 转发/分享到朋友圈 —— 右上角菜单默认没有这两个口子,挂上钩子才有。
      落地页固定是首页:被分享进来的人第一眼看到的是「这是个记录工具」,不是某张海报 */
-  useShareAppMessage(() => ({ title: '轻身记 · 记录，是改变的开始', path: '/pages/home/index' }));
-  useShareTimeline(() => ({ title: '轻身记 · 记录，是改变的开始' }));
+  useShareAppMessage(() => ({ title: '轻身记 · 记录饮食、运动和体重', path: '/pages/home/index' }));
+  useShareTimeline(() => ({ title: '轻身记 · 记录饮食、运动和体重' }));
 
   /** 步数目标:服务端档案里的值 + 本地即时回显(改完不等重拉就变)。1000 一档,4k~20k 盖住从散步到暴走 */
   const STEP_GOAL_OPTIONS = [2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 12000, 15000, 20000];
@@ -319,6 +319,22 @@ export default function Home() {
     go(RoutePath.Food);
   };
 
+  /* ---- 一句变化(周报卡的那行字) ----
+     首页不放 AI 周报全文(那个要按需生成、按次花钱,挂在首页就是每次启动都烧);
+     从 trends(7) 里挑一句**真数**:体重优先(身体的回话最响),没有再退「记了几天」(行为的回话)。
+     两个都没有时才说一句静态的 —— 那是新人,还没有可回话的东西 */
+  const weeklyLine = (() => {
+    const t = trend.data;
+    if (t == null) return '每周一早上发一份上周小结';
+    const wc = t.stats.weightChange;
+    if (wc != null && wc !== 0) {
+      const kg = Math.abs(wc).toFixed(1);
+      return wc < 0 ? `这 7 天体重轻了 ${kg} kg` : `这 7 天体重重了 ${kg} kg`;
+    }
+    if (wc === 0) return '这 7 天体重没动';
+    return `这 7 天记了 ${t.stats.recordDays} 天`;
+  })();
+
   /* ---- 今日概览:身体评分 + 能量,合成一张卡 ---- */
   const hasEnergy = !!data && !failed && ((data.intakeCalories ?? 0) > 0 || data.burnCalories != null || data.netCalories != null);
   const intakeText = hasEnergy ? format(data?.intakeCalories) : '—';
@@ -354,19 +370,21 @@ export default function Home() {
      五个格子都从当天已有的数据里读,不额外问用户任何事。练没练只认小抄里
      「done」那一档 —— 「今天该练」不代表练了。 */
   const trainDone = isToday ? digest?.state === 'done' : dots[viewDate] === 'done';
+  /* desc 一律留空 —— 以前这里写「记录今天吃了什么」这类话,全是把标题再说一遍。
+     2026-12-01 文案批:界面文字只报数、只指路,说显而易见的事的行删掉 */
   const habits: {
     key: string; icon: string; title: string; desc: string; done: boolean;
   }[] = [
-    { key: 'food', icon: foodIcon, title: '饮食记录', desc: '记录今天吃了什么', done: (data?.intakeCalories ?? 0) > 0 },
+    { key: 'food', icon: foodIcon, title: '饮食记录', desc: '', done: (data?.intakeCalories ?? 0) > 0 },
     {
-      key: 'move', icon: runIcon, title: '运动记录', desc: '完成今日运动 · 走够步数',
+      key: 'move', icon: runIcon, title: '运动记录', desc: '',
       done: (data?.steps ?? 0) > 0 || (data?.activeCalories ?? 0) > 0 || (data?.exerciseCalories ?? 0) > 0
     },
     /* 前三项就是设计稿里露出来的那三行(吃 / 动 / 称),力量训练和饮水收在「展开」里。
        顺序是内容的一部分,别按 key 的字母排 */
-    { key: 'weight', icon: scaleIcon, title: '体重记录', desc: '早起称重 · 记录变化', done: weights.some((w) => w.date === viewDate) },
-    { key: 'train', icon: dumbbellIcon, title: '力量训练', desc: '按计划完成一次训练', done: trainDone },
-    { key: 'water', icon: dropIcon, title: '饮水打卡', desc: '给身体补点水', done: (data?.waterMl ?? 0) > 0 }
+    { key: 'weight', icon: scaleIcon, title: '体重记录', desc: '', done: weights.some((w) => w.date === viewDate) },
+    { key: 'train', icon: dumbbellIcon, title: '力量训练', desc: '', done: trainDone },
+    { key: 'water', icon: dropIcon, title: '饮水打卡', desc: '', done: (data?.waterMl ?? 0) > 0 }
   ];
   const [habitOpen, setHabitOpen] = useState(false);
   /* 默认只露三行:五行全铺出来会把这张卡撑成半屏,而设计稿里它是一张轻卡 */
@@ -412,7 +430,6 @@ export default function Home() {
               右边那块胶囊是微信自己的,页面不往那儿摆东西 */}
           <View className="home-brand-row">
             <Text className="home-brand">轻身记</Text>
-            <Text className="home-tagline">记录每一次变好的自己</Text>
           </View>
           <View className="home-eyebrow-row">
             <Text className="home-eyebrow">
@@ -420,8 +437,6 @@ export default function Home() {
             </Text>
             <Text className="home-greeting">{isToday ? greeting() : '历史记录'}</Text>
           </View>
-          <Text className="home-title">{isToday ? '今天，慢慢来。' : formatDate(viewDate)}</Text>
-          <Text className="home-subtitle">{isToday ? '健康不是一蹴而就，而是日积月累。' : '那天的记录与身体状态'}</Text>
         </View>
       </View>
 
@@ -619,7 +634,7 @@ export default function Home() {
               <View className="habit-icon"><Image className="habit-icon__img" src={h.icon} mode="aspectFit" /></View>
               <View className="habit-copy">
                 <Text className="habit-title">{h.title}</Text>
-                <Text className="habit-desc">{h.desc}</Text>
+                {!!h.desc && <Text className="habit-desc">{h.desc}</Text>}
               </View>
               <View className={`habit-check${h.done ? ' is-on' : ''}`}>
                 {h.done && <Text className="habit-check-mark">✓</Text>}
@@ -675,7 +690,7 @@ export default function Home() {
               </View>
               <View className="weight-empty__copy">
                 <Text className="weight-empty__title">还没有体重记录</Text>
-                <Text className="weight-empty__hint">称一次，趋势就从今天开始 ›</Text>
+                <Text className="weight-empty__hint">去记一笔 ›</Text>
               </View>
             </>
           )}
@@ -711,7 +726,7 @@ export default function Home() {
             <View className="train-icon-wrap"><TrainStateIcon state={past.icon} size={26} /></View>
             <View className="train-copy">
               <Text className="train-title">{past.title}</Text>
-              <Text className="train-sub">{past.sub}</Text>
+              {!!past.sub && <Text className="train-sub">{past.sub}</Text>}
             </View>
             <Text className="train-arrow">›</Text>
           </View>
@@ -748,7 +763,7 @@ export default function Home() {
         {!failed && data?.steps == null && data?.activeCalories == null && (
           <View className="activity-empty">
             <Text className="activity-empty__title">{dayLabel}暂无活动数据</Text>
-            <Text className="activity-empty__hint">去「运动-自动同步」拉取步数，或记录一次运动</Text>
+            <Text className="activity-empty__hint">同步微信运动后,这里就有步数</Text>
           </View>
         )}
       </View>
@@ -766,7 +781,6 @@ export default function Home() {
           <Text className="section-title">今日解读</Text>
           <View className={`insight-chevron${insightOpen ? ' is-open' : ''}`}><ArrowDown size={16} color="#8a958f" /></View>
         </View>
-        {!insightOpen && <Text className="insight-hint">结合今天的记录,给出一段身体信号解读与建议</Text>}
         {insightOpen && insightLoading && <Text className="insight-loading">正在生成解读…</Text>}
         {insightOpen && !insightLoading && insightError && <Text className="insight-error" onClick={(e) => { e.stopPropagation(); regenInsight(); }}>{insightError}，点击重试</Text>}
         {insightOpen && !insightLoading && insight && (
@@ -797,6 +811,14 @@ export default function Home() {
         {insightOpen && !insightLoading && insight && <Text className="insight-regen" onClick={(e) => { e.stopPropagation(); regenInsight(); }}>记录有更新？重新生成 ›</Text>}
       </View>}
 
+      {/* 本周小结 —— 周报页原先全站无门(建好了没人到得了),这里开一扇:
+          一句变化(上面那行真数) + 点击看整份周报。放在「今日」那一串卡的最后,
+          叙事是「今天记完了 → 这一周身体怎么答的」 */}
+      <View className="dashboard-card weekly-card" onClick={() => navigate(RoutePath.WeeklyReport)}>
+        <Heading title="本周小结" />
+        <Text className="weekly-line">{weeklyLine}</Text>
+      </View>
+
       {/* 首页这一笔称重直接记,不给历史列表(那是体重数据页的事) */}
       <WeightSheet
         open={weightOpen}
@@ -809,7 +831,7 @@ export default function Home() {
 }
 
 function Heading({ title }: { title: string }) {
-  return <View className="card-heading"><Text>{title}</Text><ArrowRight size={14} color="#8a958f" /></View>;
+  return <View className="card-heading"><Text>{title}</Text><ArrowRight size={14} className="card-heading-arrow" /></View>;
 }
 
 function formatDate(date: string) { const [, month, day] = date.split('-').map(Number); return `${month}月${day}日`; }

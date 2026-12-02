@@ -4,7 +4,6 @@
 export enum RoutePath {
   Home = 'pages/home/index',
   Record = 'pages/record/index',
-  QuickRecord = 'pages/quick-record/index',
   Food = 'pages/food/index',
   Exercise = 'pages/exercise/index',
   Trends = 'pages/trends/index',

@@ -16,14 +16,21 @@ interface WaterQuickAddProps {
    */
   onBusy?: (busy: boolean) => void;
   /**
-   * 变一下就重新拉一次今日水量。记录页是弹层(mount 即拉),速记页是常驻的 tab
-   * —— 从别的页面回来时得让它重读(见 pages/quick-record)。
+   * 记成功一笔(加一杯/清零重记)后把最新水量递给外面 —— 记录页的「今天记了什么」
+   * 靠它知道该刷新了;不传就只更新自己这一块。
    */
-  reloadToken?: number;
+  onSaved?: (water: WaterStatus) => void;
+  /**
+   * 记哪一天(YYYY-MM-DD),默认今天。补记昨天时传昨天 ——
+   * 水量是按天一条的,记错日期等于给别的日子打卡。
+   */
+  date?: string;
+  /** 文案里的日子叫什么,跟 date 配套(「昨天」);默认「今天」 */
+  dayName?: string;
 }
 
 /**
- * 「今天喝了多少 + 再记一杯」—— 记录页的喝水弹层、速记页,用的是同一份。
+ * 「今天喝了多少 + 再记一杯」—— 记录页的喝水弹层用的就是这一份。
  *
  * 为什么要抽出来:喝水的规矩不少(四个常用档、自定义 1-2000、清零要二次确认、
  * 目标达成要说一句),两处各写一遍的下场是**两处记的水不一样** ——
@@ -32,26 +39,27 @@ interface WaterQuickAddProps {
  * 为什么是「加号」而不是输入框:喝水这件事发生在**手上有水杯的那一刻**,
  * 那一下的心理成本决定了记不记得下来 —— 点一下 +250 就走,比填一个数快一个数量级。
  */
-export default function WaterQuickAdd({ onBusy, reloadToken = 0 }: WaterQuickAddProps) {
+export default function WaterQuickAdd({ onBusy, onSaved, date, dayName = '今天' }: WaterQuickAddProps) {
   const [water, setWater] = useState<WaterStatus | null>(null);
   const [adding, setAdding] = useState(false);
   const [customMl, setCustomMl] = useState('');
   const [failed, setFailed] = useState(false);
+  const day = date ?? todayStr();
 
   const load = () => {
     setFailed(false);
-    waterApi.getWater(todayStr())
+    waterApi.getWater(day)
       .then(setWater)
       .catch(() => { setWater(null); setFailed(true); });
   };
-  useEffect(load, [reloadToken]);
+  useEffect(load, [day]);
   useEffect(() => { onBusy?.(adding); }, [adding]);
 
   const add = (amountMl: number) => {
     if (adding) return;
     setAdding(true);
-    waterApi.addWater(amountMl, todayStr())
-      .then((w) => { setWater(w); toast(`+${amountMl} ml`); })
+    waterApi.addWater(amountMl, day)
+      .then((w) => { setWater(w); onSaved?.(w); toast(`+${amountMl} ml`); })
       .catch((e) => toast((e as { message?: string })?.message || '打卡失败，请重试', 'error'))
       .finally(() => setAdding(false));
   };
@@ -62,9 +70,12 @@ export default function WaterQuickAdd({ onBusy, reloadToken = 0 }: WaterQuickAdd
     add(v);
   };
   const reset = async () => {
-    const { confirm } = await Taro.showModal({ title: '清零重记', content: '把今天的饮水记录清零吗？' });
+    const { confirm } = await Taro.showModal({ title: '清零重记', content: `把${dayName}的饮水记录清零吗？` });
     if (!confirm) return;
-    try { setWater(await waterApi.setWater(0, todayStr())); toast('已清零'); }
+    try {
+      const w = await waterApi.setWater(0, day);
+      setWater(w); onSaved?.(w); toast('已清零');
+    }
     catch (e) { toast((e as { message?: string })?.message || '操作失败', 'error'); }
   };
   const pct = water ? Math.min(100, Math.round((water.amountMl / Math.max(water.goalMl, 1)) * 100)) : 0;
@@ -95,7 +106,7 @@ export default function WaterQuickAdd({ onBusy, reloadToken = 0 }: WaterQuickAdd
       className={`water-pct${water == null && failed ? ' is-failed' : ''}`}
       onClick={onIf(water == null && failed, load)}
     >
-      {water != null ? `今日目标已完成 ${pct}%` : failed ? '今日水量没读到 —— 点这里重试' : '正在读今天的饮水量…'}
+      {water != null ? `${dayName}目标已完成 ${pct}%` : failed ? `${dayName}水量没读到 —— 点这里重试` : `正在读${dayName}的饮水量…`}
     </Text>
     <View className="water-chips">
       {[100, 200, 250, 300].map((ml) => (

@@ -11,7 +11,7 @@ const router = Router();
 
 const TrackSchema = z.object({
   name: z.string().min(1).max(64),
-  category: z.enum(['activation', 'home', 'ai', 'datasource', 'other']).default('other'),
+  category: z.enum(['activation', 'home', 'record', 'ai', 'datasource', 'other']).default('other'),
   props: z.record(z.unknown()).optional(),
   /** 客户端发生时间(ISO)。缺省时退回入库时间 —— 老版本客户端没有这个字段。 */
   ts: z.string().datetime().optional()

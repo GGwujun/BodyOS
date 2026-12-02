@@ -22,7 +22,6 @@ function describe(b: BackupBundle): string {
     line(c.maxes, '个力量基准'),
     line(c.notes, '条动作备注'),
     c.kit ? '器材清单' : null,
-    line(c.photos, '张照片记录'),
     line(c.custom, '个自定义动作')
   ].filter(Boolean).join(' · ') || '没有训练数据';
 }
@@ -110,7 +109,7 @@ export default function BackupPage() {
       <View className="card bk-block">
         <Text className="bk-title">导出</Text>
         <Text className="fs-mini text-secondary bk-note">
-          文本里是计划、训练记录、力量基准、动作备注、器材清单和照片记录(图片文件本身不包含)。
+          文本里是计划、训练记录、力量基准、动作备注和器材清单。
         </Text>
         <Button className="btn btn--primary btn--block" onClick={doExport}>生成备份内容</Button>
         {/* 本机什么都没有的时候,点了只会弹一句「没有数据」—— 那等于把用户堵在这页。
@@ -188,7 +187,6 @@ export default function BackupPage() {
               line(result.logsAdded, '次训练记录'),
               line(result.notesAdded, '条备注'),
               line(result.maxes, '个力量基准'),
-              line(result.photosAdded, '张照片记录'),
               line(result.customAdded, '个自定义动作'),
               result.plan ? '训练计划' : null,
               result.kit ? '器材清单' : null

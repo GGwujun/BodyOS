@@ -17,6 +17,8 @@ export interface TrendDay {
   steps: number;
   /** 昨晚睡眠时长(分钟),0 = 没记 */
   sleepMinutes: number;
+  /** 当天饮水量(毫升),0 = 没记。可空:老服务端还没这个字段 */
+  waterMl?: number;
   /** 当天三大营养素合计(服务端已按天汇总好,客户端只负责加与显示) */
   nutrition: MacroTotals;
 }
@@ -49,6 +51,8 @@ export interface TrendResult {
   plateau: PlateauInfo | null;
   /** 进行中的目标 —— 趋势页按它的方向判断「掉秤」是好事还是坏事 */
   goal: { type: 'fat_loss' | 'muscle_gain' | 'maintain' | 'endurance'; unit: string; targetValue: number } | null;
+  /** 近 N 天有氧合计(力量训练回写的不算)。null = 一条都没有;可空:老服务端还没这个字段 */
+  cardio?: { count: number; minutes: number; km: number } | null;
   stats: {
     avgScore: number | null;
     currentWeight: number | null;

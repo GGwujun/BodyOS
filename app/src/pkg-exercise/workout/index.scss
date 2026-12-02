@@ -641,6 +641,31 @@
 
   .wk-sheet-btn { width: 100%; margin-top: 4px; }
 
+  /* 攒周报订阅那行:和 eff/notes 同一族「卡内浅底块」,但要能点 —— 热区撑够一指 */
+  .wk-sheet-weekly {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: $color-primary-bg;
+    border-radius: $radius-md;
+    margin-top: 4px;
+  }
+  .wk-sheet-weekly:active { opacity: .8; }
+  .wk-sheet-weekly-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .wk-sheet-weekly-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-primary-dark; }
+  .wk-sheet-weekly-s { font-size: $fs-nano; color: $color-text-secondary; }
+  .wk-sheet-weekly-btn {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    font-size: $fs-caption;
+    font-weight: $fw-bold;
+    color: $color-text-inverse;
+    background: $color-primary;
+    border-radius: $radius-sm;
+  }
+
   /* 分享卡 + 回计划:并排,一格一半 */
   .wk-sheet-ops {
     display: flex;

@@ -6,7 +6,7 @@ import { request } from './request';
  * 本地队列 + 批量上报,失败静默(不打断业务)。
  */
 
-export type EventCategory = 'activation' | 'home' | 'ai' | 'datasource' | 'other';
+export type EventCategory = 'activation' | 'home' | 'record' | 'ai' | 'datasource' | 'other';
 
 interface PendingEvent {
   name: string;

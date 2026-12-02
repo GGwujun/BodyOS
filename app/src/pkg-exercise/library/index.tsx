@@ -260,20 +260,6 @@ export default function ExerciseLibrary() {
     setSetup(null);
   };
 
-  /**
-   * 行尾那个「＋ 计划」—— 直接落到「加到哪一天」那一屏,不先展示整套说明。
-   *
-   * 和 open() 是两条路:open 是「我想看看这个动作怎么做」,这个是「我已经知道它了,
-   * 把它排进去」。两者都从详情弹层收尾(同一个 addToDay),但**起点不同** ——
-   * 从列表点 ＋ 的人,不该先被动作步骤挡一屏。
-   */
-  const openPlan = (e: ExerciseEntry) => {
-    track('exercise_add_plan', 'other');
-    setDetail(e);
-    setSetup(null);
-    openPick();
-  };
-
   /** 建/改自定义动作。带上当前筛的部位和搜索词:从「胸」那一组点进去就该预选胸,
      搜了「推胸机」没搜到 —— 那个词就是他要建的名字(空手进表单还得再打一遍) */
   const goNew = (preName = '') => {
@@ -450,14 +436,9 @@ export default function ExerciseLibrary() {
             {eqName(e)} · {muName(e.target)}{use ? ` · ${use}` : ''}{bestText ? ` · 最好 ${bestText}` : ''}
           </Text>
         </View>
-        {/* 直接排进计划:已经知道这个动作的人,不该为了加进计划先读一遍动作步骤。
-            放在星标左边 —— 星标是「留着以后看」,＋ 是「现在就排」,后者更常按 */}
-        <Text
-          className="ex-plan"
-          onClick={(ev) => { ev.stopPropagation(); openPlan(e); }}
-        >
-          ＋ 计划
-        </Text>
+        {/* 行尾不留「＋ 计划」了(2026-12-01 收掉):排进计划统一从详情弹层走 ——
+            列表一行要同时伺候「看/排/收藏」三件事,按钮挤着还容易点错;
+            真要排的人多点一下详情,换来整行只干「浏览」一件事 */}
         {/* 星标在行尾且要吃下这次点击 —— 不然收藏一下顺手就把详情弹层打开了 */}
         <Text
           className={`ex-star${fav ? ' is-on' : ''}`}

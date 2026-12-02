@@ -1,0 +1,51 @@
+@import '../../styles/variables.scss';
+
+/* 有氧快记弹层 —— 壳的口径和 WeightSheet/记录页弹层同一套:
+   遮罩 + ScrollView 壳(内容多了要能滚,给它高度上限,超了才滚) */
+.cq-mask {
+  position: fixed; inset: 0;
+  background: rgba(23, 43, 41, .46); z-index: 1000;
+  display: flex; align-items: flex-end;
+}
+.cq-sheet {
+  width: 100%; background: $color-bg-card;
+  border-radius: $radius-lg $radius-lg 0 0;
+  max-height: 80vh;
+  padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  box-shadow: 0 -12px 40px -20px rgba(23, 43, 41, .4);
+}
+.cq-handle { width: 36px; height: 4px; border-radius: 2px; background: $color-fill; margin: 0 auto 16px; }
+.cq-title { display: block; font-size: $fs-h2; font-weight: 700; color: $color-text-primary; margin-bottom: 6px; }
+
+.cq-label { display: block; font-size: $fs-mini; color: $color-text-secondary; margin: 14px 0 8px; }
+
+/* chips:薄荷主色(全站的「记一笔」色),选中的实感来自底色+描边,不靠字重 */
+.cq-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cq-chip {
+  padding: 10px 14px;
+  background: $color-bg-soft; color: $color-text-primary;
+  border: 1px solid $color-border; border-radius: $radius-md;
+  font-size: $fs-small; font-weight: 600;
+  transition: background .12s ease;
+}
+.cq-chip.is-on {
+  color: $color-primary-dark; background: $color-primary-bg;
+  border-color: $color-primary;
+}
+
+.cq-input {
+  width: 100%; font-size: $fs-caption; padding: 10px 0 8px;
+  color: $color-text-primary; border-bottom: 2px solid $color-fill;
+}
+.cq-input--dur { margin-top: 10px; }
+.cq-field .cq-input { border-bottom: 2px solid $color-border-strong; }
+
+.cq-pace { display: block; margin-top: 6px; font-size: $fs-mini; color: $color-text-tertiary; }
+
+.cq-save { margin-top: 18px; }
+.cq-cancel {
+  display: block; text-align: center;
+  margin-top: 12px; padding: 6px 0 2px;
+  font-size: $fs-mini; color: $color-text-tertiary;
+}

@@ -158,7 +158,7 @@ export default function MeasurePage() {
         <View className="card mc-empty">
           <Image className="mc-empty-icon" src={rulerIcon} mode="aspectFit" />
           <Text className="fs-h1">还没有测量记录</Text>
-          <Text className="fs-caption">量一次腰围只要十秒,却比体重更能说明这段时间练得对不对</Text>
+          <Text className="fs-caption">腰围变化比体重更能反映减脂效果</Text>
           <Button className="btn btn--primary mc-cta" onClick={() => setSheetOpen(true)}>记一次围度和体脂</Button>
         </View>
       )}
@@ -302,7 +302,7 @@ export default function MeasurePage() {
             <View className="mc-handle" />
             <Text className="mc-sheet-title">记录围度 · 体脂</Text>
             <Text className="fs-mini text-secondary mc-sheet-tip">
-              只量了哪几个就填哪几个。软尺贴住皮肤别勒紧,同一侧、同一位置量。
+              软尺贴住皮肤别勒紧,同一侧、同一位置量。
             </Text>
             {sites.length === 0 ? (
               /* 全藏光了:别给一张空表单,先带他去把部位打开(或加一个) */
@@ -349,8 +349,8 @@ export default function MeasurePage() {
             <View className="mc-handle" />
             <Text className="mc-sheet-title">部位管理</Text>
             <Text className="fs-mini text-secondary mc-sheet-tip">
-              不量的部位可以藏起来,表单和走势里就不再出现;藏了只是不显示,量过的数都还在。
-              表里没有的部位(「左上臂」「小腿围」)自己加一个,和内置部位一样记录、一样看走势。
+              不量的部位可以藏起来,藏了只是不显示,量过的数都还在。
+              表里没有的部位自己加一个,和内置部位一样记录、一样看走势。
             </Text>
 
             <Text className="mc-mg-label">内置部位</Text>
@@ -369,7 +369,7 @@ export default function MeasurePage() {
 
             <Text className="mc-mg-label">自己加的部位</Text>
             {prefs.custom.length === 0 && (
-              <Text className="fs-mini text-secondary mc-mg-empty">还没有 —— 加一个就能开始记。</Text>
+              <Text className="fs-mini text-secondary mc-mg-empty">还没有自己加的部位</Text>
             )}
             {prefs.custom.map((c) => {
               const hidden = prefs.hidden.includes(CUSTOM_PREFIX + c.id);
