@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻身记 · 首页改版 · 方案 C</title>
+<style>
+  /* ================= board ================= */
+  :root {
+    --paper: #ece6d8;
+    --paper-hi: #f5f0e5;
+    --ink: #1f2a24;
+    --ink-2: #4f5c54;
+    --ink-3: #7f8b82;
+    --line: rgba(31, 42, 36, .13);
+    --line-soft: rgba(31, 42, 36, .07);
+    --green: #176b55;
+    --gold: #b8892e;
+    --serif: "STSong", "Songti SC", "SimSun", "Noto Serif SC", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(1100px 620px at 78% -12%, rgba(255, 253, 247, .92), transparent 62%),
+      radial-gradient(900px 700px at -8% 106%, rgba(23, 107, 85, .055), transparent 58%);
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .05;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
+  }
+  ::selection { background: rgba(23, 107, 85, .16); }
+
+  .stage {
+    position: relative;
+    z-index: 1;
+    max-width: 1340px;
+    margin: 0 auto;
+    padding: 42px 44px 56px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .16em;
+  }
+  .brand i {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin: 0 0 2px 7px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .top-meta {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .14em;
+    color: var(--ink-3);
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 398px minmax(0, 1fr);
+    gap: 54px;
+    align-items: start;
+    padding-top: 46px;
+  }
+
+  .copy { padding-top: 8px; }
+  .kicker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .2em;
+    color: var(--green);
+  }
+  .kicker::before {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: var(--green);
+  }
+  .copy h1 {
+    margin: 18px 0 22px;
+    font-family: var(--serif);
+    font-size: 54px;
+    font-weight: 600;
+    line-height: 1.14;
+    letter-spacing: .015em;
+  }
+  .copy h1 span { display: block; }
+  .lede {
+    margin: 0;
+    max-width: 356px;
+    font-size: 13px;
+    line-height: 1.95;
+    color: var(--ink-2);
+  }
+  .lede .nw { white-space: nowrap; }
+
+  .points {
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .points li {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 12px;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+  }
+  .points li:last-child { border-bottom: 1px solid var(--line); }
+  .points .no {
+    padding-top: 3px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--green);
+  }
+  .points b {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  .points p {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.75;
+    color: var(--ink-2);
+  }
+
+  .palette { margin-top: 32px; }
+  .mini-label {
+    margin: 0 0 13px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: .18em;
+    color: var(--ink-3);
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .swatch { width: 48px; }
+  .swatch .chip {
+    display: block;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(31, 42, 36, .14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+  }
+  .swatch .nm {
+    display: block;
+    margin-top: 7px;
+    font-size: 9.5px;
+    color: var(--ink-2);
+  }
+  .swatch .hx {
+    display: block;
+    margin-top: 1px;
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: .02em;
+    color: var(--ink-3);
+  }
+  .gold-note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 15px 0 0;
+    font-size: 10px;
+    line-height: 1.7;
+    color: var(--ink-3);
+  }
+  .gold-note i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+
+  .why {
+    margin-top: 30px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+  .why h3 {
+    margin: 0 0 10px;
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  .why p {
+    margin: 0 0 9px;
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--ink-3);
+  }
+  .why p:last-child { margin-bottom: 0; }
+  .why b { color: var(--ink-2); font-weight: 600; }
+
+  :root { --serif: "STSong", "Songti SC", "SimSun", "Noto Serif SC", serif; }
+</style>
+<style>
+  :root { --serif: "STSong", "Songti SC", "SimSun", "Noto Serif SC", serif; }
+  /* ================= devices ================= */
+  .devices {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 26px;
+  }
+  .device { margin: 0; flex: none; }
+  .device-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 2px 11px;
+    font-size: 10px;
+    letter-spacing: .14em;
+    color: var(--ink-3);
+  }
+  .device-label i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .device:last-child .device-label i { background: #3d5a4c; }
+
+  .phone {
+    width: 390px;
+    height: 844px;
+    padding: 9px;
+    border-radius: 56px;
+    background: linear-gradient(158deg, #2b332d 0%, #171c19 42%, #0e1210 100%);
+    box-shadow:
+      0 52px 92px -52px rgba(31, 42, 36, .55),
+      0 18px 40px -28px rgba(31, 42, 36, .38),
+      inset 0 0 0 1px rgba(255, 255, 255, .07);
+    transition: transform .55s cubic-bezier(.2, .7, .2, 1), box-shadow .55s ease;
+  }
+  .devices:hover .phone { box-shadow: 0 60px 104px -54px rgba(31, 42, 36, .58), 0 20px 44px -28px rgba(31, 42, 36, .4), inset 0 0 0 1px rgba(255,255,255,.07); }
+  .phone:hover { transform: translateY(-4px); }
+
+  .screen {
+    --s-bg: #f7f4eb;
+    --s-card: #fffefa;
+    --s-ink: #172b29;
+    --s-sub: #788782;
+    --s-mute: #9aa69f;
+    --s-line: #e8e6dd;
+    --s-hair: rgba(23, 43, 41, .05);
+    --s-fill: #f1ede2;
+    --s-green: #176b55;
+    --s-green-deep: #11503f;
+    --s-green-soft: #e9f0e9;
+    --s-track: #e7ebe3;
+    --s-tab: #fffefa;
+    --s-shadow: 0 1px 2px rgba(23, 43, 41, .035), 0 14px 34px -26px rgba(23, 43, 41, .28);
+    --s-on-green: #fbf9f2;
+
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 47px;
+    color: var(--s-ink);
+    background: var(--s-bg);
+  }
+  .night .screen {
+    --s-bg: #0f1512;
+    --s-card: #17201b;
+    --s-ink: #ede9dc;
+    --s-sub: #9dab9f;
+    --s-mute: #70837a;
+    --s-line: rgba(237, 233, 220, .085);
+    --s-hair: rgba(237, 233, 220, .045);
+    --s-fill: #1e2822;
+    --s-green: #4fb694;
+    --s-green-deep: #3a9a7c;
+    --s-green-soft: rgba(79, 182, 148, .13);
+    --s-track: #263229;
+    --s-tab: #141c17;
+    --s-shadow: 0 1px 0 rgba(255, 255, 255, .02), 0 18px 36px -28px rgba(0, 0, 0, .8);
+    --s-on-green: #0f1512;
+  }
+
+  .island {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    z-index: 9;
+    width: 92px;
+    height: 25px;
+    border-radius: 99px;
+    transform: translateX(-50%);
+    background: #080b09;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+  }
+
+  .statusbar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 8;
+    height: 47px;
+    padding: 3px 25px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--s-ink);
+  }
+  .sb-time {
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .01em;
+  }
+  .sb-icons { display: flex; align-items: center; gap: 5px; opacity: .82; }
+
+  /* ---------- header ---------- */
+  .h-head {
+    position: relative;
+    flex: none;
+    height: 198px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #e9f0e7 0%, var(--s-bg) 96%);
+  }
+  .h-head .art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    opacity: .96;
+    -webkit-mask-image: linear-gradient(180deg, #000 46%, rgba(0, 0, 0, .35) 78%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 46%, rgba(0, 0, 0, .35) 78%, transparent 100%);
+  }
+  .h-head::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(92deg, rgba(247, 244, 235, .9) 0%, rgba(247, 244, 235, .58) 34%, rgba(247, 244, 235, 0) 64%),
+      linear-gradient(180deg, rgba(247, 244, 235, .1) 0%, rgba(247, 244, 235, 0) 52%, var(--s-bg) 100%);
+  }
+  .night .h-head {
+    background: linear-gradient(180deg, #14251c 0%, #0f1512 88%);
+  }
+  .night .h-head .art { display: none; }
+  .night .h-head::after {
+    background:
+      radial-gradient(70% 82% at 82% 6%, rgba(79, 182, 148, .2), transparent 66%),
+      radial-gradient(52% 58% at 24% 100%, rgba(184, 137, 46, .08), transparent 72%);
+  }
+  .h-inner {
+    position: absolute;
+    top: 51px;
+    left: 22px;
+    right: 22px;
+    z-index: 2;
+  }
+  .h-brand {
+    font-size: 16.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    line-height: 1;
+  }
+  .h-date {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 25px;
+    font-size: 10.5px;
+    letter-spacing: .06em;
+    color: var(--s-sub);
+    font-variant-numeric: tabular-nums;
+  }
+  .h-cal {
+    display: inline-flex;
+    width: 16px;
+    height: 16px;
+    align-items: center;
+    justify-content: center;
+    color: var(--s-sub);
+    opacity: .82;
+  }
+  .h-cal .ic { width: 12px; height: 12px; stroke-width: 1.8; }
+  .h-greet {
+    margin: 4px 0 0;
+    font-family: var(--serif);
+    font-size: 33px;
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: .02em;
+  }
+  .h-status {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--s-sub);
+  }
+  .h-status b { color: var(--s-ink); font-weight: 600; }
+
+  /* ---------- week ---------- */
+  .week {
+    flex: none;
+    padding: 7px 20px 0;
+    display: flex;
+  }
+  .wday {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding-bottom: 7px;
+  }
+  .wday .lbl {
+    flex: none;
+    font-size: 9px;
+    line-height: 1.2;
+    letter-spacing: .04em;
+    color: var(--s-sub);
+  }
+  .wday .num {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .wday.active .num { background: var(--s-green); color: var(--s-on-green); }
+  .wday .dot {
+    position: absolute;
+    bottom: 0;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--s-green);
+    opacity: .8;
+  }
+  .wday.future { opacity: .3; }
+
+  /* ---------- app ---------- */
+  .app {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 5px 20px 14px;
+  }
+  .card {
+    flex: none;
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--s-card);
+    border: 1px solid var(--s-hair);
+    box-shadow: var(--s-shadow);
+  }
+
+  /* overview */
+  .ov {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+  }
+  .ring {
+    position: relative;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #a9c3aa 0deg, var(--s-green) var(--deg, 223deg), var(--s-track) var(--deg, 223deg) 360deg);
+    flex: none;
+  }
+  .ring-in {
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    background: var(--s-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+  .ring-in b {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .ring-in b span { font-size: 9.5px; font-weight: 600; margin-left: 1px; }
+  .ring-in small { font-size: 8px; letter-spacing: .06em; color: var(--s-sub); }
+  .cap {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%;
+    transform: rotate(var(--r, 0deg)) translateY(-46px);
+  }
+  .cap.start { background: #a9c3aa; }
+  .cap.end { background: var(--s-green); }
+
+  .metrics { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+  .metric { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .m-icon {
+    flex: none;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--s-green);
+    background: var(--s-green-soft);
+  }
+  .m-icon .ic { width: 13px; height: 13px; }
+  .m-main { flex: 1; min-width: 0; }
+  .m-top {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    min-width: 0;
+  }
+  .m-label {
+    font-size: 10px;
+    color: var(--s-sub);
+    white-space: nowrap;
+  }
+  .m-val {
+    margin-left: auto;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .m-unit { font-size: 8.5px; color: var(--s-mute); white-space: nowrap; }
+  .m-delta {
+    margin-left: 4px;
+    padding: 1px 5px;
+    border-radius: 99px;
+    font-size: 8px;
+    font-weight: 600;
+    color: var(--s-green);
+    background: var(--s-green-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .m-bar {
+    height: 3px;
+    margin-top: 5px;
+    border-radius: 2px;
+    background: var(--s-track);
+    overflow: hidden;
+  }
+  .m-bar i {
+    display: block;
+    height: 100%;
+    width: var(--w, 50%);
+    border-radius: 2px;
+    background: linear-gradient(90deg, #a9c3aa, var(--s-green));
+  }
+  .m-bar.plain { background: transparent; }
+
+  .ov-share {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    margin-top: 11px;
+    padding-top: 9px;
+    border-top: 1px solid var(--s-line);
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--s-green);
+  }
+  .ov-share .ic { width: 10px; height: 10px; }
+
+  /* today */
+  .today { padding: 12px 16px 7px; }
+  .cardhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 3px;
+  }
+  .cardhead h2 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: .01em;
+  }
+  .cardhead a {
+    font-size: 9.5px;
+    color: var(--s-mute);
+    text-decoration: none;
+  }
+  .trow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    min-height: 40px;
+  }
+  .trow + .trow { border-top: 1px solid var(--s-line); }
+  .ticon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--s-fill);
+    color: var(--s-sub);
+  }
+  .ticon .ic { width: 14px; height: 14px; }
+  .trow.miss .ticon { color: var(--s-green); background: var(--s-green-soft); }
+  .tcopy { flex: 1; min-width: 0; }
+  .tcopy b {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .tcopy small {
+    display: block;
+    margin-top: 1px;
+    font-size: 9.5px;
+    line-height: 1.3;
+    color: var(--s-sub);
+    font-variant-numeric: tabular-nums;
+  }
+  .t-check {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--s-green);
+    background: var(--s-green-soft);
+  }
+  .t-check .ic { width: 9.5px; height: 9.5px; stroke-width: 2.6; }
+  .t-go {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--s-green);
+  }
+  .t-go .ic { width: 10px; height: 10px; }
+
+  /* training */
+  .train {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 14px 15px;
+    border-radius: 20px;
+    color: #f6f3e9;
+    background: linear-gradient(132deg, #1a735c 0%, #11503f 58%, #0c4234 100%);
+    box-shadow: 0 18px 34px -24px rgba(17, 80, 63, .7);
+  }
+  .night .train {
+    background: linear-gradient(132deg, #1e5845 0%, #143d2f 62%, #102e25 100%);
+    box-shadow: 0 18px 34px -24px rgba(0, 0, 0, .7);
+  }
+  .train::before {
+    content: "";
+    position: absolute;
+    top: -70px;
+    right: -46px;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(184, 137, 46, .17), transparent 64%);
+    pointer-events: none;
+  }
+  .train::after {
+    content: "";
+    position: absolute;
+    left: 15px;
+    right: 15px;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .16), transparent);
+  }
+  .t-ico {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(246, 243, 233, .12);
+    border: 1px solid rgba(246, 243, 233, .16);
+  }
+  .t-ico .ic { width: 18px; height: 18px; }
+  .t-copy { position: relative; flex: 1; min-width: 0; }
+  .t-copy b {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: .015em;
+  }
+  .t-copy small {
+    display: block;
+    margin-top: 2px;
+    font-size: 9.5px;
+    line-height: 1.3;
+    color: rgba(246, 243, 233, .68);
+    font-variant-numeric: tabular-nums;
+  }
+  .train .t-go {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: #f6f3e9;
+  }
+  .train .t-go i {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(246, 243, 233, .3);
+    font-style: normal;
+    font-size: 13px;
+    line-height: 1;
+    padding-bottom: 1px;
+  }
+
+  /* tabbar */
+  .tabbar {
+    flex: none;
+    height: 60px;
+    padding: 8px 8px 0;
+    display: flex;
+    background: var(--s-tab);
+    border-top: 1px solid var(--s-line);
+  }
+  .tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding-bottom: 5px;
+    font-size: 8.5px;
+    letter-spacing: .02em;
+    color: var(--s-mute);
+    text-decoration: none;
+  }
+  .tab .ic { width: 20px; height: 20px; stroke-width: 1.65; }
+  .tab.on { color: var(--s-green); font-weight: 600; }
+  .homebar {
+    flex: none;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--s-tab);
+  }
+  .homebar i {
+    width: 118px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--s-ink);
+    opacity: .18;
+  }
+
+  .ic {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ================= notes ================= */
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+    margin-top: 74px;
+    padding-top: 26px;
+    border-top: 1px solid var(--line);
+  }
+  .note h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 14px;
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+  .note h3 span {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    font-weight: 400;
+    letter-spacing: .12em;
+    color: var(--green);
+  }
+  .note ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .note li {
+    position: relative;
+    padding: 0 0 9px 13px;
+    font-size: 11.5px;
+    line-height: 1.78;
+    color: var(--ink-2);
+  }
+  .note li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 5px;
+    height: 1px;
+    background: var(--ink-3);
+  }
+  .note em {
+    font-style: normal;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 40px;
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .foot p {
+    margin: 0;
+    max-width: 760px;
+    font-size: 9.5px;
+    line-height: 1.85;
+    color: var(--ink-3);
+  }
+  .foot .sig {
+    flex: none;
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: .12em;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 1240px) {
+    .stage { padding: 36px 28px 48px; }
+    .hero-grid { grid-template-columns: 340px minmax(0, 1fr); gap: 34px; }
+    .devices { gap: 18px; }
+    .phone { width: 352px; height: 762px; padding: 8px; border-radius: 51px; }
+    .screen { border-radius: 43px; }
+    .island { width: 84px; height: 23px; }
+    /* the screen contents scale down with the frame */
+    .h-head { height: 178px; }
+    .h-inner { top: 47px; left: 20px; right: 20px; }
+    .h-greet { font-size: 30px; }
+    .h-date { margin-top: 22px; }
+    .week { padding: 6px 17px 0; }
+    .app { padding: 5px 17px 12px; gap: 10px; }
+    .card { padding: 14px; }
+    .today { padding: 11px 14px 6px; }
+    .trow { min-height: 37px; padding: 6px 0; }
+    .train { padding: 12px 14px; }
+    .tabbar { height: 55px; }
+    .homebar { height: 20px; }
+    .statusbar { height: 43px; padding: 2px 22px 0; }
+    .island { top: 9px; }
+  }
+  @media (max-width: 1080px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 42px; }
+    .copy h1 { font-size: 48px; }
+    .devices { justify-content: flex-start; gap: 28px; }
+    .phone { width: 390px; height: 844px; padding: 9px; border-radius: 56px; }
+    .screen { border-radius: 47px; }
+    .island { width: 92px; height: 25px; top: 10px; }
+    .h-head { height: 198px; }
+    .h-inner { top: 51px; left: 22px; right: 22px; }
+    .h-greet { font-size: 33px; }
+    .h-date { margin-top: 25px; }
+    .week { padding: 7px 20px 0; }
+    .app { padding: 5px 20px 14px; gap: 12px; }
+    .card { padding: 16px; }
+    .today { padding: 12px 16px 7px; }
+    .trow { min-height: 40px; padding: 7px 0; }
+    .train { padding: 14px 15px; }
+    .tabbar { height: 60px; }
+    .homebar { height: 22px; }
+    .statusbar { height: 47px; padding: 3px 25px 0; }
+  }
+  @media (max-width: 880px) {
+    .stage { padding: 28px 20px 40px; }
+    .copy h1 { font-size: 42px; }
+    .devices { justify-content: center; gap: 18px; }
+    .phone { width: 334px; height: 722px; padding: 7px; border-radius: 48px; }
+    .screen { border-radius: 41px; }
+    .island { width: 78px; height: 21px; top: 8px; }
+    .statusbar { height: 41px; padding: 2px 20px 0; }
+    .sb-time { font-size: 11.5px; }
+    .h-head { height: 168px; }
+    .h-inner { top: 43px; left: 18px; right: 18px; }
+    .h-brand { font-size: 15px; }
+    .h-date { margin-top: 20px; font-size: 10px; }
+    .h-greet { font-size: 28px; }
+    .h-status { font-size: 10.5px; margin-top: 8px; }
+    .week { padding: 5px 15px 0; }
+    .wday .num { width: 23px; height: 23px; font-size: 11px; }
+    .wday .lbl { font-size: 8px; }
+    .app { padding: 4px 15px 11px; gap: 9px; }
+    .card { padding: 13px; border-radius: 18px; }
+    .ov { grid-template-columns: 80px minmax(0, 1fr); gap: 13px; }
+    .ring { width: 80px; height: 80px; }
+    .cap { transform: rotate(var(--r, 0deg)) translateY(-40px); }
+    .ring-in { inset: 7px; }
+    .ring-in b { font-size: 18px; }
+    .m-icon { width: 23px; height: 23px; }
+    .m-val { font-size: 12.5px; }
+    .today { padding: 10px 13px 5px; }
+    .trow { min-height: 36px; padding: 5px 0; }
+    .ticon { width: 24px; height: 24px; }
+    .tcopy b { font-size: 11.5px; }
+    .tcopy small { font-size: 9px; }
+    .train { padding: 12px 13px; border-radius: 18px; }
+    .t-ico { width: 34px; height: 34px; }
+    .t-copy b { font-size: 12.5px; }
+    .tabbar { height: 54px; padding-top: 7px; }
+    .homebar { height: 20px; }
+    .notes { grid-template-columns: 1fr; gap: 26px; }
+  }
+  @media (max-width: 740px) {
+    .devices { flex-direction: column; align-items: center; gap: 30px; }
+    .topbar { flex-wrap: wrap; gap: 8px; }
+    .foot { flex-direction: column; gap: 10px; }
+  }
+  @media (max-width: 420px) {
+    .stage { padding: 22px 12px 32px; }
+    .phone { width: 300px; height: 648px; padding: 6px; border-radius: 43px; }
+    .screen { border-radius: 37px; }
+    .island { width: 70px; height: 19px; top: 7px; }
+    .statusbar { height: 37px; padding: 1px 17px 0; }
+    .sb-icons { transform: scale(.85); transform-origin: right center; }
+    .h-head { height: 150px; }
+    .h-inner { top: 38px; left: 16px; right: 16px; }
+    .h-brand { font-size: 14px; }
+    .h-date { margin-top: 17px; font-size: 9px; }
+    .h-greet { font-size: 25px; }
+    .h-status { font-size: 9.5px; margin-top: 7px; }
+    .week { padding: 4px 13px 0; }
+    .wday .num { width: 21px; height: 21px; font-size: 10px; }
+    .wday .lbl { font-size: 7.5px; }
+    .app { padding: 4px 13px 10px; gap: 8px; }
+    .card { padding: 11px; border-radius: 16px; }
+    .ov { grid-template-columns: 70px minmax(0, 1fr); gap: 11px; }
+    .ring { width: 70px; height: 70px; }
+    .ring-in { inset: 6px; }
+    .cap { transform: rotate(var(--r, 0deg)) translateY(-35px); width: 6px; height: 6px; margin: -3px 0 0 -3px; }
+    .ring-in b { font-size: 16px; }
+    .ring-in small { font-size: 7px; }
+    .m-icon { width: 21px; height: 21px; }
+    .m-label { font-size: 9px; }
+    .m-val { font-size: 11.5px; }
+    .m-unit { font-size: 8px; }
+    .m-bar { margin-top: 4px; }
+    .metrics { gap: 7px; }
+    .ov-share { margin-top: 8px; padding-top: 7px; font-size: 8.5px; }
+    .today { padding: 9px 11px 4px; }
+    .cardhead h2 { font-size: 12px; }
+    .trow { min-height: 33px; padding: 4px 0; }
+    .ticon { width: 22px; height: 22px; }
+    .tcopy b { font-size: 11px; }
+    .tcopy small { font-size: 8.5px; }
+    .t-go { font-size: 9px; }
+    .train { padding: 10px 11px; border-radius: 16px; }
+    .t-ico { width: 31px; height: 31px; }
+    .t-copy b { font-size: 11.5px; }
+    .t-copy small { font-size: 8.5px; }
+    .t-go { font-size: 9px; }
+    .t-go i { width: 23px; height: 23px; }
+    .tabbar { height: 48px; padding-top: 6px; }
+    .tab { font-size: 7.5px; }
+    .tab .ic { width: 18px; height: 18px; }
+    .homebar { height: 17px; }
+    .homebar i { width: 100px; height: 3px; }
+  }
+</style>
+</head>
+<body>
+
+<div style="position:relative;z-index:99;padding:12px 20px;background:#172b29;color:#f7f4eb;font:500 12px/1.65 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:.02em;text-align:center;">
+  这版首页单稿已被
+  <a href="./app-redesign.html" style="color:#a9c3aa;text-decoration:underline;text-underline-offset:3px;">app-redesign.html</a>
+  取代——日间 C · 深鼠尾草 + 夜间 A · 深色能量，全站 11 张。旧稿仅作历史参考，别再从这里取色。
+</div>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24">
+    <path d="M4 10.6 12 4l8 6.6V19a1 1 0 0 1-1 1h-4.2v-5.6H9.2V20H5a1 1 0 0 1-1-1Z"/>
+  </symbol>
+  <symbol id="i-book" viewBox="0 0 24 24">
+    <path d="M6.4 4h10.2A2.4 2.4 0 0 1 19 6.4V20H7.4a1 1 0 0 1-1-1Z"/>
+    <path d="M6.4 4v15"/>
+    <path d="M9.8 8.6h5.6M9.8 12h3.8"/>
+  </symbol>
+  <symbol id="i-dumbbell" viewBox="0 0 24 24">
+    <path d="M7 8.6v6.8M17 8.6v6.8M4.4 10.6v2.8M19.6 10.6v2.8M7 12h10"/>
+  </symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24">
+    <path d="M4.5 18.5h15"/>
+    <path d="M5.5 14.8l4.1-4.2 3 3 5.9-6"/>
+    <path d="M15.4 7.6h3.1v3.1"/>
+  </symbol>
+  <symbol id="i-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8.2" r="3.2"/>
+    <path d="M5.6 20c.8-3.4 3.2-5.2 6.4-5.2s5.6 1.8 6.4 5.2"/>
+  </symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24">
+    <path d="M12 3.4c2.9 3.7 4.7 6 4.7 8.4a4.7 4.7 0 1 1-9.4 0c0-2.4 1.8-4.7 4.7-8.4Z"/>
+    <path d="M12 10.7c1.2 1.5 1.9 2.6 1.9 3.6a1.9 1.9 0 1 1-3.8 0c0-1 .7-2.1 1.9-3.6Z"/>
+  </symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24">
+    <path d="M12 3.6c3.4 4.7 5.3 7.1 5.3 9.5a5.3 5.3 0 0 1-10.6 0c0-2.4 1.9-4.8 5.3-9.5Z"/>
+    <path d="M9.4 14.2a2.7 2.7 0 0 0 2.6 2.1"/>
+  </symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24">
+    <rect x="4.4" y="5.4" width="15.2" height="14.2" rx="3"/>
+    <path d="M8 16a4 4 0 0 1 8 0"/>
+    <path d="M12 9.4v2.6"/>
+  </symbol>
+  <symbol id="i-bowl" viewBox="0 0 24 24">
+    <path d="M4.4 11.6h15.2a7.6 7.6 0 0 1-15.2 0Z"/>
+    <path d="M9.2 8.4c0-1.1.8-1.7.8-2.8M12.2 8.4c0-1.1.8-1.7.8-2.8M15.2 8.4c0-1.1.8-1.7.8-2.8"/>
+  </symbol>
+  <symbol id="i-plate" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="7.4"/>
+    <circle cx="12" cy="12" r="4"/>
+  </symbol>
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="M6 12.6l3.6 3.6L18 8.4"/>
+  </symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24">
+    <path d="M9.5 6.5 16 12l-6.5 5.5"/>
+  </symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24">
+    <rect x="4" y="5.4" width="16" height="14.4" rx="3"/>
+    <path d="M8 3.6v4M16 3.6v4M4 9.9h16"/>
+  </symbol>
+</svg>
+
+<main class="stage">
+
+  <header class="topbar">
+    <span class="brand">轻身记<i></i></span>
+    <span class="top-meta">UI REDESIGN · HOME · 2026.12</span>
+  </header>
+
+  <div class="hero-grid">
+
+    <div class="copy">
+      <p class="kicker">方案 C · 深鼠尾草 · 第二稿</p>
+      <h1><span>把今天，</span><span>收进一屏。</span></h1>
+      <p class="lede">暖纸打底，墨绿只做功能色——完成环、关键数字、主键。<span class="nw">首屏</span>收成三段：概览、今天、训练。</p>
+
+      <ol class="points">
+        <li>
+          <span class="no">01</span>
+          <div><b>概览</b><p>完成环 + 摄入 / 消耗 / 体重三行，和参考稿同构，信息只减不增。</p></div>
+        </li>
+        <li>
+          <span class="no">02</span>
+          <div><b>今天</b><p>一条时间线收掉续练、先做一件、习惯打卡；缺的那一餐直接去补。</p></div>
+        </li>
+        <li>
+          <span class="no">03</span>
+          <div><b>训练</b><p>深绿主卡只留一个主键；改练、不练、放弃草稿退到训练页。</p></div>
+        </li>
+      </ol>
+
+      <div class="palette">
+        <p class="mini-label">主色板</p>
+        <div class="swatches">
+          <div class="swatch"><span class="chip" style="background:#f7f4eb"></span><span class="nm">暖纸</span><span class="hx">#F7F4EB</span></div>
+          <div class="swatch"><span class="chip" style="background:#fffefa"></span><span class="nm">象牙</span><span class="hx">#FFFEFA</span></div>
+          <div class="swatch"><span class="chip" style="background:#172b29"></span><span class="nm">墨</span><span class="hx">#172B29</span></div>
+          <div class="swatch"><span class="chip" style="background:#176b55"></span><span class="nm">森林绿</span><span class="hx">#176B55</span></div>
+          <div class="swatch"><span class="chip" style="background:#8dae91"></span><span class="nm">鼠尾草</span><span class="hx">#8DAE91</span></div>
+        </div>
+        <p class="gold-note"><i></i>金色 #B8892E 只出现在分享卡和周报，不进主界面。</p>
+      </div>
+
+      <div class="why">
+        <h3>两条取舍</h3>
+        <p><b>绿只用在点上。</b>食物照片、动作 GIF、GPS 地图都自带颜色；绿色铺一大片，三样东西一起打架。</p>
+        <p><b>夜里也不发光。</b>夜间还是纸和墨，绿只提一档，和白天是同一本书。</p>
+      </div>
+    </div>
+
+    <div class="devices">
+
+      <figure class="device">
+        <p class="device-label"><i></i>日间 · 暖纸</p>
+        <div class="phone day">
+          <div class="screen">
+            <div class="island"></div>
+            <div class="statusbar">
+              <span class="sb-time">20:41</span>
+              <span class="sb-icons">
+                <svg width="17" height="11" viewBox="0 0 17 11" aria-hidden="true"><g fill="currentColor"><rect x="0" y="7.4" width="3" height="3.6" rx=".8"/><rect x="4.6" y="5.2" width="3" height="5.8" rx=".8"/><rect x="9.2" y="2.7" width="3" height="8.3" rx=".8"/><rect x="13.8" y="0" width="3" height="11" rx=".8"/></g></svg>
+                <svg width="16" height="11.5" viewBox="0 0 16 11.5" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.6 3.7a9.2 9.2 0 0 1 12.8 0"/><path d="M4.1 6.2a5.7 5.7 0 0 1 7.8 0"/><path d="M6.6 8.6a2.3 2.3 0 0 1 2.8 0"/></g><circle cx="8" cy="10.5" r=".9" fill="currentColor"/></svg>
+                <svg width="24" height="11.5" viewBox="0 0 24 11.5" aria-hidden="true"><rect x=".6" y=".6" width="20" height="10.3" rx="3" fill="none" stroke="currentColor" stroke-opacity=".38"/><rect x="2.4" y="2.4" width="14.4" height="6.7" rx="1.6" fill="currentColor"/><path d="M22.4 4v3.5" stroke="currentColor" stroke-opacity=".38" stroke-width="2" stroke-linecap="round"/></svg>
+              </span>
+            </div>
+
+            <header class="h-head">
+              <img class="art" src="../../app/src/assets/home-hero.jpg" alt="">
+              <div class="h-inner">
+                <div class="h-brand">轻身记</div>
+                <div class="h-date"><span>12月2日 · 周三</span><span class="h-cal" aria-label="选择日期"><svg class="ic"><use href="#i-cal"/></svg></span></div>
+                <h1 class="h-greet">晚上好。</h1>
+                <div class="h-status"><b>3/5</b> 件完成 · 还差 2 件</div>
+              </div>
+            </header>
+
+            <div class="week">
+              <div class="wday"><span class="lbl">一</span><span class="num">30</span><i class="dot"></i></div>
+              <div class="wday"><span class="lbl">二</span><span class="num">01</span><i class="dot"></i></div>
+              <div class="wday active"><span class="lbl">三</span><span class="num">02</span><i class="dot"></i></div>
+              <div class="wday future"><span class="lbl">四</span><span class="num">03</span></div>
+              <div class="wday future"><span class="lbl">五</span><span class="num">04</span></div>
+              <div class="wday future"><span class="lbl">六</span><span class="num">05</span></div>
+              <div class="wday future"><span class="lbl">日</span><span class="num">06</span></div>
+            </div>
+
+            <div class="app">
+
+              <section class="card overview">
+                <div class="ov">
+                  <div class="ring" style="--deg:216deg">
+                    <span class="cap start"></span>
+                    <span class="cap end" style="--r:216deg"></span>
+                    <div class="ring-in"><b>60<span>%</span></b><small>今日完成</small></div>
+                  </div>
+                  <div class="metrics">
+                    <div class="metric">
+                      <span class="m-icon"><svg class="ic"><use href="#i-flame"/></svg></span>
+                      <div class="m-main">
+                        <div class="m-top"><span class="m-label">摄入热量</span><span class="m-val">1,240</span><span class="m-unit">/ 1,800 kcal</span></div>
+                        <div class="m-bar"><i style="--w:69%"></i></div>
+                      </div>
+                    </div>
+                    <div class="metric">
+                      <span class="m-icon"><svg class="ic"><use href="#i-drop"/></svg></span>
+                      <div class="m-main">
+                        <div class="m-top"><span class="m-label">消耗热量</span><span class="m-val">1,400</span><span class="m-unit">kcal</span></div>
+                        <div class="m-bar"><i style="--w:78%"></i></div>
+                      </div>
+                    </div>
+                    <div class="metric">
+                      <span class="m-icon"><svg class="ic"><use href="#i-scale"/></svg></span>
+                      <div class="m-main">
+                        <div class="m-top"><span class="m-label">体重</span><span class="m-val">62.4</span><span class="m-unit">kg</span><span class="m-delta">↓ 0.3</span></div>
+                        <div class="m-bar plain"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ov-foot"><span class="ov-net">热量净值 <b>-160</b> kcal</span><span class="ov-share">分享卡<svg class="ic"><use href="#i-chev"/></svg></span></div>
+              </section>
+
+              <section class="card today">
+                <div class="cardhead"><div class="cardhead-l"><h2>今天</h2><span class="tcount">3/5</span></div><a href="#">记录页 ›</a></div>
+                <div class="trow">
+                  <span class="ticon"><svg class="ic"><use href="#i-bowl"/></svg></span>
+                  <div class="tcopy"><b>早餐</b><small>已记 · 520 kcal</small></div>
+                  <span class="t-check"><svg class="ic"><use href="#i-check"/></svg></span>
+                </div>
+                <div class="trow">
+                  <span class="ticon"><svg class="ic"><use href="#i-plate"/></svg></span>
+                  <div class="tcopy"><b>午餐</b><small>已记 · 720 kcal</small></div>
+                  <span class="t-check"><svg class="ic"><use href="#i-check"/></svg></span>
+                </div>
+                <div class="trow miss">
+                  <span class="ticon"><svg class="ic"><use href="#i-bowl"/></svg></span>
+                  <div class="tcopy"><b>晚餐</b><small>还没记</small></div>
+                  <span class="t-go">去补<svg class="ic"><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="trow">
+                  <span class="ticon"><svg class="ic"><use href="#i-scale"/></svg></span>
+                  <div class="tcopy"><b>称重</b><small>62.4 kg · ↓ 0.3</small></div>
+                  <span class="t-check"><svg class="ic"><use href="#i-check"/></svg></span>
+                </div>
+              </section>
+
+              <section class="train">
+                <span class="t-ico"><svg class="ic"><use href="#i-dumbbell"/></svg></span>
+                <span class="t-copy"><b>力量训练 · 推日</b><small>今天开始 · 已练 5/9 组</small></span>
+                <span class="t-go">接着练<i>›</i></span>
+              </section>
+
+            </div>
+
+            <nav class="tabbar">
+              <a class="tab on" href="#"><svg class="ic"><use href="#i-home"/></svg><span>首页</span></a>
+              <a class="tab" href="#"><svg class="ic"><use href="#i-book"/></svg><span>记录</span></a>
+              <a class="tab" href="#"><svg class="ic"><use href="#i-dumbbell"/></svg><span>运动</span></a>
+              <a class="tab" href="#"><svg class="ic"><use href="#i-trend"/></svg><span>趋势</span></a>
+              <a class="tab" href="#"><svg class="ic"><use href="#i-user"/></svg><span>我的</span></a>
+            </nav>
+            <div class="homebar"><i></i></div>
+          </div>
+        </div>
+      </figure>
+
+      <figure class="device">
+        <p class="device-label"><i></i>夜间 · 墨绿</p>
+        <div class="phone night">
+          <div class="screen">
+            <div class="island"></div>
+            <div class="statusbar">
+              <span class="sb-time">20:41</span>
+              <span class="sb-icons">
+                <svg width="17" height="11" viewBox="0 0 17 11" aria-hidden="true"><g fill="currentColor"><rect x="0" y="7.4" width="3" height="3.6" rx=".8"/><rect x="4.6" y="5.2" width="3" height="5.8" rx=".8"/><rect x="9.2" y="2.7" width="3" height="8.3" rx=".8"/><rect x="13.8" y="0" width="3" height="11" rx=".8"/></g></svg>
+                <svg width="16" height="11.5" viewBox="0 0 16 11.5" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M1.6 3.7a9.2 9.2 0 0 1 12.8 0"/><path d="M4.1 6.2a5.7 5.7 0 0 1 7.8 0"/><path d="M6.6 8.6a2.3 2.3 0 0 1 2.8 0"/></g><circle cx="8" cy="10.5" r=".9" fill="currentColor"/></svg>
+                <svg width="24" height="11.5" viewBox="0 0 24 11.5" aria-hidden="true"><rect x=".6" y=".6" width="20" height="10.3" rx="3" fill="none" stroke="currentColor" stroke-opacity=".38"/><rect x="2.4" y="2.4" width="14.4" height="6.7" rx="1.6" fill="currentColor"/><path d="M22.4 4v3.5" stroke="currentColor" stroke-opacity=".38" stroke-width="2" stroke-linecap="round"/></svg>
+              </span>
+            </div>
+
+            <header class="h-head">
+              <div class="h-inner">
+                <div class="h-brand">轻身记</div>
+                <div class="h-date"><span>12月2日 · 周三</span><span class="h-cal" aria-label="选择日期"><svg class="ic"><use href="#i-cal"/></svg></span></div>
+                <h1 class="h-greet">晚上好。</h1>
+                <div class="h-status"><b>3/5</b> 件完成 · 还差 2 件</div>
+              </div>
+            </header>
+
+            <div class="week">
+              <div class="wday"><span class="lbl">一</span><span class="num">30</span><i class="dot"></i></div>
+              <div class="wday"><span class="lbl">二</span><span class="num">01</span><i class="dot"></i></div>
+              <div class="wday active"><span class="lbl">三</span><span class="num">02</span><i class="dot"></i></div>
+              <div class="wday future"><span class="lbl">四</span><span class="num">03</span></div>
+              <div class="wday future"><span class="lbl">五</span><span class="num">04</span></div>
+              <div class="wday future"><span class="lbl">六</span><span class="num">05</span></div>
+              <div class="wday future"><span class="lbl">日</span><span class="num">06</span></div>
+            </div>
+
+            <div class="app">
+
+              <section class="card overview">
+                <div class="ov">
+                  <div class="ring" style="--deg:216deg">
+                    <span class="cap start"></span>
+                    <span class="cap end" style="--r:216deg"></span>
+                    <div class="ring-in"><b>60<span>%</span></b><small>今日完成</small></div>
+                  </div>
+                  <div class="metrics">
+                    <div class="metric">
+                      <span class="m-icon"><svg class="ic"><use href="#i-flame"/></svg></span>
+                      <div class="m-main">
+                        <div class="m-top"><span class="m-label">摄入热量</span><span class="m-val">1,240</span><span class="m-unit">/ 1,800 kcal</span></div>
+                        <div class="m-bar"><i style="--w:69%"></i></div>
+                      </div>
+                    </div>
+                    <div class="metric">
+                      <span class="m-icon"><svg class="ic"><use href="#i-drop"/></svg></span>
+                      <div class="m-main">
+                        <div class="m-top"><span class="m-label">消耗热量</span><span class="m-val">1,400</span><span class="m-unit">kcal</span></div>
+                        <div class="m-bar"><i style="--w:78%"></i></div>
+                      </div>
+                    </div>
+                    <div class="metric">
+                      <span class="m-icon"><svg class="ic"><use href="#i-scale"/></svg></span>
+                      <div class="m-main">
+                        <div class="m-top"><span class="m-label">体重</span><span class="m-val">62.4</span><span class="m-unit">kg</span><span class="m-delta">↓ 0.3</span></div>
+                        <div class="m-bar plain"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="ov-foot"><span class="ov-net">热量净值 <b>-160</b> kcal</span><span class="ov-share">分享卡<svg class="ic"><use href="#i-chev"/></svg></span></div>
+              </section>
+
+              <section class="card today">
+                <div class="cardhead"><div class="cardhead-l"><h2>今天</h2><span class="tcount">3/5</span></div><a href="#">记录页 ›</a></div>
+                <div class="trow">
+                  <span class="ticon"><svg class="ic"><use href="#i-bowl"/></svg></span>
+                  <div class="tcopy"><b>早餐</b><small>已记 · 520 kcal</small></div>
+                  <span class="t-check"><svg class="ic"><use href="#i-check"/></svg></span>
+                </div>
+                <div class="trow">
+                  <span class="ticon"><svg class="ic"><use href="#i-plate"/></svg></span>
+                  <div class="tcopy"><b>午餐</b><small>已记 · 720 kcal</small></div>
+                  <span class="t-check"><svg class="ic"><use href="#i-check"/></svg></span>
+                </div>
+                <div class="trow miss">
+                  <span class="ticon"><svg class="ic"><use href="#i-bowl"/></svg></span>
+                  <div class="tcopy"><b>晚餐</b><small>还没记</small></div>
+                  <span class="t-go">去补<svg class="ic"><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="trow">
+                  <span class="ticon"><svg class="ic"><use href="#i-scale"/></svg></span>
+                  <div class="tcopy"><b>称重</b><small>62.4 kg · ↓ 0.3</small></div>
+                  <span class="t-check"><svg class="ic"><use href="#i-check"/></svg></span>
+                </div>
+              </section>
+
+              <section class="train">
+                <span class="t-ico"><svg class="ic"><use href="#i-dumbbell"/></svg></span>
+                <span class="t-copy"><b>力量训练 · 推日</b><small>今天开始 · 已练 5/9 组</small></span>
+                <span class="t-go">接着练<i>›</i></span>
+              </section>
+
+            </div>
+
+            <nav class="tabbar">
+              <a class="tab on" href="#"><svg class="ic"><use href="#i-home"/></svg><span>首页</span></a>
+              <a class="tab" href="#"><svg class="ic"><use href="#i-book"/></svg><span>记录</span></a>
+              <a class="tab" href="#"><svg class="ic"><use href="#i-dumbbell"/></svg><span>运动</span></a>
+              <a class="tab" href="#"><svg class="ic"><use href="#i-trend"/></svg><span>趋势</span></a>
+              <a class="tab" href="#"><svg class="ic"><use href="#i-user"/></svg><span>我的</span></a>
+            </nav>
+            <div class="homebar"><i></i></div>
+          </div>
+        </div>
+      </figure>
+
+    </div>
+  </div>
+
+  <section class="notes">
+    <div class="note">
+      <h3>改了什么<span>01</span></h3>
+      <ul>
+        <li>页头只留品牌、日期、问候和一行事实；设计稿的三句鸡汤不再回来。</li>
+        <li>日期条去掉「今天」胶囊，七天轻切换；页头日期旁留一枚小日历，仍可跳到任意一天。</li>
+        <li><em>续练 / 今天先做一件 / 习惯打卡</em>收进「今天」时间线：三餐 + 称重四行，缺的那行直接补；饮水等轻习惯留在记录页。</li>
+        <li>训练入口变一张深绿主卡，接着练的状态直接写在卡上；改练 / 不练 / 放弃草稿退到训练页，首页不摆破坏性动作。</li>
+        <li>分享卡入口降为概览卡底的一行小字；首屏下面的体重趋势、活动、目标、解读、周报原样留着，这版先收首屏。</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>保留了什么<span>02</span></h3>
+      <ul>
+        <li>五个 tab、记录页补记弹层、分享卡、record_* 埋点，入口都还在。</li>
+        <li>完成环与摄入 / 消耗 / 体重的计算口径不动，只换排布。</li>
+        <li>七天切换 + 日历跳转都还在；点历史日期照旧切页头。</li>
+        <li>夜间模式同一套骨架，只换色；食物照片、动作 GIF、分享卡底图照用。</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>没动什么<span>03</span></h3>
+      <ul>
+        <li>品牌色不换，还是现有的 #176B55；只把用绿的面积收小。</li>
+        <li>金色 #B8892E 只在分享卡和周报，不进主界面。</li>
+        <li>服务端接口零改动；这轮只改客户端 tokens、首页结构和动效。</li>
+        <li>首屏以下的五张卡内容原样，下次再逐张收。</li>
+        <li>动效口径：环 800ms 画完、数字 760ms 滚到位、卡片错开 55ms；全部 transform / opacity，尊重减少动态。</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>方向稿，不是真机截图。文案取自现有页面，数字与训练状态为示例；图标为线稿示意。落地顺序：tokens.scss → 首页结构 → 动效，四门验证（tsc 0 / build 0 / smoke 49 / 分包 &lt; 2048KB）照旧再交付。</p>
+    <span class="sig">轻身记 · 方案 C</span>
+  </footer>
+
+</main>
+</body>
+</html>
