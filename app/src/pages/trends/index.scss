@@ -3,7 +3,7 @@
 /* ============ 趋势页 ============ */
 .trends-page {
   background: $color-bg;
-  background-image: radial-gradient(120% 30% at 50% 0%, #fffdf8 0%, rgba(255, 253, 248, 0) 100%);
+  background-image: $color-page-glow;
   background-repeat: no-repeat;
   /* 只写上下:左右那 16px 是 Screen 的 .safe-x 给的 —— 简写 padding 和它是同一个属性,
      不是叠加而是覆盖,而页面样式在 app.wxss 之后加载,左右会真的变成 0 */
@@ -52,7 +52,7 @@
   }
 
   /* 加载/失败提示 */
-  .status-hint { display: block; padding: 32px 0; text-align: center; font-size: $fs-small; color: $color-text-tertiary; }
+  .status-hint { display: block; padding: 32px 0; text-align: center; font-size: $fs-small; color: $color-text-secondary; }
 
   /* 指标卡 */
   .metric-card {
@@ -63,12 +63,12 @@
   .metric-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
   .metric-head view:first-child, .metric-head taro-view-core:first-child { display: flex; flex-direction: column; gap: 4px; }
   .metric-label { font-size: $fs-small; color: $color-text-secondary; }
-  .metric-value { font-size: $fs-display; font-weight: 700; line-height: 1.25; color: $color-text-primary; letter-spacing: -.5px; }
+  .metric-value { font-size: $fs-display; font-weight: $fw-bold; line-height: 1.25; color: $color-text-primary; letter-spacing: -.5px; }
 
   /* 涨跌标记:软色胶囊 */
   .good { color: $color-primary-dark; background: $color-primary-bg; font-size: $fs-nano; padding: 3px 9px; border-radius: $radius-pill; }
   .warn { color: $color-amber-dark; background: $color-amber-bg; font-size: $fs-nano; padding: 3px 9px; border-radius: $radius-pill; }
-  .muted { color: $color-text-tertiary; font-size: $fs-nano; }
+  .muted { color: $color-text-secondary; font-size: $fs-nano; }
 
   /* 体重大卡:设计稿里读数最大、涨跌是一枚胶囊,曲线下面再写两端读数 */
   .weight-trend-card { padding: 20px 18px 16px; }
@@ -104,16 +104,16 @@
     display: block; margin-top: 4px; padding: 44px 0;
     border: 1px dashed $color-border-dashed; border-radius: $radius-md;
     background: $color-bg-soft; text-align: center;
-    font-size: $fs-mini; color: $color-text-tertiary;
+    font-size: $fs-mini; color: $color-text-secondary;
   }
   .chart-hint {
     display: block; margin-top: 8px; text-align: center;
-    font-size: $fs-nano; color: $color-text-tertiary;
+    font-size: $fs-nano; color: $color-text-secondary;
   }
   /* 三个空态的唯一出口,以前只有一行字高(13px) —— 补成整条可点 */
   .chart-action {
     display: block; margin-top: 10px; padding: 13px 0; text-align: center;
-    font-size: $fs-small; font-weight: 600; color: $color-primary-dark;
+    font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark;
   }
 
   /* 三大营养素:一条占比条 + 两行字。
@@ -130,7 +130,7 @@
   .macro-bar__seg.is-f { background: $color-rose; }
   .macro-row__line { display: block; margin-top: 8px; font-size: $fs-small; color: $color-text-primary; }
   /* 占比不跟克数同一行:克数是「吃了多少」,占比是「吃得对不对」,挤一起看谁都读不进去 */
-  .macro-row__share { display: block; margin-top: 3px; font-size: $fs-nano; color: $color-text-tertiary; }
+  .macro-row__share { display: block; margin-top: 3px; font-size: $fs-nano; color: $color-text-secondary; }
   .macro-row__tip {
     display: block; margin-top: 8px; padding: 8px 10px;
     background: $color-primary-bg; border-radius: $radius-md;
@@ -170,7 +170,7 @@
   }
   .train-empty__icon-img { width: 28px; height: 28px; display: block; }
   .train-empty__title { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-primary; }
-  .train-empty__hint { font-size: $fs-mini; color: $color-text-tertiary; }
+  .train-empty__hint { font-size: $fs-mini; color: $color-text-secondary; }
   .train-empty__action {
     display: block; margin-top: 6px; padding: 15px 0 17px;
     border-top: 1px solid $color-divider;
@@ -180,10 +180,10 @@
 
   /* 训练那一块 —— 首行是一句话不是一个数,所以不用 .metric-value(30px 的字号
      把「近 7 天练了 2 天」这句话撑得像个标题),另给一档 20px 的 */
-  .train-recent { font-size: $fs-h1; font-weight: 700; line-height: 1.3; color: $color-text-primary; }
+  .train-recent { font-size: $fs-h1; font-weight: $fw-bold; line-height: 1.3; color: $color-text-primary; }
   .train-total { display: block; margin-top: 6px; font-size: $fs-mini; color: $color-text-secondary; }
   .train-lifts { margin-top: 12px; }
-  .train-lifts__title { font-size: $fs-nano; color: $color-text-tertiary; letter-spacing: 1px; }
+  .train-lifts__title { font-size: $fs-nano; color: $color-text-secondary; letter-spacing: 1px; }
   .train-lift { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; }
   .train-lift + .train-lift { border-top: 1px solid $color-border; }
   .train-lift__name {
@@ -191,8 +191,8 @@
     font-size: $fs-small; color: $color-text-primary;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .train-lift__value { font-size: $fs-small; font-weight: 600; color: $color-primary-dark; }
-  .train-lift__when { font-size: $fs-nano; color: $color-text-tertiary; }
+  .train-lift__value { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark; }
+  .train-lift__when { font-size: $fs-nano; color: $color-text-secondary; }
 
   /* 数据页小卡 */
   .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -201,11 +201,11 @@
     color: $color-primary; font-size: $fs-h2;
   }
   .mini-grid .metric-card .mini-label { font-size: $fs-mini; color: $color-text-secondary; }
-  .mini-value { font-size: $fs-num; font-weight: 700; color: $color-text-primary !important; }
+  .mini-value { font-size: $fs-num; font-weight: $fw-bold; color: $color-text-primary !important; }
 
   /* 每日列表 */
   .data-list { display: flex; flex-direction: column; }
-  .card-title { font-size: $fs-medium; font-weight: 700; color: $color-text-primary; margin-bottom: 4px; }
+  .card-title { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-primary; margin-bottom: 4px; }
   .data-list view, .data-list taro-view-core {
     display: flex; justify-content: space-between;
     padding: 11px 0; border-bottom: 1px solid $color-divider; font-size: $fs-small;
@@ -215,7 +215,7 @@
   .data-list taro-view-core text:first-child, .data-list taro-view-core taro-text-core:first-child { color: $color-text-secondary; }
   .data-list view text:last-child, .data-list view taro-text-core:last-child,
   .data-list taro-view-core text:last-child, .data-list taro-view-core taro-text-core:last-child { font-weight: $fw-bold; color: $color-text-primary; }
-  .data-empty { padding: 14px 0; font-size: $fs-mini; color: $color-text-tertiary; }
+  .data-empty { padding: 14px 0; font-size: $fs-mini; color: $color-text-secondary; }
 
   /* 解读卡 */
   .insight { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: $fs-h2; }
@@ -227,9 +227,3 @@
   }
 }
 
-/* ---- 深色模式:顶部纸面高光换成主色微光(和首页/训练页同一口径) ---- */
-@media (prefers-color-scheme: dark) {
-  .trends-page {
-    background-image: radial-gradient(120% 30% at 50% 0%, rgba(63, 165, 132, .08) 0%, rgba(63, 165, 132, 0) 100%);
-  }
-}

@@ -18,12 +18,15 @@
   background: rgba(23, 43, 41, 0.88);
   z-index: 120;
 }
-.pb-undo-label { font-size: $fs-small; color: #fff; }
+.pb-undo-label { font-size: $fs-small; color: $color-text-inverse; }
 .pb-undo-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 8px;
   font-size: $fs-small;
-  color: #a7f3d0;
+  color: #a7f3d0; /* 固定深底上的强调字,不随主题翻(见上行 rgba 底) */
   font-weight: $fw-bold;
-  padding: 2px 8px;
 }
 
 /* 保存栏:压在浮底导航上沿,不跟着页面滚走 */
@@ -53,7 +56,7 @@
   color: $color-text-primary;
 }
 .pb-savebar-s {
-  font-size: $fs-nano;
+  font-size: $fs-mini;
   color: $color-text-secondary;
   white-space: nowrap;
   overflow: hidden;
@@ -68,7 +71,7 @@
   padding: 0 22px;
   border-radius: $radius-pill;
   background: $color-primary;
-  color: #fff;
+  color: $color-text-inverse;
   font-size: $fs-body;
   font-weight: $fw-bold;
 
@@ -83,7 +86,7 @@
 .pb-sheet-mask {
   position: fixed;
   left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(23, 43, 41, 0.45);
+  background: $color-mask;
   z-index: 130;
 }
 .pb-sheet {
@@ -140,6 +143,7 @@
 }
 .pb-sheet-close {
   flex: none;
+  position: relative;
   width: 30px; height: 30px;
   display: flex;
   align-items: center;
@@ -147,8 +151,10 @@
   border-radius: 50%;
   background: $color-bg-soft;
   color: $color-text-secondary;
-  font-size: 15px;
+  font-size: $fs-body;
   line-height: 1;
+  /* 30px 只是视觉,命中区外扩到 44 */
+  &::after { content: ''; position: absolute; inset: -7px; }
 }
 .pb-sheet-foot {
   display: block;
@@ -160,7 +166,7 @@
 /* ============ 页面 ============ */
 .pbuild-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
 
   /* 保存栏是 fixed 的:页面底部多留一栏,最后一张摘要卡才不会被压住 */
   &.with-savebar {
@@ -184,7 +190,7 @@
     font-size: $fs-title;
     font-weight: $fw-bold;
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    letter-spacing: $ls-tight;
     color: $color-text-primary;
     white-space: nowrap;
     overflow: hidden;
@@ -228,7 +234,7 @@
   }
   .pb-start-act-s {
     font-size: $fs-nano;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
     line-height: 1.4;
   }
   .pb-start-arrow {
@@ -256,10 +262,13 @@
   }
   .pb-source-op {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 2px;
     font-size: $fs-mini;
     font-weight: $fw-bold;
     color: $color-primary-dark;
-    padding: 2px 0;
   }
 
   /* 练法:一行胶囊,默认增肌 —— 换它只重算处方,不动已挑的动作 */
@@ -271,12 +280,12 @@
   }
   .pb-goalbar-label {
     font-size: $fs-mini;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
     margin-right: 2px;
   }
   .pb-goalchip {
     display: inline-block;
-    padding: 5px 14px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -286,7 +295,7 @@
     &.active {
       background: $color-primary;
       border-color: $color-primary;
-      color: #fff;
+      color: $color-text-inverse;
       font-weight: $fw-bold;
     }
   }
@@ -300,7 +309,7 @@
   }
   .pb-tab {
     display: inline-block;
-    padding: 7px 16px;
+    padding: 10px 16px;
     border-radius: $radius-pill;
     font-size: $fs-small;
     color: $color-text-secondary;
@@ -328,7 +337,7 @@
     gap: 12px;
     flex: none;
   }
-  .pb-op { font-size: $fs-mini; color: $color-primary-dark; }
+  .pb-op { display: inline-flex; align-items: center; min-height: 40px; padding: 0 2px; font-size: $fs-mini; color: $color-primary-dark; }
   .pb-op.danger { color: $color-danger; }
 
   .pb-items {
@@ -378,19 +387,23 @@
   }
   .pb-item-up,
   .pb-item-down {
-    width: 22px; height: 17px;
+    width: 24px; height: 22px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: $color-text-tertiary;
-    font-size: 11px;
+    font-size: $fs-mini;
     line-height: 1;
 
     &.off { opacity: 0.22; }
   }
   .pb-item-swap {
     flex: none;
-    padding: 6px 2px;
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    min-height: 40px;
+    padding: 0 6px;
     color: $color-primary-dark;
     font-size: $fs-mini;
     font-weight: $fw-medium;
@@ -398,11 +411,14 @@
   }
   .pb-item-del {
     flex: none;
+    position: relative;
     width: 24px; height: 24px;
     display: flex; align-items: center; justify-content: center;
     color: $color-text-tertiary;
-    font-size: 17px;
+    font-size: $fs-h2;
     line-height: 1;
+    /* 24px 只是视觉,命中区外扩到 44 */
+    &::after { content: ''; position: absolute; inset: -10px; }
   }
 
   /* 缩略图:搭建器和挑选器共用 */
@@ -434,9 +450,9 @@
   }
   .pb-step-btn {
     flex: none;
-    width: 22px; height: 24px;
+    width: 28px; height: 34px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 15px;
+    font-size: $fs-body;
     color: $color-primary-dark;
     line-height: 1;
   }
@@ -476,7 +492,7 @@
 .pb-tpl-group-t {
   font-size: $fs-mini;
   font-weight: $fw-bold;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
 }
 .pb-tpl {
   display: flex;
@@ -557,7 +573,7 @@
   gap: 8px;
 }
 .pb-tune-chip {
-  padding: 7px 14px;
+  padding: 11px 16px;
   border-radius: $radius-pill;
   background: $color-bg-soft;
   border: 1.5px solid transparent;
@@ -567,11 +583,11 @@
   &.active {
     background: $color-primary;
     border-color: $color-primary;
-    color: #fff;
+    color: $color-text-inverse;
     font-weight: $fw-bold;
   }
   &.kit { border-color: $color-primary-light; color: $color-primary-dark; }
-  &.kit.active { border-color: $color-primary; color: #fff; }
+  &.kit.active { border-color: $color-primary; color: $color-text-inverse; }
 }
 .pb-tune-inputwrap {
   padding: 2px 12px;
@@ -604,14 +620,14 @@
   min-width: 20px;
   text-align: right;
   font-size: $fs-nano;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
 }
 
 .pb-chipscroll { width: 100%; white-space: nowrap; flex: none; }
 .pb-chiprow { display: inline-flex; gap: 6px; padding: 2px 0; }
 .pb-pchip {
   display: inline-block;
-  padding: 5px 12px;
+  padding: 11px 16px;
   border-radius: $radius-pill;
   font-size: $fs-mini;
   color: $color-text-secondary;
@@ -621,7 +637,7 @@
   &.active {
     background: $color-primary;
     border-color: $color-primary;
-    color: #fff;
+    color: $color-text-inverse;
     font-weight: $fw-bold;
   }
 }
@@ -631,7 +647,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 10px;
+  padding: 12px 12px;
   border-radius: $radius-md;
   background: $color-primary-a10;
   border: 1px dashed $color-primary-light;
@@ -672,7 +688,7 @@
 .pb-prow-name { font-size: $fs-small; color: $color-text-primary; }
 .pb-prow-sub {
   font-size: $fs-nano;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -702,7 +718,7 @@
 .pb-picker-more {
   text-align: center;
   font-size: $fs-nano;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
   padding: 8px 0 2px;
 }
 
@@ -733,7 +749,7 @@
   padding: 0 24px;
   border-radius: $radius-pill;
   background: $color-primary;
-  color: #fff;
+  color: $color-text-inverse;
   font-size: $fs-small;
   font-weight: $fw-bold;
 }
@@ -746,7 +762,7 @@
   align-items: center;
   justify-content: center;
   padding: 0 36px;
-  background: rgba(23, 43, 41, 0.5);
+  background: $color-mask;
   z-index: 140;
 }
 .pb-rename {
@@ -783,4 +799,4 @@
   font-weight: $fw-bold;
 }
 .pb-rename-cancel { background: $color-bg-soft; color: $color-text-secondary; }
-.pb-rename-ok { background: $color-primary; color: #fff; }
+.pb-rename-ok { background: $color-primary; color: $color-text-inverse; }

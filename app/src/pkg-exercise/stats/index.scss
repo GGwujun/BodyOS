@@ -3,7 +3,7 @@
 /* ============ 训练统计(分包) ============ */
 .st-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 30px;
 
   /* 空态 */
@@ -25,7 +25,7 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .st-legend { font-size: $fs-nano; color: $color-text-tertiary; }
+  .st-legend { font-size: $fs-nano; color: $color-text-secondary; }
   /* 卡片标题右侧的「全部 ›」—— 同一条 legend 位置,但它是能点的,给主色 */
   .st-legend-link { color: $color-info; font-weight: $fw-medium; }
   .st-foot { line-height: 1.7; }
@@ -139,7 +139,7 @@
     width: 30px;
     flex-shrink: 0;
     font-size: $fs-nano;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
     white-space: nowrap;
   }
   .st-heat-body { display: flex; gap: 2px; }
@@ -154,7 +154,7 @@
     height: 26px;
     line-height: 26px;
     font-size: $fs-nano;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
   .st-heat-grid { display: flex; gap: 4px; }
   .st-heat-col { display: flex; flex-direction: column; gap: 4px; }
@@ -211,7 +211,7 @@
   .st-ranges { display: flex; gap: 6px; }
   .st-chip {
     font-size: $fs-mini;
-    padding: 4px 12px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     background: $color-fill;
     color: $color-text-secondary;

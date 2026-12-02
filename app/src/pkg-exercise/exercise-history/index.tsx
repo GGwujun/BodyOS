@@ -231,7 +231,7 @@ export default function ExerciseHistory() {
                 value={SPANS.findIndex((s) => s.k === span)}
                 onChange={(e) => setSpan(SPANS[Number(e.detail.value)]?.k ?? 'all')}
               >
-                <Text className="eh-legend">{spanLabel} ⌄</Text>
+                <Text className="eh-legend">{spanLabel} ▾</Text>
               </Picker>
             </View>
             <View className="eh-chips">

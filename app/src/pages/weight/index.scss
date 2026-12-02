@@ -24,17 +24,17 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
   /* 读数/标签和首页那个环同一档 —— 同一个环在两页长得不一样,读起来像两个东西 */
-  .wp-ring__num { font-size: $fs-display; line-height: 40px; font-weight: 700; color: $color-text-primary; }
-  .wp-ring__label { margin-top: 2px; font-size: $fs-nano; color: $color-text-secondary; }
-  .wp-ring__sub { margin-top: 4px; font-size: $fs-nano; font-weight: 600; color: $color-primary; }
+  .wp-ring__num { font-size: $fs-display; line-height: 40px; font-weight: $fw-bold; color: $color-text-primary;  letter-spacing: $ls-tight; }
+  .wp-ring__label { margin-top: 2px; font-size: $fs-mini; color: $color-text-secondary; }
+  .wp-ring__sub { margin-top: 4px; font-size: $fs-mini; font-weight: $fw-bold; color: $color-primary; }
 
   .hero-nums { flex: 1; display: flex; flex-direction: column; gap: 10px; }
   .hero-num { display: flex; align-items: baseline; justify-content: space-between; }
   .hn-label { font-size: $fs-small; color: $color-text-secondary; }
   .hn-pair { display: flex; align-items: baseline; gap: 3px; }
-  .hn-value { font-size: $fs-h1; font-weight: 700; color: $color-text-primary; }
+  .hn-value { font-size: $fs-h1; font-weight: $fw-bold; color: $color-text-primary; }
   .hn-value--green { color: $color-primary; }
-  .hn-unit { font-size: $fs-nano; color: $color-text-tertiary; }
+  .hn-unit { font-size: $fs-nano; color: $color-text-secondary; }
 
   /* BMI 行 */
   .bmi-line {
@@ -43,13 +43,13 @@
     display: flex; flex-direction: column; gap: 6px;
   }
   .bmi-head { display: flex; align-items: center; gap: 8px; }
-  .bmi-text { font-size: $fs-caption; font-weight: 600; color: $color-text-primary; }
-  .bmi-pill { padding: 2px 10px; border-radius: $radius-pill; font-size: $fs-nano; font-weight: 600; }
+  .bmi-text { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
+  .bmi-pill { padding: 2px 10px; border-radius: $radius-pill; font-size: $fs-nano; font-weight: $fw-bold; }
   .tone-blue { color: $color-sky-dark; background: $color-sky-a12; }
   .tone-green { color: $color-primary; background: $color-primary-a10; }
   .tone-amber { color: $color-warning; background: $color-warning-a12; }
   .tone-red { color: $color-danger; background: $color-danger-a10; }
-  .bmi-note { font-size: $fs-nano; color: $color-text-tertiary; line-height: 1.6; }
+  .bmi-note { font-size: $fs-nano; color: $color-text-secondary; line-height: 1.6; }
 
   .hero-actions { display: flex; gap: 10px; margin-top: 16px; }
   .hero-btn { flex: 1; }
@@ -59,12 +59,12 @@
   .wk-head { display: flex; align-items: flex-end; justify-content: space-between; }
   .wk-head__main { display: flex; flex-direction: column; gap: 2px; }
   .wk-avg-line { display: flex; align-items: baseline; gap: 4px; }
-  .wk-avg { font-size: $fs-display; line-height: 34px; font-weight: 700; }
-  .wk-unit { font-size: $fs-mini; color: $color-text-tertiary; }
-  .wk-when { font-size: $fs-nano; color: $color-text-secondary; }
+  .wk-avg { font-size: $fs-display; line-height: 34px; font-weight: $fw-bold;  letter-spacing: $ls-tight; }
+  .wk-unit { font-size: $fs-mini; color: $color-text-secondary; }
+  .wk-when { font-size: $fs-mini; color: $color-text-secondary; }
   .wk-head__delta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-  .wk-delta { font-size: $fs-h2; font-weight: 700; }
-  .wk-delta__label { font-size: $fs-nano; color: $color-text-tertiary; }
+  .wk-delta { font-size: $fs-h2; font-weight: $fw-bold; }
+  .wk-delta__label { font-size: $fs-nano; color: $color-text-secondary; }
 
   .wk-list { display: flex; flex-direction: column; }
   .wk-row {
@@ -76,10 +76,10 @@
   .wk-row:first-child { border-top: none; }
   .wk-row--now { background: $color-bg-soft; border-radius: $radius-md; }
   .wk-row__week { flex: 1; color: $color-text-secondary; }
-  .wk-row--now .wk-row__week { color: $color-text-primary; font-weight: 600; }
-  .wk-row__n { width: 40px; text-align: right; font-size: $fs-nano; color: $color-text-tertiary; }
-  .wk-row__avg { width: 46px; text-align: right; font-weight: 600; color: $color-text-primary; }
-  .wk-row__delta { width: 62px; text-align: right; font-weight: 600; font-size: $fs-nano; }
+  .wk-row--now .wk-row__week { color: $color-text-primary; font-weight: $fw-bold; }
+  .wk-row__n { width: 40px; text-align: right; font-size: $fs-nano; color: $color-text-secondary; }
+  .wk-row__avg { width: 46px; text-align: right; font-weight: $fw-bold; color: $color-text-primary; }
+  .wk-row__delta { width: 62px; text-align: right; font-weight: $fw-bold; font-size: $fs-nano; }
 
   /* 变化量的三种语气:朝着目标 = 绿;其它一律中性(体重本来就上下浮动,不吓唬人) */
   .tone-good { color: $color-primary; }
@@ -89,10 +89,10 @@
   .chart-card { display: flex; flex-direction: column; gap: 10px; }
   /* 卡片头:标题在左,区间选择在右(和围度页/动作历史页同一摆法) */
   .wc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .wc-span { font-size: $fs-mini; color: $color-text-secondary; font-weight: 500; }
+  .wc-span { font-size: $fs-mini; color: $color-text-secondary; font-weight: $fw-medium; }
   .chart-empty {
     padding: 30px 12px; text-align: center;
-    font-size: $fs-mini; color: $color-text-tertiary; line-height: 1.7;
+    font-size: $fs-mini; color: $color-text-secondary; line-height: 1.7;
     border: 1px dashed $color-border-dashed; border-radius: $radius-md;
     background: $color-bg-soft;
   }

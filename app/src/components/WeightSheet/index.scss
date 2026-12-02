@@ -3,7 +3,7 @@
 /* 记录体重底部弹层 —— 首页 / 记录 / 体重数据 / 方案 / 训练中 共用一份 */
 .ws-mask {
   position: fixed; inset: 0;
-  background: rgba(23, 43, 41, .45); z-index: 1000;
+  background: $color-mask; z-index: 1000;
   display: flex; align-items: flex-end;
 }
 .ws-sheet {
@@ -12,11 +12,11 @@
   padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
   box-sizing: border-box;
 }
-.ws-handle { width: 36px; height: 4px; border-radius: 2px; background: $color-fill; margin: 0 auto 16px; }
-.ws-title { display: block; font-size: $fs-h2; font-weight: 700; color: $color-text-primary; }
+.ws-handle { width: 36px; height: 4px; border-radius: $radius-pill; background: $color-fill; margin: 0 auto 16px; }
+.ws-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
 .ws-input-row { display: flex; align-items: center; gap: 12px; margin: 20px 0 24px; }
 .ws-input {
-  flex: 1; font-size: $fs-emoji; font-weight: 600;
+  flex: 1; font-size: $fs-emoji; font-weight: $fw-bold;
   color: $color-primary-dark; border-bottom: 2px solid $color-primary; padding: 8px 0;
 }
 .ws-unit-switch {
@@ -24,7 +24,7 @@
   padding: 2px; border-radius: $radius-pill; background: $color-fill;
 }
 .ws-unit-opt {
-  min-width: 40px; padding: 7px 10px; border-radius: $radius-pill;
+  min-width: 44px; padding: 11px 12px; border-radius: $radius-pill;
   text-align: center; font-size: $fs-caption; color: $color-text-secondary; line-height: 1;
 }
 .ws-unit-opt.active { background: $color-bg-card; color: $color-primary-dark; font-weight: $fw-bold; }
@@ -38,8 +38,8 @@
 
 /* 历史 —— 记错一笔能就地改:这一截以前只有记录页那个自己写的弹层有 */
 .ws-history { margin-top: 22px; }
-.ws-history__title { display: block; font-size: $fs-small; font-weight: 700; color: $color-text-primary; }
-.ws-history__empty { display: block; margin-top: 10px; font-size: $fs-mini; color: $color-text-tertiary; }
+.ws-history__title { display: block; font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; }
+.ws-history__empty { display: block; margin-top: 10px; font-size: $fs-mini; color: $color-text-secondary; }
 .ws-history__list { max-height: 220px; overflow-y: auto; }
 .ws-history__row {
   display: flex; align-items: center; gap: 10px;
@@ -48,6 +48,6 @@
   &:last-child { border-bottom: none; }
 }
 .ws-history__date { flex: 1; font-size: $fs-mini; color: $color-text-secondary; }
-.ws-history__value { font-size: $fs-caption; font-weight: 600; color: $color-text-primary; }
-.ws-history__del { color: $color-text-tertiary; padding: 4px 6px; }
+.ws-history__value { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
+.ws-history__del { color: $color-text-secondary; display: inline-flex; align-items: center; align-self: stretch; min-height: 40px; padding: 0 8px; }
 .ws-history__del.is-busy { opacity: .4; }

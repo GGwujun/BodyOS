@@ -11,7 +11,7 @@
     border-radius: $radius-md; box-shadow: $shadow-card;
   }
   .seg .seg-item {
-    flex: 1; text-align: center; padding: 7px 0;
+    flex: 1; text-align: center; padding: 13px 0;
     font-size: $fs-small; color: $color-text-secondary;
     border-radius: $radius-sm;
   }
@@ -20,13 +20,13 @@
   /* 对比 */
   .cmp-pickers { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; }
   .picker-box { flex: 1; position: relative; display: flex; flex-direction: column; gap: 6px; }
-  .picker-label { font-size: $fs-nano; color: $color-text-tertiary; }
+  .picker-label { font-size: $fs-mini; color: $color-text-secondary; }
   .picker-input {
     padding: 9px 12px; background: $color-bg-soft;
     border-radius: $radius-md; font-size: $fs-small;
   }
   .picker-chosen {
-    padding: 9px 12px; background: $color-primary-bg;
+    padding: 12px 12px; background: $color-primary-bg;
     border: 1px solid $color-primary-light; border-radius: $radius-md;
     font-size: $fs-small; color: $color-primary-dark; font-weight: $fw-bold;
   }
@@ -37,16 +37,16 @@
     overflow: hidden;
   }
   .picker-hit {
-    display: block; padding: 12px;
+    display: flex; align-items: center; min-height: 44px; padding: 4px 12px;
     font-size: $fs-mini; color: $color-text-primary;
     border-bottom: 1px solid $color-divider;
   }
   .picker-hit:last-child { border-bottom: 0; }
-  .cmp-vs { align-self: center; font-size: $fs-mini; font-weight: 700; color: $color-text-tertiary; padding-top: 14px; }
+  .cmp-vs { align-self: center; font-size: $fs-mini; font-weight: $fw-bold; color: $color-text-secondary; padding-top: 14px; }
 
   .cmp-result { margin-top: 22px; display: flex; flex-direction: column; gap: 2px; }
   .cmp-head { display: flex; justify-content: space-between; padding-bottom: 8px; }
-  .cmp-name { font-size: $fs-caption; font-weight: 700; color: $color-text-primary; }
+  .cmp-name { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
   .cmp-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 9px 0; border-bottom: 1px solid $color-divider;
@@ -57,9 +57,9 @@
   .cmp-cell:last-child { text-align: right; }
   .cmp-win {
     margin-left: 5px; font-size: $fs-nano; color: $color-success;
-    background: rgba(16, 185, 129, .12); border-radius: $radius-pill; padding: 2px 7px;
+    background: $color-primary-a20; border-radius: $radius-pill; padding: 2px 7px;
   }
-  .cmp-label { width: 64px; text-align: center; font-size: $fs-nano; color: $color-text-tertiary; flex-shrink: 0; }
+  .cmp-label { width: 64px; text-align: center; font-size: $fs-mini; color: $color-text-secondary; flex-shrink: 0; }
   .cmp-note {
     margin-top: 10px; padding: 10px 12px; border-radius: $radius-md;
     background: $color-bg-soft; font-size: $fs-mini; color: $color-text-secondary; line-height: 1.7;
@@ -80,8 +80,8 @@
     font-size: $fs-small; font-weight: $fw-bold;
   }
   .ref-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; }
-  .ref-name { font-size: $fs-small; font-weight: 700; color: $color-text-primary; }
-  .ref-desc { font-size: $fs-nano; color: $color-text-secondary; line-height: 1.6; }
+  .ref-name { font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; }
+  .ref-desc { font-size: $fs-mini; color: $color-text-secondary; line-height: 1.6; }
 
   /* 红黑榜 */
   .gr-sec {
@@ -90,11 +90,11 @@
   }
   .gr-sec--green { background: $color-primary-bg; }
   .gr-sec--red { background: $color-danger-bg; }
-  .gr-title { font-size: $fs-small; font-weight: 700; color: $color-text-primary; margin-bottom: 4px; }
+  .gr-title { font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; margin-bottom: 4px; }
   .gr-title--green { color: $color-primary-dark; }
   .gr-title--red { color: $color-danger; }
   .gr-row { padding: 6px 0; border-bottom: 1px dashed rgba(23, 43, 41, .08); }
   .gr-row:last-child { border-bottom: 0; }
-  .gr-name { display: block; font-size: $fs-small; font-weight: 600; color: $color-text-primary; }
-  .gr-note { display: block; margin-top: 2px; font-size: $fs-nano; color: $color-text-secondary; line-height: 1.6; }
+  .gr-name { display: block; font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; }
+  .gr-note { display: block; margin-top: 2px; font-size: $fs-mini; color: $color-text-secondary; line-height: 1.6; }
 }

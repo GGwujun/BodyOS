@@ -20,12 +20,12 @@
   }
   .provider-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .provider-name { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
-  .provider-status { font-size: $fs-nano; color: $color-text-tertiary; }
+  .provider-status { font-size: $fs-nano; color: $color-text-secondary; }
   .provider-error { font-size: $fs-nano; color: $color-danger; overflow-wrap: anywhere; }
 
   .provider-action { display: flex; align-items: center; }
   .provider-action .connect-btn {
-    font-size: $fs-mini !important; height: 30px !important; line-height: 32px !important;
+    font-size: $fs-mini !important; height: 40px !important; line-height: 40px !important;
     margin: 0; padding: 0 14px !important; border-radius: $radius-pill !important;
     background: $color-bg-card !important; color: $color-slate-600 !important;
     border: 1px solid $color-border !important; white-space: nowrap;
@@ -41,13 +41,13 @@
   }
 
   .ds-more {
-    text-align: center; font-size: $fs-nano; color: $color-text-tertiary;
+    text-align: center; font-size: $fs-nano; color: $color-text-secondary;
     margin-top: 4px;
   }
 
   .privacy-note {
     display: flex; justify-content: center; align-items: center; gap: 5px;
-    color: $color-text-tertiary; font-size: $fs-nano; margin-top: 12px;
+    color: $color-text-secondary; font-size: $fs-nano; margin-top: 12px;
   }
 
   /* 同步失败时的反馈入口 —— 比一句「联系客服」具体:它带着这一页的上下文进反馈页 */

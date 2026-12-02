@@ -19,7 +19,7 @@
   width: 34px;
   flex: none;
   font-size: $fs-nano;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
 }
 .exlib-ref-v {
   font-size: $fs-caption;
@@ -50,7 +50,7 @@
   gap: 8px;
 }
 .exlib-tool-t { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-primary; }
-.exlib-tool-hint { font-size: $fs-nano; color: $color-text-tertiary; }
+.exlib-tool-hint { font-size: $fs-nano; color: $color-text-secondary; }
 .exlib-tool-note {
   font-size: $fs-mini;
   color: $color-text-secondary;
@@ -60,7 +60,7 @@
 /* 每边 / 单栈 / 不用 */
 .exlib-modes { display: flex; gap: 6px; }
 .exlib-mode {
-  padding: 5px 14px;
+  padding: 11px 16px;
   border-radius: $radius-pill;
   font-size: $fs-mini;
   color: $color-text-secondary;
@@ -117,7 +117,7 @@
 
 /* 「不用杆」是一个状态,不是一个数值 —— 做成旁边一个小开关 */
 .exlib-nobar {
-  padding: 5px 10px;
+  padding: 11px 12px;
   border-radius: $radius-pill;
   font-size: $fs-nano;
   color: $color-text-secondary;
@@ -128,7 +128,7 @@
 
 .exlib-barchips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .exlib-barchip {
-  padding: 3px 10px;
+  padding: 11px 12px;
   border-radius: $radius-pill;
   font-size: $fs-nano;
   color: $color-text-secondary;
@@ -137,7 +137,7 @@
 
   &.on { color: $color-primary-dark; background: $color-primary-bg; border-color: $color-primary-light; font-weight: $fw-bold; }
 }
-.exlib-barchip-note { font-size: $fs-nano; color: $color-text-tertiary; }
+.exlib-barchip-note { font-size: $fs-nano; color: $color-text-secondary; }
 
 /* 配片结果 */
 .exlib-plate {

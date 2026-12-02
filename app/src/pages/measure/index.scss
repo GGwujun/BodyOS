@@ -42,7 +42,7 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .mc-legend { font-size: $fs-nano; color: $color-text-tertiary; }
+  .mc-legend { font-size: $fs-nano; color: $color-text-secondary; }
   .mc-foot { line-height: 1.7; }
 
   /* 各部位概览 */
@@ -72,11 +72,11 @@
     color: $color-text-primary;
     font-variant-numeric: tabular-nums;
   }
-  .mc-cell-unit { font-size: $fs-nano; color: $color-text-tertiary; }
-  .mc-delta { font-size: $fs-nano; color: $color-text-secondary; }
+  .mc-cell-unit { font-size: $fs-nano; color: $color-text-secondary; }
+  .mc-delta { font-size: $fs-mini; color: $color-text-secondary; }
   .mc-delta--up { color: $color-info; }
   .mc-delta--down { color: $color-primary-dark; }
-  .mc-delta-mini { font-size: $fs-nano; color: $color-text-tertiary; }
+  .mc-delta-mini { font-size: $fs-nano; color: $color-text-secondary; }
 
   /* 走势 */
   .mc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -119,7 +119,7 @@
   .mc-row-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .mc-row-date { font-size: $fs-small; font-weight: $fw-medium; color: $color-text-primary; }
   .mc-row-vals { font-size: $fs-mini; color: $color-text-secondary; }
-  .mc-row-del { color: $color-text-tertiary; padding: 4px 6px; }
+  .mc-row-del { color: $color-text-secondary; display: inline-flex; align-items: center; align-self: stretch; min-height: 40px; padding: 0 8px; }
   .mc-row-del.is-busy { opacity: .4; }
 }
 
@@ -127,7 +127,7 @@
 .mc-mask {
   position: fixed;
   inset: 0;
-  background: rgba(23, 43, 41, .45);
+  background: $color-mask;
   z-index: 1000;
   display: flex;
   align-items: flex-end;

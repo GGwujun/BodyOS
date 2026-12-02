@@ -6,7 +6,7 @@
   /* 自定义导航:状态栏那一块交给页头自己铺绿 */
   padding-top: 0;
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  gap: 14px;
+  gap: 16px;
 
   /* 品牌 hero:深林绿渐变 + 叶子 + 一圈极淡的光晕。
      左右/顶部超出安全边距,铺到屏幕边缘 —— 这一页的第一屏该是「你的空间」,
@@ -16,8 +16,8 @@
     overflow: hidden;
     margin: 0 (-$safe-margin);
     padding: 0 20px 60px;
-    background: linear-gradient(150deg, #176b55 0%, #11503f 62%, #0d4537 100%);
-    border-radius: 0 0 26px 26px;
+    background: $color-hero-profile;
+    border-radius: 0 0 $radius-lg $radius-lg;
   }
   .hero-leaves {
     position: absolute; left: 0; top: 0;
@@ -44,15 +44,15 @@
     width: 64px; height: 64px; border-radius: 50%;
     background: rgba(255, 253, 247, .94); color: $color-primary-dark;
     display: flex; align-items: center; justify-content: center;
-    font-size: 30px; flex-shrink: 0;
+    font-size: $fs-display; flex-shrink: 0;
     box-shadow: 0 8px 20px -10px rgba(8, 34, 27, .55);
   }
   .hero-copy { display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; }
   .hero-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .hero-name-row:active { opacity: .82; }
   .user-name {
-    font-size: 22px; font-weight: $fw-bold; color: $color-text-inverse;
-    letter-spacing: -.3px;
+    font-size: $fs-num; font-weight: $fw-bold; color: $color-text-inverse;
+    letter-spacing: $ls-tight;
   }
   .goal-pill {
     font-size: $fs-nano; background: rgba(255, 253, 247, .18);
@@ -61,10 +61,10 @@
     line-height: 1.4;
   }
   .user-id { font-size: $fs-mini; color: rgba(255, 253, 247, .72); }
-  /* 齿轮:裸图标压在右上角,不抢名字那一行的注意力 */
+  /* 齿轮:裸图标压在右上角,不抢名字那一行的注意力(44 的热区,别比菜单行还难点) */
   .hero-edit {
     flex-shrink: 0;
-    width: 40px; height: 40px;
+    width: 44px; height: 44px;
     display: flex; align-items: center; justify-content: center;
     color: $color-text-inverse; font-size: 21px;
   }
@@ -75,9 +75,9 @@
     margin: -50px 0 0;
     background: $color-bg-card;
     border: 1px solid $color-border;
-    border-radius: 18px;
+    border-radius: $radius-card;
     display: flex;
-    box-shadow: 0 14px 30px -18px rgba(23, 43, 41, .42);
+    box-shadow: $shadow-elevated;
   }
   .stat {
     flex: 1; display: flex; flex-direction: column; align-items: center;
@@ -87,10 +87,10 @@
   .stat-label { font-size: $fs-mini; color: $color-text-secondary; }
   .stat-pair { display: flex; align-items: baseline; gap: 3px; }
   .stat-value {
-    font-size: 22px; line-height: 1.15; font-weight: $fw-bold; color: $color-text-primary;
-    font-variant-numeric: tabular-nums; letter-spacing: -.4px;
+    font-size: $fs-num; line-height: 1.15; font-weight: $fw-bold; color: $color-text-primary;
+    font-variant-numeric: tabular-nums; letter-spacing: $ls-tight;
   }
-  .stat-unit { font-size: $fs-nano; color: $color-text-tertiary; }
+  .stat-unit { font-size: $fs-nano; color: $color-text-secondary; }
   /* 没填的那一格不该和读数一样大 —— 「未填写」是一个状态,不是一个数 */
   .stat-value.is-empty { font-size: $fs-caption; font-weight: $fw-regular; color: $color-text-tertiary; letter-spacing: 0; }
 
@@ -135,28 +135,28 @@
     color: $color-text-primary;
     font-size: 21px;
   }
-  .menu-label { flex: 1; min-width: 0; color: $color-text-primary; font-size: $fs-body; font-weight: $fw-bold; letter-spacing: -.1px; }
+  .menu-label { flex: 1; min-width: 0; color: $color-text-primary; font-size: $fs-body; font-weight: $fw-bold; }
   .menu-value {
     flex-shrink: 0;
     max-width: 156px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: $fs-small; color: $color-text-tertiary;
+    font-size: $fs-small; color: $color-text-secondary;
   }
-  .menu-arrow { flex-shrink: 0; color: $color-text-tertiary; font-size: 15px; }
+  .menu-arrow { flex-shrink: 0; color: $color-text-tertiary; font-size: $fs-medium; }
 
   /* 底部弹层 */
   .mask {
     position: fixed; inset: 0;
-    background: rgba(23, 43, 41, .46); z-index: 1000;
+    background: $color-mask; z-index: 1000;
     display: flex; align-items: flex-end;
   }
   .edit-sheet {
     width: 100%; background: $color-bg-card;
-    border-radius: 24px 24px 0 0;
+    border-radius: $radius-lg $radius-lg 0 0;
     padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
     box-sizing: border-box;
     box-shadow: 0 -12px 40px -20px rgba(23, 43, 41, .4);
   }
-  .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: $color-fill; margin: 0 auto 16px; }
+  .sheet-handle { width: 36px; height: 4px; border-radius: $radius-pill; background: $color-fill; margin: 0 auto 16px; }
   .sheet-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
   .body-sheet { max-height: 88vh; overflow-y: auto; }
   .diet-help { display: block; margin: 10px 0 14px; font-size: $fs-mini; line-height: 1.6; color: $color-text-secondary; }
@@ -176,7 +176,7 @@
     border: 1px solid $color-border; border-radius: $radius-panel;
     background: $color-bg-soft; box-sizing: border-box; font-size: $fs-caption;
   }
-  .diet-count { display: block; text-align: right; font-size: $fs-nano; color: $color-text-tertiary; margin: 6px 0 4px; }
+  .diet-count { display: block; text-align: right; font-size: $fs-nano; color: $color-text-secondary; margin: 6px 0 4px; }
   .diet-error { display: block; color: $color-danger; font-size: $fs-mini; margin-bottom: 6px; }
   .sheet-save {
     margin-top: 14px; height: 48px;

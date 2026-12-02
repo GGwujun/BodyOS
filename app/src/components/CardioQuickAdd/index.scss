@@ -4,7 +4,7 @@
    遮罩 + ScrollView 壳(内容多了要能滚,给它高度上限,超了才滚) */
 .cq-mask {
   position: fixed; inset: 0;
-  background: rgba(23, 43, 41, .46); z-index: 1000;
+  background: $color-mask; z-index: 1000;
   display: flex; align-items: flex-end;
 }
 .cq-sheet {
@@ -16,17 +16,18 @@
   box-shadow: 0 -12px 40px -20px rgba(23, 43, 41, .4);
 }
 .cq-handle { width: 36px; height: 4px; border-radius: 2px; background: $color-fill; margin: 0 auto 16px; }
-.cq-title { display: block; font-size: $fs-h2; font-weight: 700; color: $color-text-primary; margin-bottom: 6px; }
+.cq-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; margin-bottom: 6px; }
 
 .cq-label { display: block; font-size: $fs-mini; color: $color-text-secondary; margin: 14px 0 8px; }
 
 /* chips:薄荷主色(全站的「记一笔」色),选中的实感来自底色+描边,不靠字重 */
 .cq-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .cq-chip {
-  padding: 10px 14px;
+  /* 12px 16px:热区高度到 44 的最低配 —— 胶囊是这弹层里的主要操作面,别再小了 */
+  padding: 12px 16px;
   background: $color-bg-soft; color: $color-text-primary;
   border: 1px solid $color-border; border-radius: $radius-md;
-  font-size: $fs-small; font-weight: 600;
+  font-size: $fs-small; font-weight: $fw-bold;
   transition: background .12s ease;
 }
 .cq-chip.is-on {
@@ -41,11 +42,13 @@
 .cq-input--dur { margin-top: 10px; }
 .cq-field .cq-input { border-bottom: 2px solid $color-border-strong; }
 
-.cq-pace { display: block; margin-top: 6px; font-size: $fs-mini; color: $color-text-tertiary; }
+.cq-pace { display: block; margin-top: 6px; font-size: $fs-mini; color: $color-text-secondary; }
 
 .cq-save { margin-top: 18px; }
 .cq-cancel {
-  display: block; text-align: center;
-  margin-top: 12px; padding: 6px 0 2px;
-  font-size: $fs-mini; color: $color-text-tertiary;
+  /* 「先不记了」也是一枚可点的东西:44px 热区 + secondary(tertiary 3.1:1 不过 AA,可点文字不上它) */
+  display: flex; align-items: center; justify-content: center;
+  min-height: 44px;
+  margin-top: 8px; padding: 0 0 2px;
+  font-size: $fs-mini; color: $color-text-secondary;
 }

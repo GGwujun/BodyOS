@@ -22,6 +22,17 @@ $color-primary-dark: var(--color-primary-dark);
 $color-primary-light: var(--color-primary-light); /* 主色浅描边/浅边线(训练分包那几张选中卡的边) */
 /* 辅助绿 —— 鼠尾草绿,只给图表/次级强调,不拿来当小字颜色 */
 $color-sage: var(--color-sage);
+/* 「该练了」主卡那一套(渐变底/描边/动作清单软底) —— 运动 tab hero 专用,
+   深浅两份值在 tokens.scss 的 due 组(2026-12-02 从 training 页的手写值收编) */
+$color-due-bg: var(--color-due-bg);
+$color-due-border: var(--color-due-border);
+$color-due-panel: var(--color-due-panel);
+/* 弹层遮罩(底部弹层/居中弹窗的压暗层) —— 别在页面里现配 .45/.5 */
+$color-mask: var(--color-mask);
+/* 页面顶部的纸面高光 —— 整段渐变就是一个 token,深浅两份自动切 */
+$color-page-glow: var(--color-page-glow);
+/* 我的页 hero 渐变(深浅两份,深色翻亮苔绿) */
+$color-hero-profile: var(--color-hero-profile);
 /* 品牌浅底(选中态背景/高亮填充) */
 $color-primary-bg: var(--color-primary-bg);
 /* 品牌渐变(进度条) —— 只保留极轻的明暗过渡,不再是荧光渐变 */
@@ -57,6 +68,7 @@ $color-muscle-high: var(--color-muscle-high);
 $color-muscle-low: var(--color-muscle-low);
 $color-sky-dark: var(--color-sky-dark);
 $color-sky-bg: var(--color-sky-bg);
+$color-sky-border: var(--color-sky-border); /* 水那一套的同色系描边(加水弹层的胶囊边) */
 $color-amber-dark: var(--color-amber-dark);
 $color-amber-bg: var(--color-amber-bg);
 $color-tile-warm: var(--color-tile-warm);
@@ -92,7 +104,11 @@ $color-link: $color-info;
 $font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue',
   Helvetica, 'Segoe UI', Arial, sans-serif;
 
-/* 字号梯子。相邻两档至少差 1px,所以**别再插新档** —— 插了就说明该合并了。 */
+/* 字号梯子。相邻两档至少差 1px,所以**别再插新档** —— 插了就说明该合并了。
+   顶上那档 $fs-clock 是 2026-12-02 拍板加的:实时记录表盘的主读数(沉浸页
+   唯一),40px 撑不起「隔着两米瞟一眼」,56 是真机看过的值 —— 它是梯子的顶,
+   不是插在中间的档,别在 40~56 之间再造新档。 */
+$fs-clock: 56px;   /* 表盘主读数(实时记录的时长) —— 沉浸页唯一 */
 $fs-mega: 40px;    /* 全页唯一的主读数(分数环)/大 emoji */
 $fs-emoji: 36px;   /* 保留旧档位兼容,新 UI 不再用 emoji 做图标 */
 $fs-display: 32px; /* 大数字(平均体重/工具结果) */

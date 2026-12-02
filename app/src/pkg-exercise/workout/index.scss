@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 44px 24px;
   text-align: center;
 }
@@ -14,7 +14,7 @@
 
 .wk-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 96px; /* 给底部完成按钮留位 */
 
   /* 顶部进度 */
@@ -70,6 +70,7 @@
   .wk-steps-track { display: inline-flex; gap: 6px; padding: 4px 0 6px; }
   .wk-steps-chip {
     flex-shrink: 0;
+    position: relative;
     width: 26px; height: 26px;
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
@@ -78,9 +79,11 @@
     background: $color-fill;
     color: $color-text-tertiary;
     box-sizing: border-box;
+    /* 26px 只是视觉,点一粒要跳卡,命中区外扩(外扩太多会抢隔壁粒,收着点) */
+    &::after { content: ''; position: absolute; inset: -5px; }
   }
   .wk-steps-chip.is-part { background: $color-primary-a10; color: $color-primary-dark; }
-  .wk-steps-chip.is-done { background: $color-primary; color: #fff; }
+  .wk-steps-chip.is-done { background: $color-primary; color: $color-text-inverse; }
   /* 超级组成员:底下压一条蓝杠 —— 谁和谁交替做,在这一排里也要认得出 */
   .wk-steps-chip.is-ss { box-shadow: inset 0 -4px 0 $color-info; }
   .wk-steps-chip.is-done.is-ss { box-shadow: inset 0 -4px 0 rgba(255, 255, 255, 0.65); }
@@ -125,11 +128,14 @@
   .wk-ex-title { display: flex; align-items: center; gap: 7px; }
   .wk-ex-right { display: flex; align-items: center; gap: 10px; }
   .wk-more {
+    position: relative;
     width: 34px;
     height: 34px;
     line-height: 32px;
     text-align: center;
     border-radius: $radius-sm;
+    /* 34px 只是视觉,命中区外扩到 44 */
+    &::after { content: ''; position: absolute; inset: -5px; }
     background: $color-fill;
     color: $color-text-secondary;
     font-size: $fs-caption;
@@ -269,7 +275,7 @@
     padding-left: 46px;
     font-size: $fs-nano;
     line-height: 1.6;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
     text-decoration: underline;
   }
   /* 「＋ 加一组」— 紧跟在最后一组下面(刚打完勾的那一组旁边就是它,不用回上面找)。
@@ -359,7 +365,7 @@
    * 一行 26px 更是不够用。
    */
   .wk-hold {
-    min-height: 30px;
+    min-height: 40px;
     padding: 0 8px;
     border-radius: $radius-sm;
     background: $color-fill;
@@ -614,7 +620,7 @@
   }
   .wk-dur-unit { font-size: $fs-nano; color: $color-text-secondary; }
   .wk-dur-ok { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark; padding: 2px 6px; flex-shrink: 0; }
-  .wk-dur-cancel { font-size: $fs-mini; color: $color-text-tertiary; padding: 2px 4px; flex-shrink: 0; }
+  .wk-dur-cancel { font-size: $fs-mini; color: $color-text-secondary; padding: 2px 4px; flex-shrink: 0; }
 
   .wk-sheet-eff {
     width: 100%;
@@ -769,7 +775,7 @@
     width: 20px;
     font-size: $fs-medium;
     font-weight: $fw-bold;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
     flex-shrink: 0;
   }
   .wk-fset-body { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -870,7 +876,7 @@
     gap: 12px;
   }
   .wk-panel-title { display: flex; flex-direction: column; gap: 2px; }
-  .wk-panel-close { padding: 4px 6px; font-size: $fs-medium; color: $color-text-secondary; }
+  .wk-panel-close { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px 0 12px; margin: -6px -6px 0 -12px; font-size: $fs-medium; color: $color-text-secondary; }
   .wk-panel-empty { display: block; padding: 12px 4px; text-align: center; line-height: 1.7; }
 
   .wk-note-input {
@@ -901,7 +907,7 @@
     &.danger { color: $color-danger; background: $color-danger-bg; border-color: transparent; }
   }
   /* 超级组的成员:说清楚按「上移」走的是整个组,不是一个动作 */
-  .wk-op-hint { font-size: $fs-mini; color: $color-text-tertiary; text-align: center; margin-top: -2px; }
+  .wk-op-hint { font-size: $fs-mini; color: $color-text-secondary; text-align: center; margin-top: -2px; }
 
   .wk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .wk-chip {
@@ -980,7 +986,7 @@
     gap: 12px;
   }
   .wk-rate-title { display: flex; flex-direction: column; gap: 2px; }
-  .wk-rate-close { padding: 6px; font-size: $fs-medium; color: $color-text-secondary; }
+  .wk-rate-close { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -6px; font-size: $fs-medium; color: $color-text-secondary; }
 
   .wk-rate-opts { display: flex; flex-direction: column; gap: 8px; }
   .wk-rate-opt {
@@ -993,7 +999,7 @@
     border: 1.5px solid transparent;
 
     &.active {
-      background: rgba(16, 185, 129, 0.07);
+      background: $color-primary-a10;
       border-color: $color-primary;
     }
   }

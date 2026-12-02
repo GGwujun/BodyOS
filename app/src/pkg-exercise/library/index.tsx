@@ -717,7 +717,7 @@ export default function ExerciseLibrary() {
                 {patternName(setup.item) ? ` · ${patternName(setup.item)}` : ''}
               </Text>
             </View>
-            <Text className="exlib-sheet-close" onClick={() => setSetup(null)}>‹</Text>
+            <Text className="exlib-sheet-close" onClick={() => setSetup(null)}>✕</Text>
           </View>
 
           {/* 新建训练日才要起名。留空就用计划页那套默认名(自主训练 N) */}
@@ -775,7 +775,7 @@ export default function ExerciseLibrary() {
               返回键关哪层)在微信里最容易出错,而这里要的就是「选一天」这一件事 */}
           {pickDay ? <>
             <View className="exlib-pick-head">
-              <Text className="exlib-pick-back" onClick={() => setPickDay(false)}>‹ 返回</Text>
+              <Text className="exlib-pick-back" onClick={() => setPickDay(false)}>← 返回</Text>
               <Text className="fs-h1">加到哪一天?</Text>
             </View>
 

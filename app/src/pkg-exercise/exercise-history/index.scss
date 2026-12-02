@@ -3,7 +3,7 @@
 /* ============ 动作记录(分包) ============ */
 .eh-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 30px;
 
   .eh-intro { display: flex; flex-direction: column; gap: 3px; }
@@ -26,14 +26,14 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .eh-legend { padding: 10px 0 10px 12px; font-size: $fs-nano; color: $color-text-tertiary; }
+  .eh-legend { padding: 10px 0 10px 12px; font-size: $fs-nano; color: $color-text-secondary; }
   .eh-foot { line-height: 1.7; }
 
   /* 指标切换 */
   .eh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .eh-chip {
     font-size: $fs-mini;
-    padding: 4px 12px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     background: $color-fill;
     color: $color-text-secondary;
@@ -52,7 +52,7 @@
     background: $color-bg-soft;
     border-radius: $radius-md;
   }
-  .eh-cell-k { font-size: $fs-nano; color: $color-text-secondary; }
+  .eh-cell-k { font-size: $fs-mini; color: $color-text-secondary; }
   .eh-cell-v {
     font-size: $fs-h2;
     font-weight: $fw-bold;
@@ -137,7 +137,7 @@
     width: 46px;
     flex-shrink: 0;
     font-size: $fs-mini;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
     font-variant-numeric: tabular-nums;
   }
   .eh-row-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }

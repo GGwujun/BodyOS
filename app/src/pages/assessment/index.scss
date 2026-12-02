@@ -8,15 +8,15 @@
   /* 开场横幅 */
   .intro-card {
     display: flex; flex-direction: column; align-items: center; gap: 8px;
-    padding: 26px 22px 22px; text-align: center;
+    padding: 24px 20px; text-align: center;
   }
   .intro-icon {
-    width: 56px; height: 56px; border-radius: 18px;
+    width: 56px; height: 56px; border-radius: $radius-panel;
     display: flex; align-items: center; justify-content: center;
     background: $color-primary-bg;
   }
   .intro-icon__img { width: 30px; height: 30px; display: block; }
-  .intro-title { font-size: $fs-h1; font-weight: 700; color: $color-text-primary; }
+  .intro-title { font-size: $fs-h1; font-weight: $fw-bold; color: $color-text-primary; }
   .intro-copy { font-size: $fs-mini; color: $color-text-secondary; line-height: 1.8; }
 
   /* 测评列表行 */
@@ -31,9 +31,9 @@
   }
   .as-icon__img { width: 24px; height: 24px; display: block; }
   .as-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; }
-  .as-name { font-size: $fs-medium; font-weight: 700; color: $color-text-primary; }
+  .as-name { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-primary; }
   .as-tag { font-size: $fs-mini; color: $color-text-secondary; }
-  .as-meta { font-size: $fs-nano; color: $color-text-tertiary; }
+  .as-meta { font-size: $fs-mini; color: $color-text-secondary; }
   .as-side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }
   .as-score { font-size: $fs-nano; color: $color-primary-dark; background: $color-primary-bg; border-radius: $radius-pill; padding: 3px 9px; }
   .as-score--empty { color: $color-text-tertiary; background: $color-fill; }
@@ -44,10 +44,10 @@
   .quiz-progress { display: flex; justify-content: space-between; align-items: center; }
   .quiz-head-right { display: flex; align-items: center; gap: 14px; }
   /* 出口给得小、给得灰:它要一直在,但不该和「下一题」抢注意力 */
-  .quiz-exit { font-size: $fs-small; color: $color-text-secondary; padding: 10px 4px; }
+  .quiz-exit { font-size: $fs-small; color: $color-text-secondary; padding: 12px 4px; min-height: 44px; display: inline-flex; align-items: center; }
   .quiz-exit:active { opacity: .6; }
-  .quiz-step { font-size: $fs-small; font-weight: 700; color: $color-text-primary; }
-  .quiz-pct { font-size: $fs-mini; color: $color-text-tertiary; }
+  .quiz-step { font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; }
+  .quiz-pct { font-size: $fs-mini; color: $color-text-secondary; }
   .quiz-bar { height: 6px; border-radius: $radius-pill; background: $color-fill; overflow: hidden; }
   .quiz-bar__fill { height: 100%; border-radius: $radius-pill; background: $color-primary-gradient; transition: width .3s ease; }
   .quiz-dim {
@@ -55,7 +55,7 @@
     font-size: $fs-nano; color: $color-primary-dark; background: $color-primary-bg;
     border-radius: $radius-pill; padding: 3px 10px;
   }
-  .quiz-title { font-size: $fs-h1; font-weight: 700; color: $color-text-primary; line-height: 1.5; }
+  .quiz-title { font-size: $fs-h1; font-weight: $fw-bold; color: $color-text-primary; line-height: 1.5; }
   .quiz-options { display: flex; flex-direction: column; gap: 9px; }
   .quiz-option {
     display: flex; align-items: center; justify-content: space-between;
@@ -64,7 +64,7 @@
     font-size: $fs-caption; color: $color-text-primary;
   }
   .quiz-option.active {
-    background: rgba(16, 185, 129, .07);
+    background: $color-primary-a10;
     border-color: $color-primary;
   }
   .quiz-check {
@@ -84,7 +84,7 @@
 
   /* 结果 */
   .result-page { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 20px 20px; }
-  .result-name { font-size: $fs-medium; font-weight: 700; color: $color-text-secondary; }
+  .result-name { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-secondary; }
   .score-ring {
     --score: 0deg;
     width: 128px; height: 128px; padding: 9px; border-radius: 50%;
@@ -96,11 +96,11 @@
     width: 100%; height: 100%; border-radius: 50%; background: $color-bg-card;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
-  .score-num { font-size: $fs-mega; line-height: 42px; font-weight: 700; color: $color-text-primary; }
-  .score-dim-label { font-size: $fs-nano; color: $color-text-tertiary; letter-spacing: 2px; }
-  .level-pill { font-size: $fs-caption; font-weight: 700; border-radius: $radius-pill; padding: 5px 18px; }
-  .level--green { color: $color-success; background: rgba(16, 185, 129, .12); }
-  .level--amber { color: $color-warning; background: rgba(245, 158, 11, .14); }
+  .score-num { font-size: $fs-mega; line-height: 42px; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: $ls-tight; }
+  .score-dim-label { font-size: $fs-mini; color: $color-text-secondary; letter-spacing: 2px; }
+  .level-pill { font-size: $fs-caption; font-weight: $fw-bold; border-radius: $radius-pill; padding: 5px 18px; }
+  .level--green { color: $color-success; background: $color-primary-a20; }
+  .level--amber { color: $color-warning; background: $color-warning-a12; }
   .level--red { color: $color-danger; background: $color-danger-bg; }
   .level-copy { font-size: $fs-small; color: $color-text-secondary; line-height: 1.7; text-align: center; }
 
@@ -109,16 +109,16 @@
   .dim-name { width: 40px; font-size: $fs-mini; color: $color-text-secondary; flex-shrink: 0; }
   .dim-track { flex: 1; height: 7px; border-radius: $radius-pill; background: $color-fill; overflow: hidden; }
   .dim-fill { height: 100%; border-radius: $radius-pill; background: $color-primary-gradient; transition: width .4s ease; }
-  .dim-value { width: 30px; text-align: right; font-size: $fs-mini; color: $color-text-tertiary; flex-shrink: 0; }
+  .dim-value { width: 30px; text-align: right; font-size: $fs-mini; color: $color-text-secondary; flex-shrink: 0; }
 
   .advice-block {
     width: 100%; background: $color-bg-soft; border-radius: $radius-md;
     padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
   }
-  .advice-title { font-size: $fs-small; font-weight: 700; color: $color-text-primary; }
+  .advice-title { font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; }
   .advice-group { display: flex; flex-direction: column; gap: 4px; }
-  .advice-dim { font-size: $fs-mini; font-weight: 700; color: $color-primary-dark; }
+  .advice-dim { font-size: $fs-mini; font-weight: $fw-bold; color: $color-primary-dark; }
   .advice-line { font-size: $fs-mini; color: $color-text-secondary; line-height: 1.7; }
 
-  .result-foot { font-size: $fs-nano; color: $color-text-tertiary; text-align: center; }
+  .result-foot { font-size: $fs-nano; color: $color-text-secondary; text-align: center; }
 }

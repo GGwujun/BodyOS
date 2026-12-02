@@ -3,7 +3,7 @@
 /* ============ 训练提醒(分包) ============ */
 .rm-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
 
   .rm-head { gap: 6px; }
 
@@ -94,7 +94,7 @@
   }
 
   .rm-picker {
-    padding: 7px 14px;
+    padding: 13px 16px;
     border: 1px solid $color-border;
     border-radius: $radius-pill;
     font-size: $fs-caption;

@@ -3,7 +3,7 @@
 /* ============ 详情弹层(固定定位,必须放在页面类外层,避免嵌套 padding 导致定位偏移) ============ */
 .recipes-mask {
   position: fixed; inset: 0;
-  background: rgba(23, 43, 41, .45); z-index: 1000;
+  background: $color-mask; z-index: 1000;
   display: flex; align-items: flex-end;
 }
 .recipes-detail-sheet {
@@ -26,7 +26,7 @@
 
   .meal-chips { display: flex; gap: 6px; }
   .chip {
-    flex: 1; text-align: center; padding: 7px 0;
+    flex: 1; text-align: center; padding: 11px 16px;
     border-radius: $radius-pill; font-size: $fs-mini;
     color: $color-text-secondary; background: $color-bg-card;
     border: 1px solid $color-border;
@@ -44,29 +44,29 @@
     display: flex; flex-direction: column; gap: 9px;
   }
   .recipe-head { display: flex; align-items: center; justify-content: space-between; }
-  .recipe-name { font-size: $fs-medium; font-weight: 700; color: $color-text-primary; }
-  .recipe-kcal { font-size: $fs-caption; font-weight: 700; color: $color-primary-dark; }
+  .recipe-name { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-primary; }
+  .recipe-kcal { font-size: $fs-caption; font-weight: $fw-bold; color: $color-primary-dark; }
   .recipe-macros { display: flex; gap: 6px; }
   .macro { font-size: $fs-nano; padding: 3px 8px; border-radius: $radius-sm; }
   .m-protein { color: $color-sky; background: $color-sky-bg; }
   .m-carb { color: $color-amber-dark; background: $color-amber-bg; }
   .m-fat { color: $color-rose; background: $color-danger-bg; }
   .recipe-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-  .recipe-tag { font-size: $fs-nano; color: $color-text-tertiary; background: $color-fill; border-radius: $radius-pill; padding: 3px 9px; }
+  .recipe-tag { font-size: $fs-nano; color: $color-text-secondary; background: $color-fill; border-radius: $radius-pill; padding: 3px 9px; }
   .tag-meal { color: $color-primary-dark; background: $color-primary-bg; }
 
   /* 详情弹层(定位样式在页面类外层) */
-  .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: $color-fill; margin: 0 auto; }
+  .sheet-handle { width: 36px; height: 4px; border-radius: $radius-pill; background: $color-fill; margin: 0 auto; }
   .detail-head { display: flex; align-items: center; gap: 12px; }
-  .detail-name { font-size: $fs-h2; font-weight: 700; color: $color-text-primary; }
-  .detail-kcal { font-size: $fs-hero; font-weight: 700; color: $color-primary-dark; }
-  .detail-kcal-unit { font-size: $fs-mini; font-weight: 600; color: $color-text-secondary; }
+  .detail-name { font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
+  .detail-kcal { font-size: $fs-hero; font-weight: $fw-bold; color: $color-primary-dark; letter-spacing: $ls-tight; }
+  .detail-kcal-unit { font-size: $fs-mini; font-weight: $fw-bold; color: $color-text-secondary; }
 
   .nutri-card {
     background: $color-bg-soft; border-radius: $radius-md;
     padding: 12px 14px; display: flex; flex-direction: column; gap: 7px;
   }
-  .nutri-title { font-size: $fs-small; font-weight: 700; color: $color-text-primary; }
+  .nutri-title { font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; }
   .nutri-line { font-size: $fs-mini; color: $color-text-secondary; line-height: 1.7; }
 
   /* 供能比环形图 + 图例 */
@@ -80,8 +80,8 @@
     width: 78px; height: 78px; border-radius: 50%; background: $color-bg-card;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
-  .donut__kcal { font-size: $fs-num; font-weight: 700; line-height: 24px; color: $color-text-primary; }
-  .donut__unit { font-size: $fs-nano; color: $color-text-tertiary; }
+  .donut__kcal { font-size: $fs-num; font-weight: $fw-bold; line-height: 24px; color: $color-text-primary; letter-spacing: $ls-tight; }
+  .donut__unit { font-size: $fs-nano; color: $color-text-secondary; }
   .nutri-legend { flex: 1; display: flex; flex-direction: column; gap: 9px; }
   .legend-row { display: flex; align-items: center; gap: 7px; }
   .legend-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
@@ -89,11 +89,11 @@
   .legend-pct { margin-left: auto; font-size: $fs-mini; color: $color-text-secondary; }
 
   /* 营养问答 */
-  .qa-card { background: rgba(16, 185, 129, .06); }
-  .qa-q { font-size: $fs-small; font-weight: 700; color: $color-primary-dark; line-height: 1.6; }
+  .qa-card { background: $color-primary-a10; }
+  .qa-q { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark; line-height: 1.6; }
   .qa-a { font-size: $fs-mini; color: $color-text-secondary; line-height: 1.75; }
 
-  .meal-pick-label { display: block; font-size: $fs-small; font-weight: 700; color: $color-text-primary; margin-top: 2px; }
+  .meal-pick-label { display: block; font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; margin-top: 2px; }
   .meal-pick { display: flex; gap: 6px; }
   .meal-pick .chip { flex: 1; }
 

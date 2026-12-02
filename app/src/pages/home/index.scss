@@ -7,7 +7,7 @@
   padding: 0 20px calc(96px + env(safe-area-inset-bottom));
   background: $color-bg;
   /* 顶部一层极淡的纸面高光 —— 让暖底不是一块死色 */
-  background-image: radial-gradient(120% 34% at 50% 0%, #fffdf8 0%, rgba(255, 253, 248, 0) 100%);
+  background-image: $color-page-glow;
   background-repeat: no-repeat;
   color: $color-text-primary;
   box-sizing: border-box;
@@ -51,7 +51,7 @@
 }
 .home-brand {
   font-size: $fs-title; line-height: 1.2; font-weight: $fw-bold;
-  color: $color-text-primary; letter-spacing: -.4px;
+  color: $color-text-primary; letter-spacing: $ls-tight;
 }
 .home-eyebrow-row {
   display: flex;
@@ -82,13 +82,13 @@
 .strip-days { flex: 1; display: flex; justify-content: space-between; }
 .strip-day {
   position: relative; width: 34px; height: 46px;
-  border-radius: 13px;
+  border-radius: $radius-panel;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   box-sizing: border-box;
 }
 .strip-day.today .strip-day__label { color: $color-primary-dark; font-weight: $fw-bold; }
 .strip-day.future { opacity: .35; }
-.strip-day.active { background: $color-primary; box-shadow: 0 6px 14px -8px rgba(23, 107, 85, .55); }
+.strip-day.active { background: $color-primary; box-shadow: $shadow-primary; }
 .strip-day.active .strip-day__label { color: rgba(255, 253, 247, .78); }
 .strip-day.active .strip-day__num { color: $color-text-inverse; }
 .strip-day__label { font-size: $fs-nano; color: $color-text-secondary; line-height: 1; }
@@ -110,7 +110,7 @@
 .steps-progress { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .steps-progress__track { height: 6px; border-radius: $radius-pill; background: $color-fill; overflow: hidden; }
 .steps-progress__fill { height: 100%; border-radius: $radius-pill; background: linear-gradient(90deg, $color-sky-pale, $color-sky-light); transition: width .4s ease; }
-.steps-progress__label { font-size: $fs-nano; color: $color-text-tertiary; }
+.steps-progress__label { font-size: $fs-mini; color: $color-text-secondary; }
 
 /* 错误提示 */
 .home-notice {
@@ -129,9 +129,9 @@
 }
 .card-heading {
   display: flex; align-items: center; justify-content: space-between;
-  font-size: 18px; font-weight: $fw-bold; color: $color-text-primary;
+  font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary;
 }
-.section-title { display: block; font-size: 18px; font-weight: $fw-bold; color: $color-text-primary; }
+.section-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
 /* 区块标题右侧那枚小箭头:颜色走 token(以前写在组件 props 里的 #8a958f,深色模式不翻页) */
 .card-heading .card-heading-arrow { color: $color-text-tertiary; }
 
@@ -140,7 +140,7 @@
    底子用极浅的绿,和下面的白卡分开一层,但颜色比主按钮弱,不抢视线 */
 .first-card {
   background: linear-gradient(135deg, $color-primary-bg 0%, $color-bg-card 100%);
-  border-color: rgba(23, 107, 85, .16);
+  border-color: $color-primary-a20;
   padding: 16px;
 }
 .first-main { display: flex; align-items: center; gap: 12px; }
@@ -165,16 +165,10 @@
   position: relative; display: flex; flex-direction: column; gap: 10px;
   overflow: hidden;
 }
-/* 该练了:浅鼠尾草底 + 右上角一团极淡的绿雾,不再是左边一道 4px 色条 */
+/* 该练了:浅鼠尾草底那一套和运动 tab 的主卡同源($color-due-*),两页一张脸 */
 .train-card.is-due {
-  background: linear-gradient(135deg, #f2f5ed 0%, #e4ebdf 100%);
-  border-color: #dde6d6;
-}
-.train-card.is-due::after {
-  content: ''; position: absolute; right: -36px; top: -52px;
-  width: 150px; height: 150px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(141, 174, 145, .30) 0%, rgba(141, 174, 145, 0) 70%);
-  pointer-events: none;
+  background: $color-due-bg;
+  border-color: $color-due-border;
 }
 .train-card.is-done { border-color: $color-border; }
 .train-card.is-off { background: $color-bg-soft; border-color: $color-border; }
@@ -185,12 +179,12 @@
 .train-icon-wrap {
   width: 48px; height: 48px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 50%; background: rgba(255, 254, 250, .86);
+  border-radius: 50%; background: $color-due-panel;
   box-shadow: 0 1px 2px rgba(23, 43, 41, .04);
 }
 .train-icon-wrap .train-state-icon { display: block; }
 .train-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.train-title { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: -.1px; }
+.train-title { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
 /* 副标题一行截断:它是配角,不能把右边的箭头挤出去 */
 .train-sub {
   font-size: $fs-mini; color: $color-text-secondary; line-height: 1.45;
@@ -216,7 +210,7 @@
 .live-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
 .live-action { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary-dark; }
 /* 「放弃」是不可逆的,热区补到 44px,颜色压到最轻 */
-.live-drop { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: $fs-mini; color: $color-text-tertiary; }
+.live-drop { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: $fs-mini; color: $color-text-secondary; }
 
 /* ============ 今日概览(完成度环 + 三行读数) ============ */
 .overview-main { display: flex; align-items: center; gap: 18px; }
@@ -245,7 +239,7 @@
 }
 .overview-ring__cap.is-start { left: 50%; top: 4.02%; }
 .overview-score {
-  font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: -1px;
+  font-size: $fs-display; line-height: 1; font-weight: $fw-bold; letter-spacing: $ls-tight;
   color: $color-text-primary; font-variant-numeric: tabular-nums;
 }
 .overview-ring.is-empty .overview-score { color: $color-text-disabled; }
@@ -261,10 +255,10 @@
 .ov-label { flex-shrink: 0; font-size: $fs-mini; color: $color-text-secondary; }
 .ov-value { display: flex; align-items: baseline; gap: 2px; min-width: 0; }
 .ov-value__num {
-  font-size: 17px; line-height: 1; font-weight: 700; letter-spacing: -.4px;
+  font-size: $fs-h2; line-height: 1; font-weight: $fw-bold; letter-spacing: $ls-tight;
   color: $color-text-primary; font-variant-numeric: tabular-nums;
 }
-.ov-value__unit { font-size: $fs-nano; color: $color-text-tertiary; white-space: nowrap; }
+.ov-value__unit { font-size: $fs-nano; color: $color-text-secondary; white-space: nowrap; }
 /* 体重涨跌:参考稿里是一枚小胶囊,不是一串带颜色的字。
    align-self:center 把胶囊从基线对齐里摘出来 —— 不然它会被数字的基线顶高一截 */
 .ov-delta {
@@ -303,13 +297,13 @@
   display: block;
   margin-top: 12px;
   font-size: $fs-nano;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
   line-height: 1.6;
 }
 .overview-net__v { color: $color-primary-dark; font-weight: $fw-bold; font-variant-numeric: tabular-nums; }
 .overview-net__v.is-pos { color: $color-warning; }
 
-.overview-note { display: block; margin-top: 10px; font-size: $fs-mini; line-height: 1.5; color: $color-text-tertiary; }
+.overview-note { display: block; margin-top: 10px; font-size: $fs-mini; line-height: 1.5; color: $color-text-secondary; }
 .overview-note.is-action { color: $color-primary-dark; font-weight: $fw-bold; }
 
 /* 每日分享卡的入口行:压一条发丝线,和上面的读数分开 */
@@ -327,11 +321,11 @@
 }
 .overview-dim__label { font-size: $fs-nano; color: $color-text-secondary; }
 .overview-dim__pair { display: flex; align-items: baseline; gap: 1px; }
-.overview-dim__value { font-size: $fs-h2; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.overview-dim__value { font-size: $fs-h2; line-height: 1; font-weight: $fw-bold; font-variant-numeric: tabular-nums; }
 .overview-dim__value--green { color: $color-primary; }
 .overview-dim__value--amber { color: $color-warning; }
 .overview-dim__value--slate { color: $color-slate-600; }
-.overview-dim__unit { font-size: $fs-nano; color: $color-text-tertiary; }
+.overview-dim__unit { font-size: $fs-nano; color: $color-text-secondary; }
 
 .overview-water {
   display: flex; align-items: center; justify-content: space-between;
@@ -370,7 +364,7 @@
 .habit-icon__img { width: 21px; height: 21px; display: block; }
 .habit-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .habit-title { font-size: $fs-medium; font-weight: $fw-medium; color: $color-text-primary; }
-.habit-desc { font-size: $fs-mini; color: $color-text-tertiary; }
+.habit-desc { font-size: $fs-mini; color: $color-text-secondary; }
 .habit-check {
   width: 22px; height: 22px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
@@ -382,8 +376,8 @@
 /* 「展开其余 N 项」—— 一行小字,不是按钮:它只是把设计稿没画的那两项收起来 */
 .habit-more {
   display: flex; align-items: center; justify-content: center; gap: 4px;
-  padding: 9px 0 4px;
-  font-size: $fs-mini; color: $color-text-tertiary;
+  min-height: 44px;
+  font-size: $fs-mini; color: $color-text-secondary;
   border-top: 1px solid $color-divider;
 }
 .habit-more__caret {
@@ -399,15 +393,16 @@
   gap: 12px;
 }
 .weight-head__copy { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.weight-range { font-size: $fs-nano; color: $color-text-tertiary; }
+.weight-range { font-size: $fs-nano; color: $color-text-secondary; }
 .weight-more {
-  flex-shrink: 0; padding: 6px 0 6px 12px;
+  flex-shrink: 0; display: inline-flex; align-items: center;
+  min-height: 44px; padding-left: 12px;
   font-size: $fs-mini; color: $color-text-secondary;
 }
 .weight-body { margin-top: 2px; }
 .weight-loading {
   display: block; padding: 16px 2px 6px;
-  font-size: $fs-mini; color: $color-text-tertiary;
+  font-size: $fs-mini; color: $color-text-secondary;
 }
 .weight-empty {
   display: flex; align-items: center; gap: 12px;
@@ -422,7 +417,7 @@
 .weight-empty__icon { width: 21px; height: 21px; display: block; }
 .weight-empty__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .weight-empty__title { font-size: $fs-caption; font-weight: $fw-medium; color: $color-text-primary; }
-.weight-empty__hint { font-size: $fs-nano; color: $color-text-tertiary; }
+.weight-empty__hint { font-size: $fs-nano; color: $color-text-secondary; }
 
 /* 新加的三块里能点的行:整行是热区,按下给一点反馈 */
 .ov-row,
@@ -436,8 +431,8 @@
 
 /* ============ 今日活动 ============ */
 .activity-stats { display: flex; gap: 56px; margin-top: 16px; }
-.activity-value { font-size: $fs-display; line-height: 1.1; font-weight: 700; letter-spacing: -1px; color: $color-text-primary; font-variant-numeric: tabular-nums; }
-.activity-unit { margin-left: 4px; color: $color-text-tertiary; font-size: $fs-nano; }
+.activity-value { font-size: $fs-display; line-height: 1.1; font-weight: $fw-bold; letter-spacing: $ls-tight; color: $color-text-primary; font-variant-numeric: tabular-nums; }
+.activity-unit { margin-left: 4px; color: $color-text-secondary; font-size: $fs-nano; }
 
 /* 空态:虚线软面板 */
 .activity-empty {
@@ -447,15 +442,15 @@
   background: $color-bg-soft;
 }
 .activity-empty__title { font-size: $fs-mini; color: $color-text-secondary; }
-.activity-empty__hint { font-size: $fs-nano; color: $color-text-tertiary; }
+.activity-empty__hint { font-size: $fs-nano; color: $color-text-secondary; }
 
 /* ============ 当前目标 ============ */
 .goal-row { margin-top: 16px; display: flex; align-items: baseline; gap: 10px; }
 .goal-name { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-primary; }
 .goal-name.is-empty { color: $color-text-secondary !important; }
-.goal-meta { color: $color-text-tertiary; font-size: $fs-nano; }
+.goal-meta { color: $color-text-secondary; font-size: $fs-nano; }
 .goal-detail { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; }
-.goal-caption { color: $color-text-tertiary; font-size: $fs-mini; }
+.goal-caption { color: $color-text-secondary; font-size: $fs-mini; }
 .goal-percent { color: $color-primary; font-size: $fs-small; font-weight: $fw-bold; font-variant-numeric: tabular-nums; }
 .goal-track {
   position: relative; height: 6px; margin-top: 8px; margin-bottom: 2px;
@@ -488,19 +483,7 @@
 
 /* ---- 深色模式:变量管不到的几处手写浅色(口径见 styles/tokens.scss 文件头) ---- */
 @media (prefers-color-scheme: dark) {
-  /* 顶部那层纸面高光换成主色微光 —— 白高光在深底上像一盏顶灯 */
-  .home-page {
-    background-image: radial-gradient(120% 34% at 50% 0%, rgba(63, 165, 132, .08) 0%, rgba(63, 165, 132, 0) 100%);
-  }
   /* 选中日:底变成了亮苔绿,标签跟着从米白翻成近墨 */
   .home-page .strip-day.active { box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .45); }
   .home-page .strip-day.active .strip-day__label { color: rgba(13, 33, 26, .75); }
-  .home-page .train-card.is-due {
-    background: linear-gradient(135deg, #232925 0%, #1d241f 100%);
-    border-color: #2e3a30;
-  }
-  .home-page .train-icon-wrap {
-    background: rgba(28, 33, 29, .86);
-    box-shadow: none;
-  }
 }

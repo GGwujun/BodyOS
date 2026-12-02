@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import Taro from '@tarojs/taro';
 import { Passed, ShieldOutlined, Replay, Wechat, Like, LinkOutlined } from '@taroify/icons';
 import { navigate } from '@/utils/nav';
+import { themedColor } from '@/utils/theme';
+import { THEME } from '@/constants/theme';
 import './index.scss';
 
 /** 08 Data Sources */
@@ -72,7 +74,7 @@ export default function DataSources() {
 
       {sources.map((s) => (
         <View key={s.provider} className="ds-card">
-          <View className="provider-icon">{s.provider === 'wechat' ? <Wechat /> : s.provider === 'apple_health' ? <Like color="#f43f5e" /> : <LinkOutlined />}</View>
+          <View className="provider-icon">{s.provider === 'wechat' ? <Wechat /> : s.provider === 'apple_health' ? <Like color={themedColor(THEME.rose)} /> : <LinkOutlined />}</View>
           <View className="provider-copy"><Text className="provider-name">{s.name}</Text><Text className="provider-status">{STATUS_LABELS[s.status]}{s.lastSyncAt ? ` · ${formatTime(s.lastSyncAt)}` : ''}</Text>{s.lastError && <Text className="provider-error">{s.lastError}</Text>}</View>
           <View className="provider-action">
             {s.status === 'disconnected' ? (

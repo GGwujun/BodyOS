@@ -251,7 +251,7 @@ export default function ExerciseNewPage() {
         </View>
       ) : (
         <Text className={`xn-pic-add${uploading ? ' is-busy' : ''}`} onClick={pickImage}>
-          {uploading ? '正在上传…' : '+ 拍下那台器械 / 从相册选一张'}
+          {uploading ? '正在上传…' : '＋ 拍下那台器械 / 从相册选一张'}
         </Text>
       )}
       <Text className="fs-mini text-secondary xn-hint">

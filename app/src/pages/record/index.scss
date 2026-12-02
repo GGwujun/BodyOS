@@ -7,7 +7,7 @@
      不是叠加而是覆盖,而页面样式在 app.wxss 之后加载,左右会真的变成 0 */
   padding-top: 4px;
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  gap: 14px;
+  gap: 16px;
 
   /* 页头:一句标题。原先右边那条「一键记录」去速记页 —— 速记页收掉后它是重复的门,连样式一起删了 */
   .record-header {
@@ -18,7 +18,7 @@
     padding: 2px 2px 4px;
   }
   .record-header-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-  .record-title { font-size: 28px; line-height: 1.32; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: -.7px; }
+  .record-title { font-size: $fs-hero; line-height: 1.32; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: $ls-tight; }
   /* 入口:设计稿是一列整行的卡片 —— 图标、标题/说明、右侧箭头。
      两列宫格更像工具面板,而这里每一行都是一个「要记的东西」,竖着读更快 */
   .entry-list { display: flex; flex-direction: column; gap: 9px; }
@@ -48,9 +48,9 @@
      全用主色浅底会让左边那一排图标糊成同一种绿(值住 tokens 的 tile-warm,深色自动切) */
   .entry-icon.warm { background: $color-tile-warm; }
   .entry-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-  .entry-name { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: -.1px; }
+  .entry-name { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
   .entry-desc {
-    color: $color-text-tertiary; font-size: $fs-mini;
+    color: $color-text-secondary; font-size: $fs-mini;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   /* 记过之后说明行换绿色 —— 那行字从「劝你记」变成「汇报今天」,颜色跟着换阵营 */
@@ -62,7 +62,7 @@
   }
 
   .section-kicker {
-    color: $color-text-tertiary; font-size: $fs-nano;
+    color: $color-text-tertiary; font-size: $fs-mini;
     letter-spacing: .08em; margin: 6px 2px -2px;
   }
 
@@ -83,11 +83,11 @@
   .source-icon.s2 { color: $color-amber-dark; background: $color-amber-bg; }
   .source-icon.s3 { color: $color-rose; background: $color-danger-bg; }
   .source-copy { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: $fs-caption; color: $color-text-primary; }
-  .source-copy text:last-child, .source-copy taro-text-core:last-child { font-size: $fs-nano; color: $color-text-tertiary; }
+  .source-copy text:last-child, .source-copy taro-text-core:last-child { font-size: $fs-mini; color: $color-text-secondary; }
   .source-ok { color: $color-primary; font-size: $fs-h2; }
   .source-empty { width: 9px; height: 9px; border: 1.5px solid $color-border-strong; border-radius: 50%; margin-right: 3px; }
 
-  .record-empty { padding: 20px; text-align: center; color: $color-text-tertiary; font-size: $fs-mini; }
+  .record-empty { padding: 20px; text-align: center; color: $color-text-secondary; font-size: $fs-mini; }
 
   /* 加载失败 */
   .record-load-error {
@@ -117,7 +117,7 @@
      (components/WeightSheet,首页那一份也是它),所以下面只留遮罩和壳 */
   .mask {
     position: fixed; inset: 0;
-    background: rgba(23, 43, 41, .46); z-index: 1000;
+    background: $color-mask; z-index: 1000;
     display: flex; align-items: flex-end;
   }
   /* 壳是 ScrollView(内容多了要能滚),给它一个高度上限,超了才滚 */
@@ -130,7 +130,7 @@
     box-shadow: 0 -12px 40px -20px rgba(23, 43, 41, .4);
   }
   .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: $color-fill; margin: 0 auto 16px; }
-  .sheet-title { display: block; font-size: $fs-h2; font-weight: 700; color: $color-text-primary; }
+  .sheet-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
 
   /* 补记昨天:入口是轻链接(不占目录),弹层里一行体重 + 一块喝水 */
   .backfill-link {

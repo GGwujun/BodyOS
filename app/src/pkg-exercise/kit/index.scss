@@ -3,7 +3,7 @@
 /* ============ 我的器材(分包) ============ */
 .kit-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
 
   .kt-intro { gap: 6px; }
 
@@ -46,7 +46,7 @@
   }
 
   .kt-input {
-    width: 120rpx;
+    width: 60px;
     text-align: right;
     font-size: $fs-h1;
     font-weight: $fw-bold;
@@ -63,7 +63,7 @@
   }
 
   .kt-chip {
-    padding: 5px 12px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -144,7 +144,7 @@
   }
 
   .kt-step-v {
-    min-width: 108rpx;
+    min-width: 54px;
     text-align: center;
     font-size: $fs-medium;
     font-weight: $fw-bold;
@@ -170,9 +170,9 @@
   }
 
   .kt-bell {
-    width: 82rpx;
-    height: 60rpx;
-    line-height: 60rpx;
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
     text-align: center;
     border-radius: $radius-md;
     font-size: $fs-small;
@@ -197,7 +197,7 @@
   }
 
   .kt-equip {
-    padding: 6px 12px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -221,7 +221,7 @@
   }
 
   .kt-prof {
-    padding: 6px 12px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -244,7 +244,7 @@
   }
 
   .kt-quick-btn {
-    padding: 7px 14px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-primary-dark;

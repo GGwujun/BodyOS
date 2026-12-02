@@ -9,7 +9,9 @@
  *  · 底走暖绿黑,不发蓝灰 —— 暖是这个品牌的底色,黑了也不能变冷
  *  · 主色反过来提亮:浅色模式里主色是压深的森林绿,深色底上再压深就成一坨,
  *    所以深色主色是亮一档的苔绿,「主色上的反色文字」跟着从象牙白翻成近黑
- *  · 文字对比度按 AA 小字 4.5:1 卡:secondary/tertiary 在卡片底上都过线;
+ *  · 文字对比度按 AA 小字 4.5:1 卡:secondary 浅色卡片底上 4.8:1 过线;
+ *    tertiary 实测只有 3.1:1,**不过线** —— 它只给装饰元素(箭头/圆点)和禁用态,
+ *    别拿来扛信息小字(2026-12-02 UI 审查修正;原注释「secondary/tertiary 都过线」是错的);
  *    text-disabled 是**故意**低对比(空值占位),两套模式都低,口径一致
  *  · 阴影从暖棕换成纯黑基 —— 深色界面上阴影靠「更黑」成立,带色反而发脏
  */
@@ -26,6 +28,19 @@ page {
   --color-primary-a20: rgba(23, 107, 85, .16);
 
   --color-sage: #8dae91;
+
+  /* 「该练了」主卡那一套(运动 tab hero 专用:渐变底/描边/动作清单软底) */
+  --color-due-bg: linear-gradient(135deg, #f2f5ed 0%, #e4ebdf 100%);
+  --color-due-border: #dde6d6;
+  --color-due-panel: rgba(255, 254, 250, .62);
+
+  /* 我的页 hero 渐变:比品牌渐变多一档更深的尾停,第一屏要「压得住」 */
+  --color-hero-profile: linear-gradient(150deg, #176b55 0%, #11503f 62%, #0d4537 100%);
+
+  /* 弹层遮罩 —— 全站唯一值(2026-12-02 从 .45/.46/.5 三个现配值收编) */
+  --color-mask: rgba(23, 43, 41, .46);
+  /* 页面顶部的纸面高光 —— 整段渐变就是一个 token(home/training/trends 三页共用) */
+  --color-page-glow: radial-gradient(120% 30% at 50% 0%, #fffdf8 0%, rgba(255, 253, 248, 0) 100%);
 
   /* 辅色 */
   --color-info: #4f7382;
@@ -64,6 +79,7 @@ page {
   --color-sky-pale: #8fbcc9;
   --color-sky-dark: #416c7e;
   --color-sky-bg: #e9f1f2;
+  --color-sky-border: #cfe3ea;
   --color-sky-a12: rgba(90, 140, 160, .12);
   --color-muscle-high: #8b7aa8;
   --color-muscle-low: #5c7fa3;
@@ -96,6 +112,17 @@ page {
     --color-primary-a20: rgba(63, 165, 132, .20);
 
     --color-sage: #8dae91;
+
+    /* 「该练了」主卡:浅鼠尾草翻成暖绿黑 */
+    --color-due-bg: linear-gradient(135deg, #232925 0%, #1d241f 100%);
+    --color-due-border: #2e3a30;
+    --color-due-panel: rgba(28, 33, 29, .66);
+
+    /* hero 翻成亮苔绿:上面的近墨胶囊/小字才成立(页内深色块翻的是字,不是底) */
+    --color-hero-profile: linear-gradient(150deg, #3fa584 0%, #35906f 62%, #2f8a6c 100%);
+
+    --color-mask: rgba(0, 0, 0, .55);
+    --color-page-glow: radial-gradient(120% 30% at 50% 0%, rgba(63, 165, 132, .08) 0%, rgba(63, 165, 132, 0) 100%);
 
     /* 辅色:全组提亮一档,浅底翻成同色系深底 */
     --color-info: #8fb3c2;
@@ -133,6 +160,7 @@ page {
     --color-sky-pale: #a9cbd5;
     --color-sky-dark: #a3c8d4;
     --color-sky-bg: #17262b;
+    --color-sky-border: #324b55;
     --color-sky-a12: rgba(127, 176, 194, .14);
     --color-muscle-high: #ab9cc6;
     --color-muscle-low: #84a8c8;

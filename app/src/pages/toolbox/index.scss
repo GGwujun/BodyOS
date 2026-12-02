@@ -2,10 +2,10 @@
 
 .toolbox-page {
   .toolbox-header { display: flex; flex-direction: column; gap: 5px; padding: 2px 2px 0; }
-  .toolbox-title { font-size: $fs-hero; line-height: $line-height-tight; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: -.5px; }
-  .toolbox-subtitle { font-size: $fs-mini; color: $color-text-tertiary; }
+  .toolbox-title { font-size: $fs-hero; line-height: $line-height-tight; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: $ls-tight; }
+  .toolbox-subtitle { font-size: $fs-mini; color: $color-text-secondary; }
 
-  .tb-section-title { font-size: 16px; font-weight: $fw-bold; color: $color-text-primary; }
+  .tb-section-title { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
 
   .tb-grid {
     display: flex;
@@ -27,7 +27,7 @@
   .tb-icon {
     width: 48px;
     height: 48px;
-    border-radius: 16px;
+    border-radius: $radius-panel;
     background: $color-primary-bg;
     display: flex;
     align-items: center;
@@ -45,8 +45,8 @@
   }
 
   .tb-desc {
-    font-size: 10px;
-    color: $color-text-tertiary;
+    font-size: $fs-nano;
+    color: $color-text-secondary;
     text-align: center;
     line-height: 1.4;
   }

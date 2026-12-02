@@ -650,7 +650,7 @@ export default function PlanBuild() {
                   >↓</Text>
                 </View>
                 <Text className="pb-item-swap" onClick={() => openPicker(ii)}>换</Text>
-                <Text className="pb-item-del" onClick={() => removeItem(ii)}>×</Text>
+                <Text className="pb-item-del" onClick={() => removeItem(ii)}>✕</Text>
               </View>
               <View className="pb-item-steps">
                 <Step text={`${it.sets} 组`} onStep={(d) => stepSets(ii, d)} />

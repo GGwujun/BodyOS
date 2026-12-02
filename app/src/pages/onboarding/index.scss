@@ -4,15 +4,15 @@
 .onboarding-page {
   background: $color-bg;
   padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
-  gap: 14px;
+  gap: 16px;
 
   /* 顶部进度条 */
-  .step-row { display: flex; align-items: center; gap: 10px; color: $color-primary; font-size: $fs-nano; }
+  .step-row { display: flex; align-items: center; gap: 10px; color: $color-primary; font-size: $fs-mini; }
   .step-row .step-track { height: 4px; flex: 1; background: $color-fill; border-radius: $radius-pill; overflow: hidden; }
   .step-track .step-bar { height: 100%; background: $color-primary-gradient; border-radius: $radius-pill; }
 
   .onboarding-head { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 2px; }
-  .onboarding-head text:first-child { font-size: $fs-title; font-weight: 700; color: $color-text-primary; letter-spacing: .3px; }
+  .onboarding-head text:first-child { font-size: $fs-title; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: $ls-tight; }
   .onboarding-head text:last-child { font-size: $fs-mini; color: $color-text-secondary; }
   /* 第 3 步要核对的那两行(目标 · 周期、目标数值)以前落在 first-child/last-child 中间,
      用的是 page 的 16px 正文色 —— 比标题还抢眼,而真正该看的提示才是 12px 灰的。
@@ -26,13 +26,14 @@
     border-radius: $radius-md; padding: 12px 14px;
   }
 
-  /* 目标数值的常选项:能点一下就别让人打字 —— 第 2 步是整个漏斗掉人最多的地方 */
+  /* 目标数值的常选项:能点一下就别让人打字 —— 第 2 步是整个漏斗掉人最多的地方,
+     热区给到 40+(掉人最多的地方更不能让手指打滑) */
   .target-chips { display: flex; gap: 8px; margin-top: 2px; }
   .target-chip {
-    flex: 1; text-align: center; padding: 9px 0;
+    flex: 1; text-align: center; padding: 14px 0;
     border: 1px solid $color-border; border-radius: $radius-pill;
     background: $color-bg-card; color: $color-text-secondary;
-    font-size: $fs-mini; line-height: 1;
+    font-size: $fs-mini; line-height: 1.2;
   }
   .target-chip.active {
     border-color: $color-primary; background: $color-primary-bg;
@@ -53,7 +54,7 @@
     &:last-child { border-bottom: none; }
   }
   .confirm-row .confirm-val { font-size: $fs-body; font-weight: $fw-bold; color: $color-primary-dark; }
-  .confirm-hint { text-align: center; font-size: $fs-mini; color: $color-text-tertiary; }
+  .confirm-hint { text-align: center; font-size: $fs-mini; color: $color-text-secondary; }
 
   /* 目标选项 */
   .goal-list { display: flex; flex-direction: column; gap: 10px; }
@@ -67,14 +68,14 @@
   .goal-option .goal-copy { flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .goal-option text:first-child { font-size: $fs-medium; font-weight: $fw-bold; color: $color-text-primary; }
   .goal-option.active text:first-child { color: $color-primary-dark; }
-  .goal-option text:last-child { font-size: $fs-nano; color: $color-text-secondary; }
+  .goal-option text:last-child { font-size: $fs-mini; color: $color-text-secondary; }
 
   /* 周期选择 */
   .duration-title { font-size: $fs-mini; font-weight: $fw-bold; color: $color-slate-600; margin-top: 4px; }
   .duration-row { display: flex; gap: 8px; }
   .duration-row text {
     flex: 1; text-align: center; border: 1px solid $color-border;
-    border-radius: $radius-pill; padding: 8px 0; font-size: $fs-mini;
+    border-radius: $radius-pill; padding: 13px 0; font-size: $fs-mini;
     color: $color-text-secondary; background: $color-bg-card;
   }
   .duration-row .active { background: $color-primary; color: $color-text-inverse; border-color: $color-primary; font-weight: $fw-bold; }

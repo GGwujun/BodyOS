@@ -31,7 +31,7 @@
     font-size: $fs-title;
     font-weight: $fw-bold;
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    letter-spacing: $ls-tight;
     color: $color-text-primary;
   }
   .pv-hdr-sub { font-size: $fs-mini; color: $color-text-secondary; }
@@ -132,7 +132,7 @@
     font-size: $fs-hero;
     font-weight: $fw-bold;
     line-height: 1.18;
-    letter-spacing: -0.02em;
+    letter-spacing: $ls-tight;
     color: $color-text-inverse;
   }
   .pv-today-meta {
@@ -205,7 +205,7 @@
     font-size: $fs-hero;
     font-weight: $fw-bold;
     line-height: 1.2;
-    letter-spacing: -0.02em;
+    letter-spacing: $ls-tight;
     color: $color-text-primary;
   }
   .pv-rest-meta { font-size: $fs-small; color: $color-text-secondary; }
@@ -238,7 +238,7 @@
     background: $color-bg-soft;
   }
   .pv-seg-item {
-    padding: 5px 14px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -299,7 +299,7 @@
     font-weight: $fw-bold;
     color: $color-primary-dark;
   }
-  .pv-week-tail { flex-shrink: 0; font-size: $fs-h2; line-height: 1; color: $color-text-tertiary; }
+  .pv-week-tail { flex-shrink: 0; font-size: $fs-h2; line-height: 1; color: $color-text-secondary; }
   .pv-extras-title { display: block; padding: 8px 0 2px; }
 
   /* ============ 轮转 ============ */
@@ -395,7 +395,7 @@
     padding: 8px 4px 0;
   }
   .pv-routines-head-l { display: flex; align-items: baseline; gap: 8px; }
-  .pv-routines-count { font-size: $fs-mini; color: $color-text-tertiary; }
+  .pv-routines-count { font-size: $fs-mini; color: $color-text-secondary; }
   .pv-routines-acts { display: flex; align-items: center; gap: 14px; }
   .pv-newbtn {
     display: flex;
@@ -425,7 +425,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .pv-routine-when { font-size: $fs-nano; color: $color-text-tertiary; }
+  .pv-routine-when { font-size: $fs-nano; color: $color-text-secondary; }
   .pv-routine.is-open .pv-day-chev {
     transform: rotate(90deg);
     color: $color-primary-dark;
@@ -461,7 +461,7 @@
     padding-left: 52px;
   }
   .pv-routine-op {
-    padding: 4px 10px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -479,7 +479,7 @@
     bottom: 0;
     left: 0;
     z-index: 130;
-    background: rgba(23, 43, 41, 0.45);
+    background: $color-mask;
   }
   .pv-sheet {
     position: fixed;
@@ -528,7 +528,7 @@
     width: 22px;
     height: 22px;
     box-sizing: border-box;
-    border-radius: 6px;
+    border-radius: $radius-sm;
     border: 1px solid $color-border;
 
     &.on {
@@ -543,7 +543,7 @@
   .pv-sheet-ops { display: flex; gap: 8px; padding-top: 12px; }
   .pv-sheet-btn {
     flex: 1;
-    padding: 10px 0;
+    padding: 13px 0;
     text-align: center;
     border-radius: $radius-pill;
     font-size: $fs-small;
@@ -736,7 +736,7 @@
   .pv-tool-group__title {
     padding: 2px 0 4px;
     font-size: $fs-nano;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
     letter-spacing: 1px;
   }
   .pv-tool {
@@ -747,6 +747,6 @@
   }
   .pv-tool__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .pv-tool__name { font-size: $fs-caption; font-weight: $fw-medium; color: $color-text-primary; }
-  .pv-tool__desc { font-size: $fs-nano; color: $color-text-tertiary; }
+  .pv-tool__desc { font-size: $fs-nano; color: $color-text-secondary; }
   .pv-tool__arrow { flex-shrink: 0; font-size: $fs-body; color: $color-text-tertiary; }
 }

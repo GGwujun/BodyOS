@@ -3,7 +3,7 @@
 /* ============ 训练记录(全部分包) ============ */
 .lh-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 30px;
 
   .lh-top {
@@ -16,7 +16,7 @@
   /* 训练日筛选 —— 和动作库/计划编辑器同一身 chip(三处都是「筛一批东西」) */
   .lh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .lh-chip {
-    padding: 5px 11px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -40,7 +40,7 @@
     padding: 12px 0 2px;
     font-size: $fs-mini;
     font-weight: $fw-bold;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
 
     &:first-child { padding-top: 2px; }
   }
@@ -62,11 +62,14 @@
     background: $color-info-bg;
   }
   .lh-off-text { font-size: $fs-caption; color: $color-text-secondary; }
-  .lh-off-op { align-self: flex-start; padding: 6px 0 2px; font-size: $fs-mini; color: $color-info; font-weight: $fw-medium; }
+  .lh-off-op { display: inline-flex; align-items: center; min-height: 40px; padding: 0 2px; font-size: $fs-mini; color: $color-info; font-weight: $fw-medium; }
 
   .lh-more {
-    display: block;
-    padding: 14px 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 6px 0;
     text-align: center;
     font-size: $fs-small;
     color: $color-info;

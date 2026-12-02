@@ -5,7 +5,7 @@
 .water-quick { display: block; }
 
 .water-status { display: flex; align-items: baseline; gap: 6px; margin: 18px 0 10px; }
-.water-amount { font-size: $fs-emoji; font-weight: 700; color: $color-primary-dark; }
+.water-amount { font-size: $fs-emoji; font-weight: $fw-bold; color: $color-primary-dark; letter-spacing: $ls-tight; }
 .water-goal { font-size: $fs-small; color: $color-text-secondary; }
 .water-done {
   font-size: $fs-nano; color: $color-success; background: $color-primary-a10;
@@ -21,14 +21,14 @@
   height: 100%; border-radius: $radius-pill;
   background: linear-gradient(90deg, $color-sky-pale, $color-sky-light); transition: width .3s ease;
 }
-.water-pct { display: block; margin-top: 6px; font-size: $fs-nano; color: $color-text-tertiary; }
+.water-pct { display: block; margin-top: 6px; font-size: $fs-nano; color: $color-text-secondary; }
 
 .water-chips { display: flex; gap: 8px; margin-top: 16px; }
 .water-chip {
   flex: 1; text-align: center; padding: 10px 0;
-  background: rgba(14, 165, 233, .08); color: $color-sky-dark;
-  border: 1px solid rgba(14, 165, 233, .25); border-radius: $radius-md;
-  font-size: $fs-small; font-weight: 600;
+  background: $color-sky-a12; color: $color-sky-dark;
+  border: 1px solid $color-sky-border; border-radius: $radius-md;
+  font-size: $fs-small; font-weight: $fw-bold;
 }
 .water-chip.is-busy { opacity: .5; }
 
@@ -40,11 +40,11 @@
 /* 「添加」和上面那排档位是一个蓝(手输只是四个档位之外的补漏,不是主路),
    所以做成浅底描边而不是实心 —— 实心会跟「点一下就记上」的档位抢注意力 */
 .water-custom .water-add {
-  flex-shrink: 0; font-weight: 600;
-  color: $color-sky-dark; background: rgba(14, 165, 233, .08);
-  border: 1px solid rgba(14, 165, 233, .25);
+  flex-shrink: 0; font-weight: $fw-bold;
+  color: $color-sky-dark; background: $color-sky-a12;
+  border: 1px solid $color-sky-border;
 }
 .water-reset {
   display: block; margin-top: 6px; padding: 12px 0; font-size: $fs-nano;
-  color: $color-text-tertiary; text-decoration: underline;
+  color: $color-text-secondary; text-decoration: underline;
 }

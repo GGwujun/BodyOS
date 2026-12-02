@@ -4,7 +4,7 @@
 .training-page {
   background: $color-bg;
   /* 和首页同一层极淡的纸面高光 —— 两个 tab 之间切换时底色要接得上 */
-  background-image: radial-gradient(120% 30% at 50% 0%, #fffdf8 0%, rgba(255, 253, 248, 0) 100%);
+  background-image: $color-page-glow;
   background-repeat: no-repeat;
   gap: 16px;
   padding-bottom: 30px;
@@ -39,12 +39,15 @@
     min-height: 44px;   /* 手指够得着的最小高度,和首页那个「放弃」一样 */
     padding: 0 10px;
     font-size: $fs-mini;
-    color: $color-text-tertiary;
+    /* tertiary 在卡片底上只有 3.1:1,不过 AA —— 可点的字一律 secondary(弱化靠位置和字号,不靠看不清) */
+    color: $color-text-secondary;
   }
 
   /* ---- 今天这一套 ---- */
-  /* 该练了:浅鼠尾草渐变 + 右上角一团绿雾,不再是左边一道色条。
-     其余三种状态退回中性纸面 —— 左描边表达「这是今天」,而只有该练了才配得上这点强调 */
+  /* 该练了:浅鼠尾草渐变(色值住 tokens.scss 的 due 那组),不再是左边一道色条。
+     原先渐变之上还叠了叶图和一团绿雾,三层太多 —— 2026-12-02 审查后雾层摘掉,
+     「出门前摘掉一件」。其余三种状态退回中性纸面 —— 左描边表达「这是今天」,
+     而只有该练了才配得上这点强调 */
   .tr-hero {
     position: relative;
     overflow: hidden;
@@ -60,18 +63,12 @@
     pointer-events: none;
   }
   .tr-hero.is-due {
-    background: linear-gradient(135deg, #f2f5ed 0%, #e4ebdf 100%);
-    border-color: #dde6d6;
-  }
-  .tr-hero.is-due::after {
-    content: ''; position: absolute; right: -40px; top: -56px;
-    width: 160px; height: 160px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(141, 174, 145, .30) 0%, rgba(141, 174, 145, 0) 70%);
-    pointer-events: none;
+    background: $color-due-bg;
+    border-color: $color-due-border;
   }
   .tr-hero.is-off { background: $color-bg-soft; }
   /* WXSS 不支持 `*` 通配选择器(微信开发者工具会直接报编译错误),
-     这里把 Hero 的四个直接子块逐个列出来,抬高一层避开右上角那团绿雾 */
+     这里把 Hero 的四个直接子块逐个列出来,抬高一层避开右上角那幅叶图 */
   .tr-hero-head,
   .tr-hero-items,
   .tr-go,
@@ -85,7 +82,7 @@
   .tr-hero-icon__img { width: 44px; height: 44px; display: block; }
   .tr-hero-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
   /* 这一页的标题:比别处的大一档 —— 它是整页的主角,而下面那个按钮是它的下一步 */
-  .tr-hero-title { font-size: 26px; font-weight: $fw-bold; color: $color-text-primary; line-height: 1.2; letter-spacing: -.5px; }
+  .tr-hero-title { font-size: $fs-hero; font-weight: $fw-bold; color: $color-text-primary; line-height: 1.2; letter-spacing: $ls-tight; }
   .tr-hero-sub { font-size: $fs-small; color: $color-text-secondary; line-height: 1.5; }
 
   /* 今天要练的动作压成一行:名字是有用的,编号/组次不是这一屏要回答的 */
@@ -93,7 +90,7 @@
     display: block;
     padding: 9px 12px;
     border-radius: $radius-panel;
-    background: rgba(255, 254, 250, .62);
+    background: $color-due-panel;
     font-size: $fs-mini; color: $color-text-secondary;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
@@ -104,7 +101,7 @@
   .tr-op {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
+    min-height: 44px;   /* 触达热区的最低门槛,和 tr-live-drop 同一条规矩 */
     font-size: $fs-small;
     color: $color-text-secondary;
   }
@@ -131,8 +128,9 @@
   .tr-cardio-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
   .tr-kinds { display: flex; gap: 8px; }
   .tr-kind {
-    flex: 1; padding: 9px 0; text-align: center;
-    font-size: $fs-caption; color: $color-text-primary;
+    /* 和 live 页的 live-kind 同一副尺寸 —— 同一个「选类型」控件,两页不能两个样 */
+    flex: 1; padding: 12px 0; text-align: center;
+    font-size: $fs-medium; color: $color-text-primary;
     border: 1px solid $color-border; border-radius: $radius-md;
     background: $color-bg-card;
 
@@ -166,7 +164,7 @@
   .tr-resume-drop {
     display: inline-flex; align-items: center;
     min-height: 44px;   /* 手指够得着的最小高度,和 tr-live-drop 同一条规矩 */
-    font-size: $fs-mini; color: $color-text-tertiary;
+    font-size: $fs-mini; color: $color-text-secondary;
   }
 
   /* ---- 底层:步数行(最轻,一行文字,没连上时右端那半句是门) ---- */
@@ -179,8 +177,8 @@
   /* ---- 这周 ---- */
   .tr-week { display: flex; flex-direction: column; gap: 12px; }
   .tr-week-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .tr-week-title { font-size: 17px; font-weight: $fw-bold; color: $color-text-primary; }
-  .tr-week-meta { font-size: $fs-mini; color: $color-text-tertiary; }
+  .tr-week-title { font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
+  .tr-week-meta { font-size: $fs-mini; color: $color-text-secondary; }
   .tr-week-row { display: flex; align-items: flex-start; justify-content: space-between; }
   .tr-day {
     flex: 1;
@@ -189,7 +187,7 @@
     align-items: center;
     gap: 7px;
   }
-  .tr-day-label { font-size: $fs-mini; color: $color-text-tertiary; }
+  .tr-day-label { font-size: $fs-mini; color: $color-text-secondary; }
   /* 今天那一格的字给颜色 —— 一圈描边在这排小格子上看不清 */
   .tr-day.is-today .tr-day-label { color: $color-primary-dark; font-weight: $fw-bold; }
   /* 没有记号的那天**也画一个点**:空着的话一排里缺几格,看起来像渲染坏了。
@@ -213,7 +211,7 @@
   .tr-day.is-today .tr-day-dot.is-done,
   .tr-day.is-today .tr-day-dot.is-off,
   .tr-day.is-today .tr-day-dot.is-moved { box-shadow: 0 0 0 3px $color-primary-a20; }
-  .tr-week-total { display: block; font-size: $fs-mini; color: $color-text-tertiary; }
+  .tr-week-total { display: block; font-size: $fs-mini; color: $color-text-secondary; }
 
   /* ---- 页尾入口 ---- */
   .tr-links { display: flex; flex-direction: column; gap: 0; }
@@ -235,7 +233,7 @@
   .tr-link-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .tr-link-name { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: -.1px; }
   .tr-link-desc {
-    font-size: $fs-mini; color: $color-text-tertiary;
+    font-size: $fs-mini; color: $color-text-secondary;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .tr-link-arrow { flex-shrink: 0; font-size: $fs-body; color: $color-text-tertiary; }
@@ -243,14 +241,4 @@
 
 @media (min-width: 600px) { .training-page { max-width: 430px; margin: 0 auto; } }
 
-/* ---- 深色模式:变量管不到的几处手写浅色(口径见 styles/tokens.scss 文件头) ---- */
-@media (prefers-color-scheme: dark) {
-  .training-page {
-    background-image: radial-gradient(120% 30% at 50% 0%, rgba(63, 165, 132, .08) 0%, rgba(63, 165, 132, 0) 100%);
-  }
-  .training-page .tr-hero.is-due {
-    background: linear-gradient(135deg, #232925 0%, #1d241f 100%);
-    border-color: #2e3a30;
-  }
-  .training-page .tr-hero-items { background: rgba(28, 33, 29, .66); }
-}
+/* 顶光/is-due 那几处深色覆盖已收进 tokens(page-glow 与 due 组),不再页内手写 */

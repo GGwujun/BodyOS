@@ -3,7 +3,7 @@
 /* ============ 导出与备份(分包) ============ */
 .bk-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
 
   .bk-head { gap: 6px; }
 
@@ -39,7 +39,7 @@
 
   .bk-act {
     flex: 1;
-    height: 34px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -61,7 +61,7 @@
     background: $color-bg-soft;
     border-radius: $radius-md;
     padding: 8px;
-    font-size: $fs-nano;
+    font-size: $fs-mini;
     line-height: 16px;
     color: $color-text-secondary;
   }

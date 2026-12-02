@@ -6,7 +6,7 @@
    和「我这周练了多少」是两件事。 */
 .me-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 30px;
 
   .me-intro { display: flex; flex-direction: column; gap: 5px; }
@@ -48,7 +48,7 @@
     }
   }
   .me-chip-name { font-size: $fs-mini; font-weight: $fw-medium; color: $color-text-primary; }
-  .me-chip-count { font-size: $fs-nano; color: $color-text-tertiary; }
+  .me-chip-count { font-size: $fs-nano; color: $color-text-secondary; }
 
   .me-tip { line-height: 1.6; }
 
@@ -66,7 +66,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    height: 40px;
+    height: 44px;
     border-radius: $radius-pill;
     background: $color-bg-card;
     border: 1px solid $color-border;
@@ -86,16 +86,16 @@
     display: flex;
     align-items: center;
     font-size: $fs-mini;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 
   .me-scroll--filters { margin-top: -2px; }
   .me-filter-row { display: inline-flex; gap: 8px; padding: 2px 0; }
   .me-filter-chip {
     flex: none;
-    height: 32px;
-    line-height: 30px;
-    padding: 0 13px;
+    height: 40px;
+    line-height: 38px;
+    padding: 0 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -133,7 +133,7 @@
     justify-content: center;
     color: $color-text-tertiary;
   }
-  .me-row-thumb-t { font-size: 22px; line-height: 1; }
+  .me-row-thumb-t { font-size: $fs-h1; line-height: 1; }
   .me-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .me-row-main { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .me-row-name { font-size: $fs-medium; font-weight: $fw-bold; line-height: 1.35; color: $color-text-primary; }
@@ -142,16 +142,16 @@
     border-radius: $radius-pill;
     font-size: $fs-nano;
     line-height: 1.5;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
     background: $color-bg-soft;
 
     &.is-primary { color: $color-primary-dark; background: $color-primary-bg; }
   }
-  .me-row-sub { font-size: $fs-mini; line-height: 1.5; color: $color-text-tertiary; }
+  .me-row-sub { font-size: $fs-mini; line-height: 1.5; color: $color-text-secondary; }
   .me-plan {
     flex: none;
-    height: 28px;
-    padding: 0 10px;
+    height: 40px;
+    padding: 0 14px;
     display: flex;
     align-items: center;
     border-radius: $radius-pill;
@@ -166,7 +166,7 @@
   .me-none-title { font-size: $fs-medium; font-weight: $fw-bold; }
   .me-fuzzy { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; }
   .me-fuzzy-chip {
-    padding: 4px 10px;
+    padding: 11px 12px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-primary-dark;
@@ -193,5 +193,5 @@
   .me-empty-icon { width: 46px; height: 46px; display: block; }
 
   .me-foot { line-height: 1.7; padding: 0 4px; }
-  .me-credit { padding: 2px 4px 8px; font-size: $fs-nano; color: $color-text-tertiary; }
+  .me-credit { padding: 2px 4px 8px; font-size: $fs-nano; color: $color-text-secondary; }
 }

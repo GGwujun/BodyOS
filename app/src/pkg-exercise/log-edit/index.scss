@@ -3,7 +3,7 @@
 /* ============ 补录 / 修改训练(分包) ============ */
 .le-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 30px;
 
   .le-empty {
@@ -30,7 +30,7 @@
 
   .le-days { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
   .le-chip {
-    padding: 5px 11px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -88,11 +88,11 @@
     flex-shrink: 0;
     padding: 1px 6px;
     border-radius: $radius-pill;
-    font-size: $fs-nano;
+    font-size: $fs-mini;
     color: $color-primary-dark;
     background: $color-primary-bg;
   }
-  .le-row-del { font-size: $fs-mini; color: $color-danger; padding: 2px 4px; flex-shrink: 0; }
+  .le-row-del { display: inline-flex; align-items: center; align-self: stretch; min-height: 40px; padding: 0 8px; font-size: $fs-mini; color: $color-danger; flex-shrink: 0; }
 
   .le-set {
     display: flex;
@@ -141,7 +141,7 @@
   .le-step-unit { font-size: $fs-nano; font-weight: $fw-regular; color: $color-text-secondary; margin-left: 1px; }
   .le-step-bw { min-width: 38px; }
 
-  .le-set-del { font-size: $fs-small; color: $color-text-tertiary; padding: 2px 4px; }
+  .le-set-del { display: inline-flex; align-items: center; align-self: stretch; min-height: 40px; padding: 0 8px; font-size: $fs-small; color: $color-text-secondary; }
 
   .le-addset { font-size: $fs-mini; color: $color-info; padding: 8px 0 2px; }
 
@@ -177,7 +177,7 @@
 .le-mask {
   position: fixed;
   left: 0; top: 0; right: 0; bottom: 0;
-  background: rgba(23, 43, 41, 0.5);
+  background: $color-mask;
   z-index: 110;
 }
 

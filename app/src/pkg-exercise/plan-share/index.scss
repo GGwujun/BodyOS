@@ -3,7 +3,7 @@
 /* ============ 计划分享(分包) ============ */
 .ps-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
 
   .ps-head { gap: 6px; }
 
@@ -57,7 +57,7 @@
     background: $color-bg-soft;
     border-radius: $radius-md;
     padding: 8px;
-    font-size: $fs-nano;
+    font-size: $fs-mini;
     line-height: 18px;
     color: $color-text-secondary;
   }

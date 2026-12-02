@@ -8,7 +8,7 @@
   padding: 12px 0 4px;
 
   .howto-chip {
-    padding: 3px 10px;
+    padding: 11px 12px;
     border-radius: $radius-pill;
     font-size: $fs-nano;
     color: $color-text-secondary;
@@ -83,7 +83,7 @@
   /* 署名跟着图走(许可要求)。放页脚不行 —— 训练页速查栏根本没有页脚 */
   &__credit {
     font-size: $fs-nano;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 }
 
@@ -129,7 +129,7 @@
 
   &__hint {
     font-size: $fs-nano;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 }
 

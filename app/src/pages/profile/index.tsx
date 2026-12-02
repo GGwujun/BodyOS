@@ -185,7 +185,7 @@ export default function ProfilePage(){
       <Text className="sheet-title">编辑身体信息</Text>
       <Text className="diet-help">出生日期、身高、体重都填上，才能算出基础代谢和每日消耗；留空会清除对应信息。</Text>
       <Field label="性别（用于公式）"><Picker mode="selector" range={GENDERS.map(g=>g.label)} value={genderIdx} onChange={e=>setGenderIdx(Number(e.detail.value))}><View className="picker-value">{GENDERS[genderIdx].label}</View></Picker></Field>
-      <Field label="出生日期"><Picker mode="date" end={todayStr()} value={birth} onChange={e=>setBirth(String(e.detail.value))}><View className="picker-value">{birth||'请选择出生日期'}</View></Picker>{birth&&<Text onClick={()=>setBirth('')}>清除</Text>}</Field>
+      <Field label="出生日期"><Picker mode="date" end={todayStr()} value={birth} onChange={e=>setBirth(String(e.detail.value))}><View className="picker-value">{birth||'请选择出生日期'}</View></Picker>{birth&&<Text className="row-act fs-mini text-secondary" onClick={()=>setBirth('')}>清除</Text>}</Field>
       <Field label="身高 (cm)"><Input className="form-input" type="digit" value={height} onInput={e=>setHeight(e.detail.value)} placeholder="请输入身高"/></Field>
       <Field label="体重 (kg)"><Input className="form-input" type="digit" value={weight} onInput={e=>setWeight(e.detail.value)} placeholder="请输入体重（公斤）"/></Field>
       <Field label="活动水平"><Picker mode="selector" range={ACTIVITY.map(a=>a.label)} value={actIdx} onChange={e=>setActIdx(Number(e.detail.value))}><View className="picker-value">{ACTIVITY[actIdx].label}</View></Picker></Field>

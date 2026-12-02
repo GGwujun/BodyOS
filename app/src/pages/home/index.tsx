@@ -779,7 +779,7 @@ export default function Home() {
       {isToday && <View className="dashboard-card insight-card" onClick={toggleInsight}>
         <View className="insight-head">
           <Text className="section-title">今日解读</Text>
-          <View className={`insight-chevron${insightOpen ? ' is-open' : ''}`}><ArrowDown size={16} color="#8a958f" /></View>
+          <View className={`insight-chevron${insightOpen ? ' is-open' : ''}`}><ArrowDown size={16} color={themedColor(THEME.muted)} /></View>
         </View>
         {insightOpen && insightLoading && <Text className="insight-loading">正在生成解读…</Text>}
         {insightOpen && !insightLoading && insightError && <Text className="insight-error" onClick={(e) => { e.stopPropagation(); regenInsight(); }}>{insightError}，点击重试</Text>}

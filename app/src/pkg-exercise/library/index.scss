@@ -3,7 +3,7 @@
 /* ============ 动作库(分包) ============ */
 .exlib-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
 
   /* ===== 页头 =====
      参考项目首屏先是一句「练习 / 共 N 个动作」,然后才是搜索。
@@ -22,7 +22,7 @@
   }
   .ex-head-n {
     font-size: $fs-mini;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 
   /* ===== 搜索框 + 「按肌肉看」=====
@@ -40,7 +40,7 @@
     align-items: center;
     flex: 1;
     min-width: 0;
-    height: 40px;
+    height: 44px;
     border-radius: $radius-pill;
     background: $color-bg-card;
     border: 1px solid $color-border;
@@ -117,7 +117,7 @@
   .ex-filter {
     flex: 1;
     min-width: 0;
-    height: 40px;
+    height: 44px;
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -202,7 +202,7 @@
   }
 
   .ex-opt {
-    padding: 8px 14px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     background: $color-bg-soft;
     border: 1px solid transparent;
@@ -245,7 +245,7 @@
       align-items: center;
       justify-content: center;
       border-radius: 50%;
-      background: rgba(255, 255, 255, .72);
+      background: $color-bg-card;
       font-size: $fs-nano;
       color: $color-primary-dark;
     }
@@ -263,8 +263,8 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 30px;
-    padding: 0 12px;
+    height: 40px;
+    padding: 0 14px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -329,7 +329,7 @@
     &-s {
       font-size: $fs-mini;
       line-height: 1.5;
-      color: $color-text-tertiary;
+      color: $color-text-secondary;
     }
 
     &-go {
@@ -345,7 +345,7 @@
     padding: 0 4px;
     font-size: $fs-mini;
     line-height: 1.6;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 
   /* ===== 分组列表 ===== */
@@ -396,7 +396,7 @@
   .ex-group-count {
     flex: none;
     font-size: $fs-mini;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 
   .ex-group-more {
@@ -436,7 +436,7 @@
 
   .ex-result-n {
     font-size: $fs-mini;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 
   .ex-result-reset {
@@ -456,7 +456,7 @@
     text-align: center;
     font-size: $fs-mini;
     line-height: 1.6;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
 
     &--tap {
       color: $color-primary-dark;
@@ -554,7 +554,7 @@
     justify-content: center;
   }
 
-  .ex-thumb-t { font-size: 22px; line-height: 1; color: $color-text-tertiary; }
+  .ex-thumb-t { font-size: $fs-h1; line-height: 1; color: $color-text-tertiary; }
 
   .ex-row-body {
     display: flex;
@@ -605,7 +605,7 @@
   .ex-row-sub {
     font-size: $fs-mini;
     line-height: 1.5;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 }
 
@@ -769,7 +769,7 @@
 
   .exlib-day-sub {
     font-size: $fs-nano;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 
   .exlib-day-tail {
@@ -779,7 +779,7 @@
     color: $color-primary-dark;
   }
 
-  .exlib-day.is-has .exlib-day-tail { color: $color-text-tertiary; }
+  .exlib-day.is-has .exlib-day-tail { color: $color-text-secondary; }
 
   .exlib-pick-empty {
     display: flex;
@@ -844,6 +844,6 @@
   .ex-credit {
     padding: 6px 4px 18px;
     font-size: $fs-nano;
-    color: $color-text-tertiary;
+    color: $color-text-secondary;
   }
 }

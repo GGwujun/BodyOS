@@ -1629,7 +1629,7 @@ export default function Workout() {
                   value={nearestRestIdx(restRemain)}
                   onChange={(e) => pickRestSec(REST_ADJUST[Number(e.detail.value)] ?? 60)}
                 >
-                  <Text className="wk-focus-rest-t">{rest.readyAt != null ? '歇够了 ⌄' : `${fmtDuration(restRemain)} ⌄`}</Text>
+                  <Text className="wk-focus-rest-t">{rest.readyAt != null ? '歇够了 ▾' : `${fmtDuration(restRemain)} ▾`}</Text>
                 </Picker>
                 <Text className="fs-mini wk-focus-rest-k">
                   {/* 暂停中必须**说出来**:数字停住不动,不说的话看起来就是表坏了 */}

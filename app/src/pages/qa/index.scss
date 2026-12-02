@@ -1,32 +1,35 @@
 @import '../../styles/variables.scss';
 
+/* ============ 问答页 ============
+   2026-12-02 从 rpx 整页迁到 px + token:这页当年是从旧模板抄的,
+   rpx/裸色/22px 圆圈箭头和全站不是一个体系 */
 .qa-page {
   .daily-card {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(16, 185, 129, 0.02));
-    border: 1rpx solid rgba(16, 185, 129, 0.18);
+    background: linear-gradient(135deg, $color-primary-a10, transparent);
+    border: 1px solid $color-primary-border;
   }
 
   .daily-badge {
-    font-size: 22rpx;
+    font-size: $fs-nano;
     color: $color-text-inverse;
     background: $color-primary;
-    border-radius: 999rpx;
-    padding: 4rpx 16rpx;
-    font-weight: 600;
+    border-radius: $radius-pill;
+    padding: 3px 10px;
+    font-weight: $fw-bold;
   }
 
   .daily-q {
     display: block;
-    font-size: 32rpx;
-    font-weight: 600;
-    color: #065f46;
+    font-size: $fs-body;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
     line-height: 1.5;
     margin-top: 4px;
   }
 
   .daily-a {
     display: block;
-    font-size: 26rpx;
+    font-size: $fs-small;
     color: $color-slate-600;
     line-height: 1.8;
     margin-top: 6px;
@@ -38,24 +41,25 @@
     gap: 8px;
   }
 
+  /* 分类胶囊:全站 chip 的统一口径(11px 上下边,命中区 40+) */
   .qa-chip {
-    font-size: 24rpx;
+    font-size: $fs-mini;
     color: $color-slate-600;
     background: $color-bg-card;
-    border: 1rpx solid $color-border;
-    border-radius: 999rpx;
-    padding: 6rpx 20rpx;
+    border: 1px solid $color-border;
+    border-radius: $radius-pill;
+    padding: 11px 16px;
 
     &.active {
       color: $color-primary-dark;
       border-color: $color-primary;
-      background: rgba(16, 185, 129, 0.08);
-      font-weight: 600;
+      background: $color-primary-a10;
+      font-weight: $fw-bold;
     }
   }
 
   .qa-item {
-    border-bottom: 1rpx solid $color-fill;
+    border-bottom: 1px solid $color-fill;
     padding: 16px 0;
 
     &:last-child {
@@ -69,47 +73,51 @@
 
   .qa-q {
     flex: 1;
-    font-size: 28rpx;
-    font-weight: 500;
+    font-size: $fs-caption;
+    font-weight: $fw-medium;
     color: $color-text-primary;
     line-height: 1.5;
   }
 
+  /* 手风琴的 +/− 圆徽:视觉 28px,命中区外扩到 44 —— 整行本来就跟着点 */
   .qa-arrow {
     flex-shrink: 0;
-    width: 44rpx;
-    height: 44rpx;
+    position: relative;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     background: $color-fill;
     color: $color-slate-600;
-    font-size: 30rpx;
+    font-size: $fs-medium;
     display: flex;
     align-items: center;
     justify-content: center;
     text-align: center;
     margin-left: 8px;
+
+    &::after { content: ''; position: absolute; inset: -8px; }
   }
 
   .qa-body {
     margin-top: 10px;
     background: $color-bg-soft;
     border-radius: $radius-sm;
-    padding: 14rpx 20rpx;
+    padding: 8px 12px;
   }
 
   .qa-cat-tag {
     display: inline-block;
-    font-size: 20rpx;
+    font-size: $fs-nano;
     color: $color-sky;
-    background: rgba(2, 132, 199, 0.08);
-    border-radius: 6rpx;
-    padding: 2rpx 10rpx;
-    margin-bottom: 6rpx;
+    background: $color-sky-a12;
+    border-radius: $radius-sm;
+    padding: 2px 8px;
+    margin-bottom: 6px;
   }
 
   .qa-a {
     display: block;
-    font-size: 26rpx;
+    font-size: $fs-small;
     color: $color-slate-600;
     line-height: 1.8;
   }

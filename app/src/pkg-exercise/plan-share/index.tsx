@@ -144,7 +144,7 @@ export default function PlanSharePage() {
       <View className="card ps-block">
         <Text className="ps-title">导入一份计划</Text>
         <Text className="fs-mini text-secondary ps-note">
-          把别人发来的计划粘在这里。默认是**加进**你的计划(不动现在的内容);
+          把别人发来的计划粘在这里。默认是「加进」你的计划(不动现在的内容);
           想整份换掉,读出来之后选「替换当前计划」。
         </Text>
         <View className="ps-actions">

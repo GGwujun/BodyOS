@@ -16,7 +16,7 @@
     position: relative; overflow: hidden;
     box-shadow: $shadow-primary;
   }
-  .score-value { font-size: $fs-mega; font-weight: 700; color: $color-text-inverse; line-height: 1.15; letter-spacing: 1px; }
+  .score-value { font-size: $fs-mega; font-weight: $fw-bold; color: $color-text-inverse; line-height: 1.15; letter-spacing: $ls-tight; }
   .score-card .fs-mini, .score-card .fs-caption { color: rgba(255, 255, 255, .85); }
 
   /* 往期切换 */
@@ -48,7 +48,9 @@
   }
   .report-row:last-child { border-bottom: none; }
   .report-row .fs-caption { display: flex; align-items: center; gap: 6px; color: $color-text-secondary; }
-  .fs-h1 { display: flex; align-items: center; gap: 6px; font-size: $fs-medium; }
+  /* 段落标题:15px。以前是页内覆写全局 .fs-h1 —— 覆写会跟着 fs-h1 类跑到
+     别的页面语义里,收成本页自己的类,想改多大都不波及外头 */
+  .report-title { display: flex; align-items: center; gap: 6px; font-size: $fs-medium; font-weight: $fw-medium; }
 
   .win-card { display: flex; flex-direction: column; gap: 6px; }
   .issue-card { display: flex; flex-direction: column; gap: 6px; }

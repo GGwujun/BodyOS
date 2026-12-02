@@ -103,9 +103,10 @@ view, text {
   }
 
   /* 行内小按钮(列表行右侧那种)。以前这些位置写的是 `<Button size="mini">` ——
-     `size` 只改原生的内边距和字号,底色和圆角还是原生的,和旁边的胶囊不是一套长相 */
+     `size` 只改原生的内边距和字号,底色和圆角还是原生的,和旁边的胶囊不是一套长相。
+     40px 高:34 的实际命中区只有两行高的一半,列表行本来就撑得起 40 */
   &--mini {
-    height: 34px;
+    height: 40px;
     padding: 0 16px;
     font-size: $fs-mini;
   }
@@ -175,9 +176,7 @@ view, text {
 .source-row,
 .recipe-card,
 .meal-recipe,
-.quick-more,
 .strip-day,
-.ph-cell,
 .as-row,
 .cache-row,
 .quick-weigh,
@@ -198,9 +197,7 @@ view, text {
 .source-row:active,
 .recipe-card:active,
 .meal-recipe:active,
-.quick-more:active,
 .strip-day:active,
-.ph-cell:active,
 .as-row:active,
 .cache-row:active,
 /* 补漏:这几处确实是能点的(首页「今天改练/今天不练」「放弃那一场」「重新生成」,

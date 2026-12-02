@@ -40,13 +40,13 @@
   width: 76px;
   height: 76px;
   margin-bottom: 18px;
-  border-radius: 26px;
+  border-radius: $radius-lg;
   background: $color-primary;
   box-shadow: $shadow-hero;
 }
 .boot-logo-text {
   font-size: $fs-emoji;
-  font-weight: 600;
+  font-weight: $fw-bold;
   color: $color-text-inverse;
 }
 .boot-name {
@@ -72,7 +72,7 @@
 .boot-tip {
   margin-top: 10px;
   font-size: $fs-mini;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
 }
 @keyframes boot-spin {
   to {
@@ -84,7 +84,7 @@
 .weui-tabbar__item > span {
   width: 24px;
   height: 24px;
-  color: #8a958f;
+  color: $color-text-secondary;
   font-family: 'vant-icon', sans-serif;
   font-size: $fs-num;
   line-height: 24px;
@@ -94,7 +94,7 @@
 .weui-tabbar__item > span::before { display: inline-block; }
 .weui-tabbar__item:nth-child(1) > span::before { content: '\e6ca'; }
 .weui-tabbar__item:nth-child(2) > span::before { content: '\e72a'; }
-.weui-tabbar__item:nth-child(3) > span::before { content: '+'; font-family: Arial, sans-serif; font-weight: 400; }
+.weui-tabbar__item:nth-child(3) > span::before { content: '+'; font-family: Arial, sans-serif; font-weight: $fw-regular; }
 .weui-tabbar__item:nth-child(4) > span::before { content: '\e688'; }
 .weui-tabbar__item:nth-child(5) > span::before { content: '\e736'; }
 .weui-tabbar__item:nth-child(3) > span {
@@ -106,7 +106,7 @@
   color: $color-text-inverse;
   font-size: $fs-display;
   line-height: 36px;
-  box-shadow: 0 5px 14px rgba(23, 107, 85, .28);
+  box-shadow: $shadow-primary;
 }
 .weui-tabbar__item:nth-child(3) .weui-tabbar__label { display: none; }
 .weui-tabbar__item.weui-bar__item_on > span { color: $color-primary; }

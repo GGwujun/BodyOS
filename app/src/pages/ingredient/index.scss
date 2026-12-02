@@ -1,5 +1,7 @@
 @import '../../styles/variables.scss';
 
+/* ============ 配料表解读页 ============
+   2026-12-02 从 rpx 整页迁到 px + token(和问答页同一批旧模板出身) */
 .ing-page {
   .intro-card {
     display: flex;
@@ -13,7 +15,7 @@
   .intro-icon {
     width: 56px;
     height: 56px;
-    border-radius: 18px;
+    border-radius: $radius-panel;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -31,8 +33,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 26rpx;
-    font-weight: 600;
+    font-size: $fs-h2;
+    font-weight: $fw-bold;
     color: $color-amber-dark;
   }
 
@@ -46,7 +48,7 @@
     align-items: center;
     gap: 10px;
     padding: 12px 0;
-    border-bottom: 1rpx solid $color-fill;
+    border-bottom: 1px solid $color-fill;
 
     &:last-child {
       border-bottom: none;
@@ -55,12 +57,12 @@
 
   .ing-no {
     flex-shrink: 0;
-    width: 40rpx;
-    height: 40rpx;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background: $color-fill;
     color: $color-text-secondary;
-    font-size: 22rpx;
+    font-size: $fs-nano;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -69,33 +71,33 @@
     &.is-top {
       background: $color-amber-bg;
       color: $color-amber-dark;
-      font-weight: 600;
+      font-weight: $fw-bold;
     }
   }
 
   .ing-name {
     flex: 1;
-    font-size: 26rpx;
+    font-size: $fs-small;
     color: $color-text-primary;
     word-break: break-all;
   }
 
   .ing-flag {
     flex-shrink: 0;
-    font-size: 20rpx;
+    font-size: $fs-nano;
     color: $color-amber-dark;
     background: $color-amber-bg;
     border-radius: $radius-sm;
-    padding: 2rpx 10rpx;
+    padding: 2px 8px;
   }
 
   .note-row {
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    padding: 12rpx 16rpx;
+    padding: 8px 12px;
     border-radius: $radius-sm;
-    margin-top: 12rpx;
+    margin-top: 8px;
 
     &--warn {
       background: $color-warning-bg;
@@ -114,11 +116,11 @@
 
   .note-dot {
     flex-shrink: 0;
-    width: 32rpx;
-    height: 32rpx;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     color: $color-text-inverse;
-    font-size: 22rpx;
+    font-size: $fs-nano;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -127,7 +129,7 @@
 
   .note-text {
     flex: 1;
-    font-size: 24rpx;
+    font-size: $fs-mini;
     line-height: 1.6;
   }
 

@@ -188,7 +188,7 @@ export default function KitPage() {
           })}
         </View>
         <View className="kt-quick">
-          <Text className="kt-quick-btn" onClick={addOne}>+ 新建一套</Text>
+          <Text className="kt-quick-btn" onClick={addOne}>＋ 新建一套</Text>
           <Text className="kt-quick-btn" onClick={renameCur}>改名</Text>
           {profs.length > 1 && <Text className="kt-quick-btn" onClick={removeCur}>删掉这套</Text>}
         </View>

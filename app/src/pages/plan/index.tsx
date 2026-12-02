@@ -159,7 +159,7 @@ export default function PlanPage() {
                 <View className="info-row">
                   <Text className="ir-label">{isChange ? `${dirLabel}目标` : '目标体重'}</Text>
                   <Text className="ir-value ir-value--green">
-                    {isChange ? `${fmtKg(startWeight)} ➜ ${fmtKg(plan?.targetWeight)}` : fmtKg(goal.targetValue)} 公斤
+                    {isChange ? `${fmtKg(startWeight)} → ${fmtKg(plan?.targetWeight)}` : fmtKg(goal.targetValue)} 公斤
                   </Text>
                 </View>
               )}
@@ -186,7 +186,7 @@ export default function PlanPage() {
               ? <Text className="info-note">基础代谢按 Mifflin-St Jeor 公式估算，随体重记录更新。</Text>
               : <>
                 <Text className="info-note">补全出生日期、身高、体重后，才能估算基础代谢和每日消耗。</Text>
-                <Text className="pending-link" onClick={openBodyEditor}>去完善身体信息 »</Text>
+                <Text className="pending-link" onClick={openBodyEditor}>去完善身体信息 ›</Text>
               </>}
 
             <View className="plan-ops">
@@ -231,7 +231,7 @@ export default function PlanPage() {
                 </View>
               </View>
               {startWeight == null && <Text className="progress-note">目标开始时暂无体重记录，记录一次即可生成初始体重。</Text>}
-              <Text className="pending-link" onClick={() => { track('plan_record_open', 'other'); setSheetOpen(true); }}>记一次体重 »</Text>
+              <Text className="pending-link" onClick={() => { track('plan_record_open', 'other'); setSheetOpen(true); }}>记一次体重 ›</Text>
             </View>
           )}
 
@@ -241,7 +241,7 @@ export default function PlanPage() {
             {suggestKcal == null ? (
               <>
                 <Text className="diet-note">补全出生日期、身高、体重后，可按基础代谢估算每日摄入并推荐食谱。</Text>
-                <Text className="pending-link" onClick={openBodyEditor}>去完善身体信息 »</Text>
+                <Text className="pending-link" onClick={openBodyEditor}>去完善身体信息 ›</Text>
               </>
             ) : (
               <>

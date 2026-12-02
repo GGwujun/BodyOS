@@ -3,7 +3,7 @@
 /* ============ 新建 / 编辑自定义动作(分包) ============ */
 .xn-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
 
   .xn-intro {
     .fs-caption { margin-top: 4px; }
@@ -57,9 +57,12 @@
   }
 
   .xn-pic-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     font-size: $fs-small;
     color: $color-primary-dark;
-    padding: 2px 8px;
+    padding: 0 8px;
 
     &--del { color: $color-danger; }
   }
@@ -84,7 +87,7 @@
   }
 
   .xn-chip {
-    padding: 6px 13px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -129,7 +132,7 @@
       flex: none;
       min-width: 42px;
       text-align: center;
-      padding: 5px 10px;
+      padding: 11px 10px;
       border-radius: $radius-pill;
       font-size: $fs-mini;
       color: $color-text-secondary;

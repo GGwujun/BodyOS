@@ -238,7 +238,7 @@ export default function Training() {
           </View>
         ) : (
           <Button className="btn btn--primary btn--block tr-go" onClick={() => navigate(view.href)}>
-            {view.action} →
+            {view.action} ›
           </Button>
         )}
 

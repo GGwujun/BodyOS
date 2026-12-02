@@ -15,7 +15,7 @@
   display: block;
   margin-top: 4px;
   font-size: $fs-nano;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
 
   &.is-on {
     color: $color-primary-dark;
@@ -34,5 +34,5 @@
 
 .chart-empty-text {
   font-size: $fs-mini;
-  color: $color-text-tertiary;
+  color: $color-text-secondary;
 }

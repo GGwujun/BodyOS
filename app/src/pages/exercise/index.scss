@@ -21,7 +21,7 @@
   }
   .ex-add:active { opacity: .8; }
   .ex-add-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-primary-dark; }
-  .ex-add-s { font-size: $fs-nano; color: $color-text-secondary; }
+  .ex-add-s { font-size: $fs-mini; color: $color-text-secondary; }
   /* 手动那行 —— 次一级:软底细边,绿色留给「实时记录」那扇正门(docs/10) */
   .ex-add--manual {
     background: $color-bg-soft;
@@ -56,7 +56,8 @@
   .ex-item:last-child { border-bottom: 0; }
   /* 有氧那行:距离 · 配速 · 坡度,比「来源:手动」先看到 */
   .ex-cardio { display: block; color: $color-primary-dark; }
-  .ex-del { color: $color-text-tertiary; font-size: $fs-mini; white-space: nowrap; }
+  /* 删除:行内动作,tertiary 3.1:1 不过 AA —— 动作字给 secondary,克制靠它缩在行尾 */
+  .ex-del { color: $color-text-secondary; font-size: $fs-mini; white-space: nowrap; }
 
   .btn--primary { background: $color-primary !important; border-color: $color-primary !important; }
 
@@ -64,7 +65,7 @@
   .trk-mask {
     position: fixed; inset: 0; z-index: 1000;
     display: flex; align-items: flex-end;
-    background: rgba(23, 43, 41, .46);
+    background: $color-mask;
   }
 
   .trk-card {

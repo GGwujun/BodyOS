@@ -3,7 +3,7 @@
 /* ============ 计划编辑器(分包) ============ */
 .pe-page {
   background: $color-bg;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 30px;
 
   .pe-intro { display: flex; flex-direction: column; gap: 4px; }
@@ -49,7 +49,7 @@
     border: 1px solid $color-info-border;
   }
   .pe-toggle {
-    padding: 5px 13px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -67,6 +67,7 @@
     flex-shrink: 0;
   }
   .pe-op {
+    position: relative;
     width: 28px;
     height: 28px;
     border-radius: $radius-sm;
@@ -75,6 +76,8 @@
     line-height: 28px;
     font-size: $fs-small;
     color: $color-text-primary;
+    /* 28px 只是视觉,命中区外扩到 44 */
+    &::after { content: ''; position: absolute; inset: -8px; }
 
     &:active { background: $color-border; }
     &.off { color: $color-text-tertiary; background: $color-bg-soft; }
@@ -140,7 +143,7 @@
 .pe-mask {
   position: fixed;
   left: 0; top: 0; right: 0; bottom: 0;
-  background: rgba(23, 43, 41, 0.5);
+  background: $color-mask;
   z-index: 110;
 }
 
@@ -169,7 +172,8 @@
     gap: 12px;
   }
   .pe-sheet-title { display: flex; flex-direction: column; gap: 2px; }
-  .pe-sheet-close { padding: 4px 6px; font-size: $fs-medium; color: $color-text-secondary; }
+  /* 关闭字给的热区比视觉大一圈(负 margin 抵掉多出来的 padding) */
+  .pe-sheet-close { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px 0 12px; margin: -6px -6px 0 -12px; font-size: $fs-medium; color: $color-text-secondary; }
 
   /* 参数行 */
   .pe-field {
@@ -197,6 +201,7 @@
     gap: 8px;
   }
   .pe-step-btn {
+    position: relative;
     width: 28px;
     height: 28px;
     border-radius: $radius-sm;
@@ -206,6 +211,8 @@
     line-height: 26px;
     font-size: $fs-medium;
     color: $color-text-primary;
+    /* 28px 只是视觉,命中区外扩到 44 */
+    &::after { content: ''; position: absolute; inset: -8px; }
 
     &:active { background: $color-fill; }
   }
@@ -229,10 +236,13 @@
     padding: 2px 2px 0;
   }
   .pe-sheet-op {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     font-size: $fs-caption;
     color: $color-info;
     font-weight: $fw-medium;
-    padding: 4px 2px;
+    padding: 0 2px;
 
     &.off { color: $color-text-tertiary; }
     &.danger { color: $color-danger; }
@@ -249,7 +259,7 @@
   /* 休息时间那一排:紧跟「组间休息」步进器,收一点上边距 */
   .pe-rest-chips { margin-top: -4px; padding-bottom: 6px; }
   .pe-chip {
-    padding: 5px 11px;
+    padding: 11px 16px;
     border-radius: $radius-pill;
     font-size: $fs-mini;
     color: $color-text-secondary;
@@ -286,7 +296,8 @@
     text-align: center;
     font-size: $fs-h2;
     line-height: 32px;
-    color: $color-text-tertiary;
+    /* 未点亮用描边色:像没勾的圈,而不是「灰到看不清」 */
+    color: $color-border-strong;
 
     &.is-on { color: $color-warning; }
   }

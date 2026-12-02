@@ -180,7 +180,7 @@ export default function WeeklyReport() {
           </View>
 
           <View className="card">
-            <Text className="fs-h1">关键数据</Text>
+            <Text className="report-title">关键数据</Text>
             {data.changes.length === 0 && <Text className="fs-mini text-secondary">暂无变化数据</Text>}
             {data.changes.map((c, i) => (
               <View key={i} className="report-row">
@@ -191,7 +191,7 @@ export default function WeeklyReport() {
           </View>
 
           <View className="card win-card">
-            <Text className="fs-h1 text-brand"><GoldCoinOutlined /> 做得好</Text>
+            <Text className="report-title text-brand"><GoldCoinOutlined /> 做得好</Text>
             {data.wins.length === 0 && <Text className="fs-mini text-secondary">{isCurrentWeek ? '本周继续努力' : '当期暂无亮点'}</Text>}
             {data.wins.map((w, i) => (
               <Text key={i} className="fs-caption">· {w}</Text>
@@ -199,7 +199,7 @@ export default function WeeklyReport() {
           </View>
 
           <View className="card issue-card">
-            <Text className="fs-h1 text-warning"><FireOutlined /> 需改进</Text>
+            <Text className="report-title text-warning"><FireOutlined /> 需改进</Text>
             {data.issues.length === 0 && <Text className="fs-mini text-secondary">没有明显问题</Text>}
             {data.issues.map((is, i) => (
               <Text key={i} className="fs-caption">· {is}</Text>
@@ -207,7 +207,7 @@ export default function WeeklyReport() {
           </View>
 
           <View className="card ai-card">
-            <Text className="fs-h1 text-info"><BulbOutlined /> 总结与下周行动</Text>
+            <Text className="report-title text-info"><BulbOutlined /> 总结与下周行动</Text>
             {data.actions.length === 0 && <Text className="fs-mini text-secondary">保持现有节奏</Text>}
             {data.actions.map((a, i) => (
               <Text key={i} className="fs-caption">{i + 1}. {a}</Text>
