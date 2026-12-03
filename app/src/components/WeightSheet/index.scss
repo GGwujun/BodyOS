@@ -1,53 +1,116 @@
 @import '../../styles/variables.scss';
 
-/* 记录体重底部弹层 —— 首页 / 记录 / 体重数据 / 方案 / 训练中 共用一份 */
+/* 记录体重底部弹层 —— 首页 / 记录 / 体重数据 / 方案 / 训练中 共用一份。
+   字色/底色优先取首页 C·A 的 --hm-*;在还没改版的页面上退回全局 token,
+   同一个弹层不会在两种页面里长出两种长相。 */
 .ws-mask {
   position: fixed; inset: 0;
-  background: $color-mask; z-index: 1000;
+  background: var(--hm-mask, var(--color-mask));
+  z-index: 1000;
   display: flex; align-items: flex-end;
 }
 .ws-sheet {
-  width: 100%; background: $color-bg-card;
-  border-radius: $radius-lg $radius-lg 0 0;
-  padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+  --ws-card: var(--hm-card, var(--color-bg-card));
+  --ws-soft: var(--hm-soft, var(--color-bg-soft));
+  --ws-line: var(--hm-line, var(--color-border));
+  --ws-divider: var(--hm-divider, var(--color-divider));
+  --ws-handle: var(--hm-line-strong, var(--color-border-strong));
+  --ws-ink: var(--hm-ink, var(--color-text-primary));
+  --ws-ink2: var(--hm-ink2, var(--color-text-secondary));
+  --ws-ink3: var(--hm-ink3, var(--color-text-tertiary));
+  --ws-green: var(--hm-green, var(--color-primary));
+  --ws-on-green: var(--hm-on-green, var(--color-text-inverse));
+
+  width: 100%; background: var(--ws-card);
+  border-radius: 26px 26px 0 0;
+  padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
   box-sizing: border-box;
+  box-shadow: 0 -24px 54px -28px rgba(0, 0, 0, .4);
 }
-.ws-handle { width: 36px; height: 4px; border-radius: $radius-pill; background: $color-fill; margin: 0 auto 16px; }
-.ws-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
-.ws-input-row { display: flex; align-items: center; gap: 12px; margin: 20px 0 24px; }
+.ws-handle {
+  width: 38px; height: 4px; margin: 0 auto 10px;
+  border-radius: $radius-pill; background: var(--ws-handle); opacity: .75;
+}
+.ws-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ws-title {
+  display: block;
+  font-family: 'STSong', 'Songti SC', 'Noto Serif SC', 'SimSun', serif;
+  font-size: 20px; line-height: 1.1; font-weight: 600;
+  color: var(--ws-ink);
+}
+.ws-sub { display: block; margin-top: 2px; font-size: 9px; color: var(--ws-ink3); }
+/* 关闭是 30px 的圆钮(设计稿 sheet-x):视觉不放大,热区用 ::after 外扩到 44 */
+.ws-x {
+  flex: none; width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--ws-soft); color: var(--ws-ink2);
+  position: relative;
+  &::after { content: ''; position: absolute; inset: -7px; }
+}
+
+/* 大数字 + 单位 + 下划线:设计稿 weight-big 的那一栏。
+   输入框本身是透明的,视觉上的框线画在外层,占位符单独走小字。 */
+.ws-weight-row { display: flex; align-items: flex-end; gap: 10px; margin-top: 8px; }
+.ws-weight-big {
+  flex: 1; min-width: 0;
+  display: flex; align-items: baseline; gap: 5px;
+  padding: 6px 0 4px;
+  border-bottom: 2px solid var(--ws-green);
+}
 .ws-input {
-  flex: 1; font-size: $fs-emoji; font-weight: $fw-bold;
-  color: $color-primary-dark; border-bottom: 2px solid $color-primary; padding: 8px 0;
+  flex: 1; min-width: 0;
+  height: 46px; padding: 0;
+  /* 原生 input 不继承页面字体(H5 默认 Arial),数字会跟正文两个长相 */
+  font-family: inherit;
+  font-size: 44px; line-height: 46px; font-weight: 700;
+  letter-spacing: -.04em;
+  color: var(--ws-ink);
+  font-variant-numeric: tabular-nums;
 }
+.ws-input-ph {
+  font-size: 13px; line-height: 46px; font-weight: 400;
+  letter-spacing: 0; color: var(--ws-ink3);
+}
+.ws-weight-unit { flex: none; font-size: 11px; color: var(--ws-ink3); }
 .ws-unit-switch {
-  display: flex; align-items: center; gap: 2px;
-  padding: 2px; border-radius: $radius-pill; background: $color-fill;
+  flex: none; display: flex; align-items: center; gap: 2px;
+  padding: 3px; border-radius: $radius-pill; background: var(--ws-soft);
 }
 .ws-unit-opt {
-  min-width: 44px; padding: 11px 12px; border-radius: $radius-pill;
-  text-align: center; font-size: $fs-caption; color: $color-text-secondary; line-height: 1;
+  height: 26px; padding: 0 10px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: $radius-pill;
+  font-size: 9.5px; color: var(--ws-ink3); line-height: 1;
 }
-.ws-unit-opt.active { background: $color-bg-card; color: $color-primary-dark; font-weight: $fw-bold; }
+.ws-unit-opt.active {
+  background: var(--ws-card); color: var(--ws-ink); font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
 .ws-save {
-  background: $color-primary !important; color: $color-text-inverse !important;
-  border-radius: $radius-md !important; font-size: $fs-medium !important;
-  margin: 0;
+  width: 100%; height: 44px; margin: 12px 0 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: $radius-pill !important;
+  background: var(--ws-green) !important;
+  color: var(--ws-on-green) !important;
+  font-size: 13px !important; font-weight: 600; line-height: 44px;
+  box-shadow: 0 10px 22px -14px rgba(14, 107, 82, .6);
   /* 原生 <button> 那圈描边画在 ::after 上,光覆盖 background 是盖不掉的 */
   &::after { border: 0; }
+  &[disabled] { opacity: .5; }
 }
 
 /* 历史 —— 记错一笔能就地改:这一截以前只有记录页那个自己写的弹层有 */
-.ws-history { margin-top: 22px; }
-.ws-history__title { display: block; font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; }
-.ws-history__empty { display: block; margin-top: 10px; font-size: $fs-mini; color: $color-text-secondary; }
+.ws-history { margin-top: 18px; }
+.ws-history__title { display: block; font-size: 11px; font-weight: 600; color: var(--ws-ink); }
+.ws-history__empty { display: block; margin-top: 8px; font-size: 10px; color: var(--ws-ink3); }
 .ws-history__list { max-height: 220px; overflow-y: auto; }
 .ws-history__row {
   display: flex; align-items: center; gap: 10px;
-  padding: 11px 0; border-bottom: 1px solid $color-divider;
+  padding: 10px 0; border-bottom: 1px solid var(--ws-divider);
 
   &:last-child { border-bottom: none; }
 }
-.ws-history__date { flex: 1; font-size: $fs-mini; color: $color-text-secondary; }
-.ws-history__value { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
-.ws-history__del { color: $color-text-secondary; display: inline-flex; align-items: center; align-self: stretch; min-height: 40px; padding: 0 8px; }
+.ws-history__date { flex: 1; font-size: 10px; color: var(--ws-ink3); }
+.ws-history__value { font-size: 12px; font-weight: 600; color: var(--ws-ink); font-variant-numeric: tabular-nums; }
+.ws-history__del { color: var(--ws-ink3); display: inline-flex; align-items: center; align-self: stretch; min-height: 40px; padding: 0 8px; }
 .ws-history__del.is-busy { opacity: .4; }

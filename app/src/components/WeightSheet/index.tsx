@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Button, Input, Text, View, ScrollView } from '@tarojs/components';
 import Taro from '@tarojs/taro';
-import { Delete } from '@taroify/icons';
+import { Close, Delete } from '@taroify/icons';
 import { bodyApi } from '@/services';
 import { toast } from '@/utils/ui';
-import { nowISO, dayAtNowTime } from '@/utils/date';
+import { nowISO, dayAtNowTime, todayStr } from '@/utils/date';
 import type { BodyMeasurement } from '@/services/types';
 import './index.scss';
 
@@ -125,12 +125,26 @@ export default function WeightSheet({ open, onClose, onSaved, history = true, da
     <View className="ws-mask" onClick={() => !saving && onClose()}>
       <View className="ws-sheet" catchMove onClick={(e) => e.stopPropagation()}>
         <View className="ws-handle" />
-        <Text className="ws-title">记录体重</Text>
-        <View className="ws-input-row">
-          <Input
-            className="ws-input" type="digit" placeholder="输入体重" disabled={saving}
-            value={weight} onInput={(e) => setWeight(e.detail.value)} focus
-          />
+        <View className="ws-head">
+          <View className="ws-head-copy">
+            <Text className="ws-title">记录体重</Text>
+            <Text className="ws-sub">
+              {!date || date === todayStr() ? '只记今天的读数' : `${monthDay(date)} 的读数`}
+            </Text>
+          </View>
+          <View className="ws-x" onClick={() => !saving && onClose()}>
+            <Close size={13} />
+          </View>
+        </View>
+        <View className="ws-weight-row">
+          <View className="ws-weight-big">
+            <Input
+              className="ws-input" type="digit" placeholder="输入体重"
+              placeholderClass="ws-input-ph" disabled={saving}
+              value={weight} onInput={(e) => setWeight(e.detail.value)} focus
+            />
+            <Text className="ws-weight-unit">{unit === 'jin' ? '斤' : 'kg'}</Text>
+          </View>
           <View className="ws-unit-switch">
             <Text className={`ws-unit-opt${unit === 'kg' ? ' active' : ''}`} onClick={() => pickUnit('kg')}>kg</Text>
             <Text className={`ws-unit-opt${unit === 'jin' ? ' active' : ''}`} onClick={() => pickUnit('jin')}>斤</Text>
@@ -166,6 +180,12 @@ export default function WeightSheet({ open, onClose, onSaved, history = true, da
       </View>
     </View>
   );
+}
+
+/** 弹层副标题用:YYYY-MM-DD -> M月D日(只给补记昨天那种非今天用) */
+function monthDay(date: string): string {
+  const [, m, d] = date.split('-').map(Number);
+  return `${m}月${d}日`;
 }
 
 /** 日期按**本地**算:measuredAt 是 UTC,直接切字符串在 UTC+8 的上午会退回前一天 */

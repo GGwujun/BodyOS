@@ -1,50 +1,87 @@
 @import '../../styles/variables.scss';
 
 /* 喝水那一块 —— 记录页弹层里用的,样式只此一份。
-   蓝色($color-sky-light 那一家)专给水分:它是全站唯一一处蓝色动作,一眼就知道按下去记的是水。 */
-.water-quick { display: block; }
+   蓝色($sky 那一支)只给进度与达标:水是这里唯一的主角,按钮本身保持中性。
+   颜色优先取首页 C·A 的 --hm-*,其他页退回全局 token。 */
+.water-quick {
+  --wq-card: var(--hm-card, var(--color-bg-card));
+  --wq-soft: var(--hm-soft, var(--color-bg-soft));
+  --wq-line: var(--hm-line, var(--color-border));
+  --wq-track: var(--hm-track, var(--color-fill));
+  --wq-ink: var(--hm-ink, var(--color-text-primary));
+  --wq-ink2: var(--hm-ink2, var(--color-text-secondary));
+  --wq-ink3: var(--hm-ink3, var(--color-text-tertiary));
+  --wq-green: var(--hm-green, var(--color-primary));
+  --wq-sky: var(--hm-sky, var(--color-sky));
+  --wq-sky-bg: var(--hm-sky-bg, var(--color-sky-bg));
+  --wq-warn: var(--hm-warn, var(--color-warning));
 
-.water-status { display: flex; align-items: baseline; gap: 6px; margin: 18px 0 10px; }
-.water-amount { font-size: $fs-emoji; font-weight: $fw-bold; color: $color-primary-dark; letter-spacing: $ls-tight; }
-.water-goal { font-size: $fs-small; color: $color-text-secondary; }
+  display: block;
+}
+
+.water-status { display: flex; align-items: baseline; gap: 6px; margin: 10px 0 0; }
+.water-amount {
+  font-size: 34px; line-height: 1; font-weight: 700;
+  letter-spacing: -.03em; color: var(--wq-ink);
+  font-variant-numeric: tabular-nums;
+}
+.water-goal { font-size: 10px; color: var(--wq-ink3); font-variant-numeric: tabular-nums; }
 .water-done {
-  font-size: $fs-nano; color: $color-success; background: $color-primary-a10;
-  border-radius: $radius-pill; padding: 2px 8px; margin-left: 6px;
+  margin-left: auto;
+  padding: 3px 8px; border-radius: $radius-pill;
+  font-size: 9px; font-weight: 700; line-height: 1.2;
+  color: var(--wq-sky); background: var(--wq-sky-bg);
+  font-variant-numeric: tabular-nums;
 }
 /* 拉不到今日水量时不留一个 0(那会让人以为「今天一口没喝」)——
    说清楚是没读到,并且**看得出来这一行能点**(它同时是那一句说明和重试入口)。
    加下划线而不是换颜色:橙色在全站是「数值/强调」,不是报错。 */
-.water-pct.is-failed { color: $color-warning; text-decoration: underline; }
+.water-pct.is-failed { color: var(--wq-warn); text-decoration: underline; }
 
-.water-bar { height: 8px; border-radius: $radius-pill; background: $color-fill; overflow: hidden; }
+.water-bar { height: 6px; margin-top: 8px; border-radius: $radius-pill; background: var(--wq-track); overflow: hidden; }
 .water-bar__fill {
   height: 100%; border-radius: $radius-pill;
-  background: linear-gradient(90deg, $color-sky-pale, $color-sky-light); transition: width .3s ease;
+  background: var(--wq-sky); transition: width .3s ease;
 }
-.water-pct { display: block; margin-top: 6px; font-size: $fs-nano; color: $color-text-secondary; }
+.water-pct { display: block; margin-top: 5px; font-size: 9px; color: var(--wq-ink3); }
 
-.water-chips { display: flex; gap: 8px; margin-top: 16px; }
+.water-label { display: block; margin: 12px 0 5px; font-size: 9px; color: var(--wq-ink3); letter-spacing: .03em; }
+.water-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
 .water-chip {
-  flex: 1; text-align: center; padding: 10px 0;
-  background: $color-sky-a12; color: $color-sky-dark;
-  border: 1px solid $color-sky-border; border-radius: $radius-md;
-  font-size: $fs-small; font-weight: $fw-bold;
+  height: 38px; display: grid; place-items: center;
+  background: var(--wq-card); color: var(--wq-ink2);
+  border: 1px solid var(--wq-line); border-radius: $radius-md;
+  font-size: 10px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color .12s ease, border-color .12s ease;
 }
+.water-chip:active { background: var(--wq-soft); border-color: var(--wq-green); }
 .water-chip.is-busy { opacity: .5; }
 
-.water-custom { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.water-custom { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
 .water-custom-input {
-  flex: 1; font-size: $fs-caption; padding: 8px 0;
-  color: $color-text-primary; border-bottom: 2px solid $color-sky-light;
+  flex: 1; min-width: 0; height: 38px; padding: 0 11px;
+  border: 1px solid var(--wq-line); border-radius: $radius-md;
+  background: var(--wq-soft); color: var(--wq-ink);
+  font-family: inherit;
+  font-size: 11px; line-height: 38px;
 }
-/* 「添加」和上面那排档位是一个蓝(手输只是四个档位之外的补漏,不是主路),
-   所以做成浅底描边而不是实心 —— 实心会跟「点一下就记上」的档位抢注意力 */
+.water-custom-ph { color: var(--wq-ink3); }
+/* 「添加」和上面那排档位是一家人:浅底描边,不抢「点一下即记」的档位 */
 .water-custom .water-add {
-  flex-shrink: 0; font-weight: $fw-bold;
-  color: $color-sky-dark; background: $color-sky-a12;
-  border: 1px solid $color-sky-border;
+  /* width:auto 不能省:按钮原生样式带着 width:100%,flex:none 也压不住它 */
+  flex: none; width: auto; height: 38px; margin: 0; padding: 0 14px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--wq-line) !important;
+  border-radius: $radius-md !important;
+  background: var(--wq-card) !important;
+  color: var(--wq-green) !important;
+  font-size: 10px !important; font-weight: 600; line-height: 38px;
+  &::after { border: 0; }
+  &[disabled] { opacity: .5; }
 }
 .water-reset {
-  display: block; margin-top: 6px; padding: 12px 0; font-size: $fs-nano;
-  color: $color-text-secondary; text-decoration: underline;
+  display: block; margin-top: 12px; text-align: center;
+  font-size: 9px; color: var(--wq-ink3);
+  text-decoration: underline; text-underline-offset: 2px;
 }

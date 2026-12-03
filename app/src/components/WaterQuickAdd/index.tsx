@@ -79,14 +79,18 @@ export default function WaterQuickAdd({ onBusy, onSaved, date, dayName = '今天
     catch (e) { toast((e as { message?: string })?.message || '操作失败', 'error'); }
   };
   const pct = water ? Math.min(100, Math.round((water.amountMl / Math.max(water.goalMl, 1)) * 100)) : 0;
+  const reached = water != null && water.goalMl > 0 && water.amountMl >= water.goalMl;
+  const remain = water ? Math.max(0, water.goalMl - water.amountMl) : 0;
+  /* 毫升是四位数起步的量:2,000 比 2000 好扫,和首页其他数字同一口径 */
+  const fmt = (n: number) => n.toLocaleString();
 
   return <View className="water-quick">
     <View className="water-status">
-      <Text className="water-amount">{water ? water.amountMl : '—'}</Text>
+      <Text className="water-amount">{water ? fmt(water.amountMl) : '—'}</Text>
       {/* 目标只在真的读到时才写。以前读不到也显示一个 1500 —— 那是个**编出来的数**,
           用户会把「— / 1500 ml」当成「今天还差 1500」,而它只是客户端兜底 */}
-      {water != null && <Text className="water-goal">/ {water.goalMl} ml</Text>}
-      {water != null && water.amountMl >= water.goalMl && water.goalMl > 0 && <Text className="water-done">已达标</Text>}
+      {water != null && <Text className="water-goal">/ {fmt(water.goalMl)} ml</Text>}
+      {water != null && <Text className={`water-done${reached ? ' is-reached' : ''}`}>{reached ? '已达标' : `${pct}%`}</Text>}
     </View>
     <View className="water-bar"><View className="water-bar__fill" style={{ width: `${pct}%` }} /></View>
     {/* 这一行是**唯一**的状态出口:读到了说进度,没读到说没读到(并且点一下能重试)。
@@ -106,8 +110,11 @@ export default function WaterQuickAdd({ onBusy, onSaved, date, dayName = '今天
       className={`water-pct${water == null && failed ? ' is-failed' : ''}`}
       onClick={onIf(water == null && failed, load)}
     >
-      {water != null ? `${dayName}目标已完成 ${pct}%` : failed ? `${dayName}水量没读到 —— 点这里重试` : `正在读${dayName}的饮水量…`}
+      {water != null
+        ? (reached ? `${dayName}已达标` : `还差 ${fmt(remain)} ml`)
+        : failed ? `${dayName}水量没读到 —— 点这里重试` : `正在读${dayName}的饮水量…`}
     </Text>
+    <Text className="water-label">记一杯</Text>
     <View className="water-chips">
       {[100, 200, 250, 300].map((ml) => (
         <Text key={ml} className={`water-chip${adding ? ' is-busy' : ''}`} onClick={() => add(ml)}>+{ml} ml</Text>
@@ -116,9 +123,10 @@ export default function WaterQuickAdd({ onBusy, onSaved, date, dayName = '今天
     <View className="water-custom">
       <Input
         className="water-custom-input" type="number" placeholder="自定义毫升数"
+        placeholderClass="water-custom-ph"
         value={customMl} onInput={(e) => setCustomMl(e.detail.value)}
       />
-      <Button className="btn btn--mini water-add" disabled={adding} onClick={addCustom}>添加</Button>
+      <Button className="water-add" disabled={adding} onClick={addCustom}>添加</Button>
     </View>
     {water != null && water.amountMl > 0 && <Text className="water-reset" onClick={reset}>记错了？清零重记</Text>}
   </View>;

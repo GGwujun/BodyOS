@@ -1,54 +1,115 @@
 @import '../../styles/variables.scss';
 
 /* 有氧快记弹层 —— 壳的口径和 WeightSheet/记录页弹层同一套:
-   遮罩 + ScrollView 壳(内容多了要能滚,给它高度上限,超了才滚) */
+   遮罩 + ScrollView 壳(内容多了要能滚,给它高度上限,超了才滚)。
+   颜色优先取首页 C·A 的 --hm-*,其他页退回全局 token。 */
 .cq-mask {
   position: fixed; inset: 0;
-  background: $color-mask; z-index: 1000;
+  background: var(--hm-mask, var(--color-mask));
+  z-index: 1000;
   display: flex; align-items: flex-end;
 }
 .cq-sheet {
-  width: 100%; background: $color-bg-card;
-  border-radius: $radius-lg $radius-lg 0 0;
-  max-height: 80vh;
-  padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+  --cq-card: var(--hm-card, var(--color-bg-card));
+  --cq-soft: var(--hm-soft, var(--color-bg-soft));
+  --cq-line: var(--hm-line, var(--color-border));
+  --cq-ink: var(--hm-ink, var(--color-text-primary));
+  --cq-ink2: var(--hm-ink2, var(--color-text-secondary));
+  --cq-ink3: var(--hm-ink3, var(--color-text-tertiary));
+  --cq-green: var(--hm-green, var(--color-primary));
+  --cq-on-green: var(--hm-on-green, var(--color-text-inverse));
+
+  width: 100%; max-height: 84vh;
+  background: var(--cq-card);
+  border-radius: 26px 26px 0 0;
+  padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
   box-sizing: border-box;
-  box-shadow: 0 -12px 40px -20px rgba(23, 43, 41, .4);
+  box-shadow: 0 -24px 54px -28px rgba(0, 0, 0, .4);
 }
-.cq-handle { width: 36px; height: 4px; border-radius: 2px; background: $color-fill; margin: 0 auto 16px; }
-.cq-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; margin-bottom: 6px; }
+.cq-handle {
+  width: 38px; height: 4px; margin: 0 auto 10px;
+  border-radius: $radius-pill; background: var(--hm-line-strong, var(--color-border-strong));
+  opacity: .75;
+}
+.cq-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cq-head-copy { flex: 1; min-width: 0; }
+.cq-title {
+  display: block;
+  font-family: 'STSong', 'Songti SC', 'Noto Serif SC', 'SimSun', serif;
+  font-size: 20px; line-height: 1.1; font-weight: 600; color: var(--cq-ink);
+}
+.cq-sub { display: block; margin-top: 2px; font-size: 9px; color: var(--cq-ink3); }
+/* 关闭是 30px 的圆钮(设计稿 sheet-x):视觉不放大,热区用 ::after 外扩到 44 */
+.cq-x {
+  flex: none; width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--cq-soft); color: var(--cq-ink2);
+  position: relative;
+  &::after { content: ''; position: absolute; inset: -7px; }
+}
 
-.cq-label { display: block; font-size: $fs-mini; color: $color-text-secondary; margin: 14px 0 8px; }
+.cq-label { display: block; margin: 12px 0 5px; font-size: 9px; color: var(--cq-ink3); letter-spacing: .03em; }
 
-/* chips:薄荷主色(全站的「记一笔」色),选中的实感来自底色+描边,不靠字重 */
-.cq-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* chips:中性描边,选中的实感来自绿色底 —— 一排里不要两种强调色 */
+.cq-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cq-chip {
-  /* 12px 16px:热区高度到 44 的最低配 —— 胶囊是这弹层里的主要操作面,别再小了 */
-  padding: 12px 16px;
-  background: $color-bg-soft; color: $color-text-primary;
-  border: 1px solid $color-border; border-radius: $radius-md;
-  font-size: $fs-small; font-weight: $fw-bold;
-  transition: background .12s ease;
+  height: 30px; padding: 0 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--cq-card); color: var(--cq-ink2);
+  border: 1px solid var(--cq-line); border-radius: $radius-pill;
+  font-size: 10px; font-variant-numeric: tabular-nums;
+  transition: background-color .12s ease, border-color .12s ease;
 }
 .cq-chip.is-on {
-  color: $color-primary-dark; background: $color-primary-bg;
-  border-color: $color-primary;
+  background: var(--cq-green); border-color: var(--cq-green);
+  color: var(--cq-on-green); font-weight: 600;
 }
 
 .cq-input {
-  width: 100%; font-size: $fs-caption; padding: 10px 0 8px;
-  color: $color-text-primary; border-bottom: 2px solid $color-fill;
+  width: 100%; height: 38px; padding: 0 11px;
+  border: 1px solid var(--cq-line); border-radius: $radius-md;
+  background: var(--cq-soft); color: var(--cq-ink);
+  font-family: inherit;
+  font-size: 11px; line-height: 38px;
+  box-sizing: border-box;
 }
-.cq-input--dur { margin-top: 10px; }
-.cq-field .cq-input { border-bottom: 2px solid $color-border-strong; }
+.cq-ph { color: var(--cq-ink3); }
 
-.cq-pace { display: block; margin-top: 6px; font-size: $fs-mini; color: $color-text-secondary; }
+/* 时长:四个常用档 + 「自定」挤在同一行 —— 一档一档往下叠会把整个弹层撑长一屏 */
+.cq-dur-row { display: flex; align-items: center; gap: 6px; }
+.cq-dur-row .cq-chip { flex: none; }
+.cq-dur-input { flex: 1; min-width: 0; height: 30px; line-height: 30px; font-size: 9.5px; }
 
-.cq-save { margin-top: 18px; }
-.cq-cancel {
-  /* 「先不记了」也是一枚可点的东西:44px 热区 + secondary(tertiary 3.1:1 不过 AA,可点文字不上它) */
+/* 距离 / 坡度并排;只有一项时由 flex:1 自己占满 */
+.cq-fields { display: flex; gap: 8px; margin-top: 9px; }
+.cq-fields .cq-field { flex: 1; min-width: 0; }
+.cq-fields .cq-label { margin: 0 0 4px; }
+
+.cq-pace { display: block; margin-top: 5px; font-size: 9px; color: var(--cq-ink3); font-variant-numeric: tabular-nums; }
+
+/* 消耗:大数字框 + 右侧口径说明,和设计稿 kcal-row 一致 */
+.cq-kcal-row { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+.cq-kcal {
+  flex: 1; min-width: 0; height: 40px; padding: 0 12px;
+  font-size: 14px; line-height: 40px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cq-kcal-hint { flex: none; font-size: 9px; color: var(--cq-ink3); }
+
+.cq-save {
+  width: 100%; height: 44px; margin: 12px 0 0; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  min-height: 44px;
-  margin-top: 8px; padding: 0 0 2px;
-  font-size: $fs-mini; color: $color-text-secondary;
+  border-radius: $radius-pill !important;
+  background: var(--cq-green) !important;
+  color: var(--cq-on-green) !important;
+  font-size: 13px !important; font-weight: 600; line-height: 44px;
+  box-shadow: 0 10px 22px -14px rgba(14, 107, 82, .6);
+  &::after { border: 0; }
+  &[disabled] { opacity: .5; }
+}
+.cq-cancel {
+  /* 「先不记了」也是一枚可点的东西:40px 热区 + secondary(tertiary 3.1:1 不过 AA,可点文字不上它) */
+  display: flex; align-items: center; justify-content: center;
+  min-height: 40px; margin-top: 4px; padding: 0 0 2px;
+  font-size: 10px; color: var(--cq-ink2);
 }

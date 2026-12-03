@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Input, ScrollView, Text, View } from '@tarojs/components';
+import { Close } from '@taroify/icons';
 import { activityApi, userApi } from '@/services';
 import { track } from '@/services/analytics';
 import { toast } from '@/utils/ui';
@@ -139,7 +140,15 @@ export default function CardioQuickAdd({ open, onClose, onSaved, edit = null, fr
     <View className="cq-mask" onClick={() => !saving && onClose()}>
       <ScrollView scrollY className="cq-sheet" onClick={(e) => e.stopPropagation()}>
         <View className="cq-handle" />
-        <Text className="cq-title">{edit ? '编辑运动记录' : '记一笔运动'}</Text>
+        <View className="cq-head">
+          <View className="cq-head-copy">
+            <Text className="cq-title">{edit ? '编辑运动记录' : '记一笔运动'}</Text>
+            <Text className="cq-sub">选类型、选时长，消耗自动估</Text>
+          </View>
+          <View className="cq-x" onClick={() => !saving && onClose()}>
+            <Close size={13} />
+          </View>
+        </View>
 
         {/* 类型:一排可换行的 chips,点一下选中。不横滑 —— 横滑藏起来的选项等于没有 */}
         <Text className="cq-label">什么运动</Text>
@@ -149,45 +158,48 @@ export default function CardioQuickAdd({ open, onClose, onSaved, edit = null, fr
           ))}
         </View>
 
-        {/* 时长:常用档点一下,别的自己输 */}
+        {/* 时长:常用档点一下,别的直接在同一行里输 —— 单独占一整行会让弹层高出一截 */}
         <Text className="cq-label">多久(分钟)</Text>
-        <View className="cq-chips">
+        <View className="cq-dur-row">
           {DUR_CHIPS.map((n) => (
             <Text key={n} className={`cq-chip${duration === String(n) ? ' is-on' : ''}`} onClick={() => setDuration(String(n))}>{n}</Text>
           ))}
+          <Input
+            className="cq-input cq-dur-input"
+            type="number"
+            placeholder="自定"
+            placeholderClass="cq-ph"
+            value={DUR_CHIPS.some((n) => String(n) === duration) ? '' : duration}
+            onInput={(e) => setDuration(e.detail.value)}
+          />
         </View>
-        <Input
-          className="cq-input cq-input--dur"
-          type="number"
-          placeholder="别的时长,自己输"
-          value={DUR_CHIPS.some((n) => String(n) === duration) ? '' : duration}
-          onInput={(e) => setDuration(e.detail.value)}
-        />
 
         {/* 距离/坡度只对按距离算的运动出现 —— 给瑜伽问「跑了多远」是没话找话 */}
         {spec && (
           <>
-            <View className="cq-field">
-              <Text className="cq-label">距离(公里)</Text>
-              <Input className="cq-input" type="digit" placeholder="选填,比如 5.2" value={distance} onInput={(e) => setDistance(e.detail.value)} />
-            </View>
-            {spec.kind === 'pace' && (
+            <View className="cq-fields">
               <View className="cq-field">
-                <Text className="cq-label">坡度(%)</Text>
-                <Input className="cq-input" type="digit" placeholder="跑步机才有,选填" value={incline} onInput={(e) => setIncline(e.detail.value)} />
+                <Text className="cq-label">距离(公里)</Text>
+                <Input className="cq-input" type="digit" placeholder="选填，比如 5.2" placeholderClass="cq-ph" value={distance} onInput={(e) => setDistance(e.detail.value)} />
               </View>
-            )}
+              {spec.kind === 'pace' && (
+                <View className="cq-field">
+                  <Text className="cq-label">坡度(%)</Text>
+                  <Input className="cq-input" type="digit" placeholder="跑步机才有" placeholderClass="cq-ph" value={incline} onInput={(e) => setIncline(e.detail.value)} />
+                </View>
+              )}
+            </View>
             {pace && <Text className="cq-pace">{pace}</Text>}
           </>
         )}
 
-        <View className="cq-field">
-          <Text className="cq-label">消耗(kcal){guess != null ? ' · 按体重估的,可改' : ''}</Text>
-          <Input className="cq-input" type="number" value={calories} onInput={(e) => setCalories(e.detail.value)} />
+        <View className="cq-kcal-row">
+          <Input className="cq-input cq-kcal" type="number" value={calories} onInput={(e) => setCalories(e.detail.value)} />
+          <Text className="cq-kcal-hint">{guess != null ? 'kcal · 按体重估的，可改' : 'kcal'}</Text>
         </View>
 
-        <Button className="btn btn--primary btn--block cq-save" loading={saving} disabled={saving || !canSave} onClick={save}>
-          {saving ? '正在保存…' : edit ? '保存修改' : '添加'}
+        <Button className="cq-save" loading={saving} disabled={saving || !canSave} onClick={save}>
+          {saving ? '正在保存…' : edit ? '保存修改' : '添加这笔'}
         </Button>
         <Text className="cq-cancel" onClick={() => !saving && onClose()}>先不记了</Text>
       </ScrollView>
