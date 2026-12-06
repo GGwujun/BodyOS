@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻身记 · 记录页 v6 · 一日一账页（功能重构定稿）</title>
+<link rel="stylesheet" href="../app-ui.css">
+<style>
+  /* ============================================================
+     轻身记 · 记录页 v6（从「中转站目录」升维为「一日一账页 · 真账本」）
+     核心功能重构：
+     1. 废除假完成率 4/7（不再把每日必记、隔日训练、每周量围度硬凑分母，也不与首页 3/5 环打架）
+     2. 顶栏 = 7日可翻页周历（今天/昨天/任意天直看直补直改）+ 当日热量与蛋白剩余预算条
+     3. 饮食升格为第一主账区：内嵌一句话/拍照直记栏 + 四餐明细就地展开可改 + 未记当餐一键「同昨天」
+     4. 身体指标浓缩为 2×2 直操宫格（体重/饮水+250/睡眠/围度按周报上次值）+ 右上「指标管理」承接未来体脂/心率/生理期迭代
+     5. 消耗账与运动 Tab 分工明确：只列当日真实消耗账单 + 步数原地同步 + 补记有氧，不再重复摆「去练」工头按钮
+     6. 底部轻备忘「今日备注」（#外食聚餐 / #生理期 / #熬夜），为趋势曲线波动提供真实归因
+     ============================================================ */
+  :root {
+    --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'PingFang SC', -apple-system, sans-serif;
+    --mono: ui-monospace, 'SF Pro Text', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  body { background: var(--paper); }
+  .page-wrap { width: min(1360px, 100%); margin: 0 auto; padding: 52px 48px 76px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .page-head h1 { margin: 10px 0 12px; font-family: var(--serif); font-size: 46px; line-height: 1.12; letter-spacing: -.02em; font-weight: 600; }
+  .page-head h1 em { font-style: normal; color: var(--green); }
+  .page-head p { max-width: 800px; margin: 0; font-size: 13px; line-height: 1.85; color: var(--ink2); }
+  .page-head p b { color: var(--ink); font-weight: 600; }
+  .page-head .legend { flex: none; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--ink3); text-align: right; }
+  .page-head .legend b { color: var(--ink); font-weight: 600; }
+
+  .home-board { display: grid; grid-template-columns: 410px 410px minmax(0, 1fr); gap: 52px; margin-top: 36px; align-items: start; }
+  .home-shot { min-width: 0; }
+  .shot-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px 11px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .shot-label b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+  .shot-label span { font-size: 11px; color: var(--ink3); letter-spacing: .06em; }
+  .shot-notes { margin: 16px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .shot-notes li { position: relative; padding-left: 13px; font-size: 12px; line-height: 1.65; color: var(--ink2); }
+  .shot-notes li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--sage); }
+  .shot-notes b { color: var(--ink); font-weight: 600; }
+
+  .notes-col { padding-top: 40px; }
+  .notes-col h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 22px; font-weight: 600; }
+  .notes-col h3 { margin: 18px 0 7px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+  .notes-col p { margin: 0; font-size: 12.5px; line-height: 1.8; color: var(--ink2); }
+  .notes-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .notes-col li { position: relative; padding-left: 14px; font-size: 12px; line-height: 1.68; color: var(--ink2); }
+  .notes-col li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--green); }
+  .notes-col li b { color: var(--ink); font-weight: 600; }
+  .spec { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--ink3); }
+  .spec b { color: var(--ink2); font-weight: 600; }
+
+  .board-sec { margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .board-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; }
+  .board-sec-head h2 { margin: 0; font-family: var(--serif); font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; }
+  .board-sec-head p { max-width: 680px; margin: 0 0 2px; font-size: 12.5px; line-height: 1.8; color: var(--ink3); text-align: right; }
+  .board-sec-head p b { color: var(--ink2); font-weight: 600; }
+
+  /* ---------- WeChat Native Capsule ---------- */
+  .wx-capsule {
+    display: inline-flex;
+    align-items: center;
+    width: 87px;
+    height: 32px;
+    border-radius: 999px;
+    background: rgba(10, 32, 25, .28);
+    border: 1px solid rgba(247, 251, 246, .22);
+    flex: none;
+  }
+  .wx-cap-btn { flex: 1; height: 100%; display: grid; place-items: center; color: #f7fbf6; }
+  .wx-cap-div { width: 1px; height: 16px; background: rgba(247, 251, 246, .22); }
+  .screen.night .wx-capsule { background: rgba(0, 0, 0, .38); border-color: rgba(234, 247, 240, .18); }
+
+  /* ---------- Ledger Header: Nav + 7-Day Strip + Energy Budget ---------- */
+  .rec-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .rec-scroll > * { flex: none; }
+  .lg-hero {
+    position: relative;
+    flex: none;
+    padding: 0 16px 10px;
+    color: #f7fbf6;
+    background: linear-gradient(158deg, #176b55 0%, #0d4537 64%, #0a3a2e 100%);
+    overflow: hidden;
+  }
+  .screen.night .lg-hero {
+    background: radial-gradient(280px 210px at 84% -12%, rgba(53, 224, 161, .20), rgba(53, 224, 161, 0) 70%), linear-gradient(158deg, #0d2b22 0%, #071612 100%);
+    color: #eaf7f0;
+  }
+  .lg-hero .status { color: #f7fbf6; padding: 0 6px; height: 40px; }
+  .lg-hero .status .island { background: #070908; }
+  .lg-nav {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+  .lg-nav-left { display: flex; align-items: baseline; gap: 8px; }
+  .lg-title { font-family: var(--serif); font-size: 19px; font-weight: 600; color: #f7fbf6; }
+  .lg-date-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    color: rgba(247, 251, 246, .82);
+    font-variant-numeric: tabular-nums;
+  }
+  .lg-date-pick .ic { width: 12px; height: 12px; }
+
+  /* 7-day week strip inside hero */
+  .lg-week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .lg-day {
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5px;
+    color: rgba(247, 251, 246, .68);
+    font-variant-numeric: tabular-nums;
+  }
+  .lg-day small { font-size: 11px; line-height: 1; }
+  .lg-day b { font-size: 13px; line-height: 1.1; font-weight: 600; color: rgba(247, 251, 246, .94); }
+  .lg-day i { width: 4px; height: 4px; border-radius: 50%; background: rgba(247, 251, 246, .24); }
+  .lg-day.done i { background: #8ef0c8; }
+  .lg-day.gap i { background: #f5b963; box-shadow: 0 0 0 2px rgba(245, 185, 99, .22); }
+  .lg-day.on {
+    background: #f7fbf6;
+    color: #0a5340;
+    box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .35);
+  }
+  .lg-day.on b { color: #0a5340; font-weight: 700; }
+  .lg-day.on i { background: #0e6b52; }
+  .screen.night .lg-day.on { background: var(--green); color: #05271a; }
+  .screen.night .lg-day.on b { color: #05271a; }
+  .screen.night .lg-day.on i { background: #05271a; }
+
+  /* Energy Budget Bar inside hero */
+  .lg-budget {
+    margin-top: 6px;
+    padding: 5px 11px;
+    border-radius: 11px;
+    background: rgba(247, 251, 246, .11);
+    border: 1px solid rgba(247, 251, 246, .16);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .lg-budget-main { color: rgba(247, 251, 246, .88); }
+  .lg-budget-main b { font-size: 14px; font-weight: 700; color: #ffffff; margin: 0 2px; }
+  .screen.night .lg-budget-main b { color: var(--green); }
+  .lg-budget-meta { color: rgba(247, 251, 246, .74); font-size: 11px; }
+
+  /* ---------- Ledger Body ---------- */
+  .lg-body {
+    padding: 8px 14px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .lg-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+  }
+  .lg-card-head {
+    height: 32px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--divider);
+  }
+  .lg-card-head h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lg-card-sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ink3);
+    font-variant-numeric: tabular-nums;
+  }
+  .lg-head-act {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--green);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .lg-head-act .ic { width: 12px; height: 12px; }
+
+  /* ---------- Module 1: Diet Ledger (Quick Bar + 4 Meals) ---------- */
+  .diet-quick {
+    margin: 6px 10px 2px;
+    height: 32px;
+    padding: 0 6px 0 11px;
+    border-radius: 10px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink3);
+  }
+  .diet-quick-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .diet-quick-btn {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+  }
+  .diet-quick-btn .ic { width: 12px; height: 12px; }
+
+  .meal-rows { padding: 2px 12px 4px; }
+  .meal-row {
+    min-height: 40px;
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .meal-row + .meal-row { border-top: 1px solid var(--divider); }
+  .meal-tag {
+    width: 34px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 11.5px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .meal-tag.is-empty { background: var(--soft); color: var(--ink2); }
+  .meal-main { flex: 1; min-width: 0; }
+  .meal-items {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meal-empty-hint { font-size: 12px; color: var(--ink3); }
+  .meal-side { display: flex; align-items: center; gap: 5px; flex: none; font-variant-numeric: tabular-nums; }
+  .meal-kcal { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .meal-kcal small { font-size: 11px; font-weight: 400; color: var(--ink3); margin-left: 1px; }
+  .meal-plus {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    display: grid;
+    place-items: center;
+  }
+  .meal-plus .ic { width: 11px; height: 11px; stroke-width: 2.3; }
+  .copy-chip {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+  }
+  .add-pill {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: var(--green);
+    color: var(--on-green);
+    font-size: 11.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* ---------- Module 2: 2×2 Body Metrics Grid (Smart Cadence) ---------- */
+  .body-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .bg-cell {
+    padding: 7px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 55px;
+  }
+  .bg-cell:nth-child(2n) { border-left: 1px solid var(--divider); }
+  .bg-cell:nth-child(n+3) { border-top: 1px solid var(--divider); }
+  .bg-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .bg-lbl { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink2); }
+  .bg-lbl .ic { width: 13px; height: 13px; color: var(--green); }
+  .bg-lbl.sky .ic { color: var(--sky); }
+  .bg-lbl.slate .ic { color: #6c7ba1; }
+  .bg-lbl.gold .ic { color: var(--gold); }
+  .bg-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 5px;
+    height: 17px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green);
+    display: inline-flex;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .bg-water-btn {
+    height: 21px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--sky-bg);
+    border: 1px solid var(--sky-border);
+    color: var(--sky-dark);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .screen.night .bg-water-btn { color: #9ad4e3; }
+  .bg-bot { display: flex; align-items: baseline; justify-content: space-between; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .bg-val { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .bg-val small { font-size: 11px; font-weight: 400; color: var(--ink3); margin-left: 2px; }
+  .bg-hint { font-size: 11px; color: var(--ink3); }
+  .bg-add { font-size: 12px; font-weight: 600; color: var(--green); }
+
+  /* ---------- Module 3: Activity & Burn Ledger ---------- */
+  .burn-rows { padding: 2px 12px 3px; }
+  .burn-row {
+    min-height: 33px;
+    padding: 3px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .burn-row + .burn-row { border-top: 1px solid var(--divider); }
+  .burn-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+  .burn-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
+  .burn-dot.warm { background: var(--warn); }
+  .burn-dot.sky { background: var(--sky); }
+  .burn-name { font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .burn-sub { color: var(--ink3); font-size: 11.5px; }
+  .burn-right { display: flex; align-items: center; gap: 6px; flex: none; }
+  .burn-kcal { font-weight: 600; color: var(--ink2); font-size: 12.5px; }
+  .sync-pill {
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--soft);
+    color: var(--sky);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* ---------- Module 4: Daily Body Note ---------- */
+  .note-bar {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 13px;
+    background: var(--soft);
+    border: 1px dashed var(--line-strong);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink2);
+  }
+  .note-bar.has { border-style: solid; border-color: var(--line); background: var(--card); }
+  .note-tag {
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 6px;
+    background: var(--warn-bg);
+    color: var(--warn);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .tabbar .tab { font-size: 11px; gap: 3px; }
+
+  /* ---------- Secondary Showcase Boards ---------- */
+  .flow-board { display: grid; grid-template-columns: repeat(3, 410px); gap: 40px; margin-top: 30px; align-items: start; }
+  .stage-box {
+    position: relative;
+    width: 410px;
+    height: 670px;
+    border-radius: 34px;
+    overflow: hidden;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 30px 60px -40px rgba(23, 43, 41, .45);
+  }
+  .sheet-scrim { position: absolute; inset: 0; background: rgba(12, 24, 20, .46); }
+  .sheet {
+    position: absolute;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: auto;
+    padding: 12px 20px 26px;
+    border-radius: 26px 26px 0 0;
+    background: var(--card);
+    box-shadow: 0 -24px 54px -28px rgba(0, 0, 0, .4);
+  }
+  .sheet-handle { width: 38px; height: 4px; margin: 0 auto 12px; border-radius: 99px; background: var(--line-strong); }
+  .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .sheet-title { margin: 0; font-family: var(--serif); font-size: 20px; line-height: 1.15; font-weight: 600; }
+  .sheet-sub { margin-top: 3px; font-size: 12px; color: var(--ink3); }
+  .sheet-x { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--ink2); }
+  .sheet-x .ic { width: 14px; height: 14px; }
+  .sheet-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    height: 44px;
+    margin-top: 14px;
+    border-radius: 999px;
+    background: var(--green);
+    color: var(--on-green);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Yesterday Backfill Banner */
+  .yst-banner {
+    margin: 8px 14px 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+  }
+  .yst-banner b { font-weight: 600; }
+
+  /* Meal Detail Edit Sheet */
+  .food-edit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--divider);
+    font-size: 13px;
+  }
+  .food-edit-ops { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+  .qty-pill { padding: 3px 9px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); font-size: 12px; font-weight: 600; }
+
+  /* Metric Config Switcher */
+  .cfg-row { display: flex; align-items: center; justify-content: space-between; min-height: 42px; border-bottom: 1px solid var(--divider); font-size: 13px; }
+  .cfg-tag { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--soft); color: var(--ink3); margin-left: 6px; }
+  .sw-pill { width: 34px; height: 20px; border-radius: 999px; background: var(--line-strong); position: relative; }
+  .sw-pill::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .sw-pill.on { background: var(--green); }
+  .sw-pill.on::after { left: 16px; }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 10.6 12 3.8l8.2 6.8"/><path d="M5.8 9.2v10.3h12.4V9.2"/><path d="M9.8 19.5v-5.8h4.4v5.8"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><path d="M5.5 6.5h13M5.5 12h13M5.5 17.5h8"/><circle cx="3.2" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M7 8.5v7M17 8.5v7M4.2 10.2v3.6M19.8 10.2v3.6M7 12h10"/></symbol>
+  <symbol id="i-trends" viewBox="0 0 24 24"><path d="M4 19.2V4.8M4 19.2h16"/><path d="m7.2 15 4.2-5 3.2 3 4.8-6.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.2c.8-3.7 3.6-5.6 7-5.6s6.2 1.9 7 5.6"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><rect x="3.8" y="4" width="16.4" height="16.4" rx="4"/><path d="M8 10.2a4.2 4.2 0 0 1 8 0"/><path d="M12 10.2 14 8"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.4c3.6 4.1 6.2 7.2 6.2 10.2a6.2 6.2 0 0 1-12.4 0c0-3 2.6-6.1 6.2-10.2Z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><path d="M4.2 14.1 14.1 4.2a2.1 2.1 0 0 1 3 0l2.7 2.7a2.1 2.1 0 0 1 0 3L9.9 19.8a2.1 2.1 0 0 1-3 0l-2.7-2.7a2.1 2.1 0 0 1 0-3Z"/><path d="m8 10.3 1.7 1.7M10.8 7.5l1.7 1.7M13.6 4.7l1.7 1.7"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.3-1.8h4.4L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.8" y="5" width="16.4" height="15" rx="3"/><path d="M3.8 10h16.4M8.2 3.4V7M15.8 3.4V7"/></symbol>
+</svg>
+
+<main class="page-wrap">
+  <header class="page-head">
+    <div>
+      <p class="kicker">Page 02 / 43 · 记录页 v6（功能底层重想：从「跳转目录」变回「真账本」）</p>
+      <h1>记录页不是七扇门，<br><em>而是每一天可翻、可改的身体账页。</em></h1>
+      <p>上一版仍是「首页清单的换皮目录」且存在三大功能硬伤：<b>① 假分母 4/7</b>（把每日必记、隔日训练、每周量围度硬凑成 7 项，永远拿不到满分）；<b>② 饮食无家可归</b>（占全站 65% 操作却只给一行字，过零点连昨天吃了什么都查不到）；<b>③ 重复催练</b>（和首页、运动 Tab 三处抢着喊「去练」）。本版回归账本本质：<b>顶栏周历随翻随补 + 饮食四餐明细直接摊开 + 身体读数 2×2 周期化直操 + 真实消耗账单 + 一句身体备注</b>。</p>
+    </div>
+    <div class="legend">
+      <span><b>核心转变</b> 目录中转站 → 一日一账页</span>
+      <span><b>跨日能力</b> 切昨天直接补餐/改错/记重</span>
+      <span><b>迭代预留</b> 指标开关 / 套餐复吃 / 波动备注</span>
+      <span>390 × 844 · 首屏零溢出完整收住</span>
+    </div>
+  </header>
+
+  <!-- ==========================================================
+       首屏 · 日间 C / 夜间 A
+       ========================================================== -->
+  <div class="home-board">
+    <!-- 日间 C -->
+    <article class="home-shot">
+      <div class="shot-label"><b>记录账页 · 日间</b><span>Theme C · Daily Ledger</span></div>
+      <div class="phone">
+        <div class="screen">
+          <div class="page">
+            <div class="rec-scroll">
+              <header class="lg-hero">
+                <div class="status"><span>18:45</span><span class="island"></span><span class="s-right">5G · 92%</span></div>
+                <div class="lg-nav">
+                  <div class="lg-nav-left">
+                    <span class="lg-title">记录</span>
+                    <span class="lg-date-pick">12月 <svg class="ic"><use href="#i-down"/></svg></span>
+                  </div>
+                  <span class="wx-capsule" aria-label="微信原生胶囊">
+                    <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.2"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                    <span class="wx-cap-div"></span>
+                    <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></span>
+                  </span>
+                </div>
+
+                <!-- 7日周历轨（周五带琥珀漏记点，点哪天看哪天、补哪天） -->
+                <div class="lg-week">
+                  <div class="lg-day done"><small>日</small><b>30</b><i></i></div>
+                  <div class="lg-day done"><small>一</small><b>01</b><i></i></div>
+                  <div class="lg-day done"><small>二</small><b>02</b><i></i></div>
+                  <div class="lg-day done"><small>三</small><b>03</b><i></i></div>
+                  <div class="lg-day done"><small>四</small><b>04</b><i></i></div>
+                  <div class="lg-day gap"><small>昨天</small><b>05</b><i></i></div>
+                  <div class="lg-day on"><small>今天</small><b>06</b><i></i></div>
+                </div>
+
+                <!-- 当日能量预算条（取代无意义的 4/7 类计数） -->
+                <div class="lg-budget">
+                  <span class="lg-budget-main">今日还可吃 <b>900</b> kcal</span>
+                  <span class="lg-budget-meta">已吃 900 / 1,800 · 蛋白 68/95g</span>
+                </div>
+              </header>
+
+              <div class="lg-body">
+                <!-- 主区 1：饮食账本（内嵌快记 + 四餐明细直展） -->
+                <section class="lg-card">
+                  <div class="lg-card-head">
+                    <h2>饮食 <span class="lg-card-sub">900 kcal</span></h2>
+                    <span class="lg-head-act">+ 加餐 · 食物库 <svg class="ic"><use href="#i-chev"/></svg></span>
+                  </div>
+                  <div class="diet-quick">
+                    <span class="diet-quick-text">吃了什么？如：牛肉面加卤蛋</span>
+                    <span class="diet-quick-btn"><svg class="ic"><use href="#i-cam"/></svg>拍照</span>
+                  </div>
+                  <div class="meal-rows">
+                    <div class="meal-row">
+                      <span class="meal-tag">早餐</span>
+                      <div class="meal-main">
+                        <span class="meal-items">无糖豆浆 · 水煮蛋 ×2 · 全麦吐司</span>
+                      </div>
+                      <div class="meal-side">
+                        <span class="meal-kcal">380<small>kcal</small></span>
+                        <span class="meal-plus"><svg class="ic"><use href="#i-plus"/></svg></span>
+                      </div>
+                    </div>
+                    <div class="meal-row">
+                      <span class="meal-tag">午餐</span>
+                      <div class="meal-main">
+                        <span class="meal-items">香煎鸡胸肉杂粮饭 · 清炒油麦菜</span>
+                      </div>
+                      <div class="meal-side">
+                        <span class="meal-kcal">520<small>kcal</small></span>
+                        <span class="meal-plus"><svg class="ic"><use href="#i-plus"/></svg></span>
+                      </div>
+                    </div>
+                    <div class="meal-row">
+                      <span class="meal-tag is-empty">晚餐</span>
+                      <div class="meal-main">
+                        <span class="copy-chip">照昨天记 · 410 kcal</span>
+                      </div>
+                      <div class="meal-side">
+                        <span class="add-pill">+ 记晚餐</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 主区 2：身体读数 2×2 直操宫格（围度按周展示上次值，不制造焦虑；右上支持扩展新指标） -->
+                <section class="lg-card">
+                  <div class="lg-card-head">
+                    <h2>身体</h2>
+                    <span class="lg-head-act">显示项</span>
+                  </div>
+                  <div class="body-grid">
+                    <div class="bg-cell">
+                      <div class="bg-top">
+                        <span class="bg-lbl"><svg class="ic"><use href="#i-scale"/></svg>体重</span>
+                        <span class="bg-badge">-0.3 kg</span>
+                      </div>
+                      <div class="bg-bot">
+                        <span class="bg-val">62.4<small>kg</small></span>
+                        <span class="bg-hint">今早 07:30</span>
+                      </div>
+                    </div>
+                    <div class="bg-cell">
+                      <div class="bg-top">
+                        <span class="bg-lbl sky"><svg class="ic"><use href="#i-drop"/></svg>饮水</span>
+                        <span class="bg-water-btn">+250</span>
+                      </div>
+                      <div class="bg-bot">
+                        <span class="bg-val">1,250<small>/ 2,000</small></span>
+                        <span class="bg-hint">63%</span>
+                      </div>
+                    </div>
+                    <div class="bg-cell">
+                      <div class="bg-top">
+                        <span class="bg-lbl slate"><svg class="ic"><use href="#i-moon"/></svg>睡眠</span>
+                      </div>
+                      <div class="bg-bot">
+                        <span class="bg-hint">昨晚睡了多久</span>
+                        <span class="bg-add">+ 记录</span>
+                      </div>
+                    </div>
+                    <div class="bg-cell">
+                      <div class="bg-top">
+                        <span class="bg-lbl gold"><svg class="ic"><use href="#i-ruler"/></svg>围度</span>
+                        <span class="bg-hint">5天前</span>
+                      </div>
+                      <div class="bg-bot">
+                        <span class="bg-val">74.2<small>cm 腰</small></span>
+                        <span class="bg-add">更新 ›</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 主区 3：运动与活动消耗账单（只记真实消耗，步数原地同步） -->
+                <section class="lg-card">
+                  <div class="lg-card-head">
+                    <h2>运动与步数 <span class="lg-card-sub">665 kcal</span></h2>
+                    <span class="lg-head-act">+ 记运动</span>
+                  </div>
+                  <div class="burn-rows">
+                    <div class="burn-row">
+                      <div class="burn-left">
+                        <span class="burn-dot"></span>
+                        <span class="burn-name">推日训练</span>
+                        <span class="burn-sub">18 组 · 48 分</span>
+                      </div>
+                      <div class="burn-right">
+                        <span class="burn-kcal">240 kcal</span>
+                      </div>
+                    </div>
+                    <div class="burn-row">
+                      <div class="burn-left">
+                        <span class="burn-dot warm"></span>
+                        <span class="burn-name">晨跑 4.20 km</span>
+                        <span class="burn-sub">25 分钟</span>
+                      </div>
+                      <div class="burn-right">
+                        <span class="burn-kcal">240 kcal</span>
+                      </div>
+                    </div>
+                    <div class="burn-row">
+                      <div class="burn-left">
+                        <span class="burn-dot sky"></span>
+                        <span class="burn-name">微信运动 6,240 步</span>
+                      </div>
+                      <div class="burn-right">
+                        <span class="burn-kcal">185 kcal</span>
+                        <span class="sync-pill">↻ 同步</span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 主区 4：一句身体备注（给趋势波动留证据） -->
+                <div class="note-bar has">
+                  <span>备注：<b>中午在外面吃咸了</b></span>
+                  <span class="note-tag">聚餐</span>
+                </div>
+              </div>
+            </div>
+
+            <nav class="tabbar">
+              <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+              <span class="tab on"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+              <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+              <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+              <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+            </nav>
+            <div class="homebar"></div>
+          </div>
+        </div>
+      </div>
+      <ul class="shot-notes">
+        <li><b>饮食终于有了真家：</b>四餐吃过什么直接摊开，点当餐「+ 记晚餐」或「同昨天」1 步入账。</li>
+        <li><b>围度按周聪明展示：</b>显示「腰 74.2 cm · 5天前」，不再每天显示「未记」逼人天天拿软尺。</li>
+        <li><b>与运动 Tab 彻底解耦：</b>这里只记已发生的消耗账单 + 原地同步步数，不再重复催练。</li>
+      </ul>
+    </article>
+
+    <!-- 夜间 A -->
+    <article class="home-shot">
+      <div class="shot-label"><b>记录账页 · 夜间</b><span>Theme A · Graphite Neon</span></div>
+      <div class="phone">
+        <div class="screen night">
+          <div class="page">
+            <div class="rec-scroll">
+              <header class="lg-hero">
+                <div class="status"><span>22:10</span><span class="island"></span><span class="s-right">5G · 80%</span></div>
+                <div class="lg-nav">
+                  <div class="lg-nav-left">
+                    <span class="lg-title">记录</span>
+                    <span class="lg-date-pick">12月 <svg class="ic"><use href="#i-down"/></svg></span>
+                  </div>
+                  <span class="wx-capsule" aria-label="微信原生胶囊">
+                    <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.2"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                    <span class="wx-cap-div"></span>
+                    <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></span>
+                  </span>
+                </div>
+
+                <div class="lg-week">
+                  <div class="lg-day done"><small>日</small><b>30</b><i></i></div>
+                  <div class="lg-day done"><small>一</small><b>01</b><i></i></div>
+                  <div class="lg-day done"><small>二</small><b>02</b><i></i></div>
+                  <div class="lg-day done"><small>三</small><b>03</b><i></i></div>
+                  <div class="lg-day done"><small>四</small><b>04</b><i></i></div>
+                  <div class="lg-day gap"><small>昨天</small><b>05</b><i></i></div>
+                  <div class="lg-day on"><small>今天</small><b>06</b><i></i></div>
+                </div>
+
+                <div class="lg-budget">
+                  <span class="lg-budget-main">今日还可吃 <b>490</b> kcal</span>
+                  <span class="lg-budget-meta">已吃 1,310 / 1,800 · 蛋白 92/95g</span>
+                </div>
+              </header>
+
+              <div class="lg-body">
+                <section class="lg-card">
+                  <div class="lg-card-head">
+                    <h2>饮食 <span class="lg-card-sub">1,310 kcal</span></h2>
+                    <span class="lg-head-act">+ 加餐 · 食物库 <svg class="ic"><use href="#i-chev"/></svg></span>
+                  </div>
+                  <div class="diet-quick">
+                    <span class="diet-quick-text">吃了什么？如：一杯无糖酸奶</span>
+                    <span class="diet-quick-btn"><svg class="ic"><use href="#i-cam"/></svg>拍照</span>
+                  </div>
+                  <div class="meal-rows">
+                    <div class="meal-row">
+                      <span class="meal-tag">早餐</span>
+                      <div class="meal-main"><span class="meal-items">无糖豆浆 · 水煮蛋 ×2 · 全麦吐司</span></div>
+                      <div class="meal-side"><span class="meal-kcal">380<small>kcal</small></span><span class="meal-plus"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+                    </div>
+                    <div class="meal-row">
+                      <span class="meal-tag">午餐</span>
+                      <div class="meal-main"><span class="meal-items">香煎鸡胸肉杂粮饭 · 清炒油麦菜</span></div>
+                      <div class="meal-side"><span class="meal-kcal">520<small>kcal</small></span><span class="meal-plus"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+                    </div>
+                    <div class="meal-row">
+                      <span class="meal-tag">晚餐</span>
+                      <div class="meal-main"><span class="meal-items">清炒西兰花 · 煎鸡胸肉</span></div>
+                      <div class="meal-side"><span class="meal-kcal">410<small>kcal</small></span><span class="meal-plus"><svg class="ic"><use href="#i-plus"/></svg></span></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="lg-card">
+                  <div class="lg-card-head">
+                    <h2>身体</h2>
+                    <span class="lg-head-act">显示项</span>
+                  </div>
+                  <div class="body-grid">
+                    <div class="bg-cell">
+                      <div class="bg-top"><span class="bg-lbl"><svg class="ic"><use href="#i-scale"/></svg>体重</span><span class="bg-badge">-0.3 kg</span></div>
+                      <div class="bg-bot"><span class="bg-val">62.4<small>kg</small></span><span class="bg-hint">今早 07:30</span></div>
+                    </div>
+                    <div class="bg-cell">
+                      <div class="bg-top"><span class="bg-lbl sky"><svg class="ic"><use href="#i-drop"/></svg>饮水</span><span class="bg-water-btn">+250</span></div>
+                      <div class="bg-bot"><span class="bg-val">2,000<small>/ 2,000</small></span><span class="bg-hint" style="color:var(--green)">已达标</span></div>
+                    </div>
+                    <div class="bg-cell">
+                      <div class="bg-top"><span class="bg-lbl slate"><svg class="ic"><use href="#i-moon"/></svg>睡眠</span></div>
+                      <div class="bg-bot"><span class="bg-val">7.5<small>小时</small></span><span class="bg-hint">昨晚</span></div>
+                    </div>
+                    <div class="bg-cell">
+                      <div class="bg-top"><span class="bg-lbl gold"><svg class="ic"><use href="#i-ruler"/></svg>围度</span><span class="bg-hint">5天前</span></div>
+                      <div class="bg-bot"><span class="bg-val">74.2<small>cm 腰</small></span><span class="bg-add">更新 ›</span></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="lg-card">
+                  <div class="lg-card-head">
+                    <h2>运动与步数 <span class="lg-card-sub">665 kcal</span></h2>
+                    <span class="lg-head-act">+ 记运动</span>
+                  </div>
+                  <div class="burn-rows">
+                    <div class="burn-row">
+                      <div class="burn-left"><span class="burn-dot"></span><span class="burn-name">推日训练</span><span class="burn-sub">18 组 · 48 分</span></div>
+                      <div class="burn-right"><span class="burn-kcal">240 kcal</span></div>
+                    </div>
+                    <div class="burn-row">
+                      <div class="burn-left"><span class="burn-dot warm"></span><span class="burn-name">晨跑 4.20 km</span><span class="burn-sub">25 分钟</span></div>
+                      <div class="burn-right"><span class="burn-kcal">240 kcal</span></div>
+                    </div>
+                    <div class="burn-row">
+                      <div class="burn-left"><span class="burn-dot sky"></span><span class="burn-name">微信运动 6,240 步</span></div>
+                      <div class="burn-right"><span class="burn-kcal">185 kcal</span><span class="sync-pill">↻ 同步</span></div>
+                    </div>
+                  </div>
+                </section>
+
+                <div class="note-bar has">
+                  <span>备注：<b>中午在外面吃咸了</b></span>
+                  <span class="note-tag">聚餐</span>
+                </div>
+              </div>
+            </div>
+
+            <nav class="tabbar">
+              <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+              <span class="tab on"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+              <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+              <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+              <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+            </nav>
+            <div class="homebar"></div>
+          </div>
+        </div>
+      </div>
+      <ul class="shot-notes">
+        <li><b>顶栏报预算而非假进度：</b>晚饭后一看「还可吃 490 kcal · 蛋白 92/95g」，夜宵吃不吃心里立刻有数。</li>
+        <li><b>身体备注闭环：</b>打上 <code style="color:var(--ink)">#外食高钠</code>，明天体重浮涨 0.5kg 时趋势页自动给出原因，不焦虑。</li>
+      </ul>
+    </article>
+
+    <!-- 深度功能拆解 -->
+    <aside class="notes-col">
+      <h2>为什么这才是「记录 Tab」该有的功能设计</h2>
+      <p>把全站五个 Tab 摊开看：<b>首页管状态总览，运动管开练计时，趋势管长期曲线</b>。唯独「记录」如果只做 7 行跳转入口，就成了首页的重复摆设。</p>
+
+      <h3>痛点 1 · 以前过零点「昨天」就成了黑盒</h3>
+      <ul>
+        <li>现网代码所有饮食/运动列表写死 <code style="color:var(--ink)">todayStr()</code>，过了夜里 12 点，<b>用户连昨天吃了什么都查不到、记错了也删不掉</b>。</li>
+        <li><b>新设计：</b>顶栏常驻 7 日周历（漏记日亮琥珀点），切到哪天就展现哪天的完整账页，<b>漏掉的餐、体重、水、有氧原地补，记错的条目原地改</b>。</li>
+      </ul>
+
+      <h3>痛点 2 · 65% 高频的饮食，不该每次跳二级页</h3>
+      <ul>
+        <li>把「一句话 AI / 拍照」直接嵌进饮食账本卡头，四餐吃了什么当页直接看清；当餐未记时直接给<b>「同昨天晚餐 410 kcal +」</b>，1 下搞定重复工作餐。</li>
+      </ul>
+
+      <h3>痛点 3 · 废除「4/7 类」反人性分母</h3>
+      <ul>
+        <li>没人每天量腰围，也没人每天既练力量又跑有氧——<code style="color:var(--ink)">4/7</code> 让人永远拿不到满分。</li>
+        <li><b>新设计：</b>顶栏改报<b>「今日还可吃 X kcal + 蛋白进度」</b>；2×2 宫格里「围度」诚实显示<b>「74.2cm · 5天前」</b>，满 7 天才温柔提示更新。</li>
+      </ul>
+
+      <h3>痛点 4 · 为后期迭代预留三大接口</h3>
+      <ul>
+        <li><b>身体指标管理 ⚙：</b>宫格数据源模块化，后期加<b>体脂率、静息心率、生理期、血糖</b>，用户按需开关，页面零改版。</li>
+        <li><b>饮食套餐与配料扫描：</b>卡头直通自定义套餐与拍配料表入账。</li>
+        <li><b>每日身体备注：</b>结构化标签（#聚餐 #生理期 #熬夜）直接喂给趋势图归因与 AI 周报。</li>
+      </ul>
+
+      <div class="spec">
+        <span><b>首屏高度核验：</b>顶栏 162px + 四大模块 = 738px &lt; 可视区 760px（一屏完整看全四块！）</span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==========================================================
+       三大核心功能场景 · 切昨天直接补账 / 当页展开改餐 / 后期指标扩展开关
+       ========================================================== -->
+  <section class="board-sec">
+    <div class="board-sec-head">
+      <h2>三大深水区场景：补旧账、改单品、长新功能</h2>
+      <p>不需要打补丁式的「补昨天小条」——<b>切到昨天就能补全品类</b>；点餐次直接改份量；点「指标管理」平滑承接后期新指标。</p>
+    </div>
+
+    <div class="flow-board">
+      <!-- 场景 1：切到昨天（周五 05）直接补漏记的晚餐和体重 -->
+      <article class="home-shot">
+        <div class="shot-label"><b>1 · 点周历「昨天」直接补漏改错</b><span>Yesterday Editable Ledger</span></div>
+        <div class="stage-box">
+          <header class="lg-hero">
+            <div class="lg-nav" style="margin-top:10px">
+              <div class="lg-nav-left"><span class="lg-title">12月5日 · 昨天</span></div>
+              <span style="font-size:12px;font-weight:600;color:#8ef0c8">回今天 ›</span>
+            </div>
+            <div class="lg-week">
+              <div class="lg-day done"><small>日</small><b>30</b><i></i></div>
+              <div class="lg-day done"><small>一</small><b>01</b><i></i></div>
+              <div class="lg-day done"><small>二</small><b>02</b><i></i></div>
+              <div class="lg-day done"><small>三</small><b>03</b><i></i></div>
+              <div class="lg-day done"><small>四</small><b>04</b><i></i></div>
+              <div class="lg-day on"><small>昨天</small><b>05</b><i></i></div>
+              <div class="lg-day done"><small>今天</small><b>06</b><i></i></div>
+            </div>
+          </header>
+          <div class="yst-banner">
+            <span>正在看 <b>昨天（周五）</b>，漏记的可直接补</span>
+            <span>记入 12/05</span>
+          </div>
+          <div class="lg-body">
+            <section class="lg-card">
+              <div class="lg-card-head"><h2>饮食 <span class="lg-card-sub">920 kcal</span></h2></div>
+              <div class="meal-rows">
+                <div class="meal-row"><span class="meal-tag">早餐</span><div class="meal-main"><span class="meal-items">美式咖啡 · 鸡蛋三明治</span></div><div class="meal-side"><span class="meal-kcal">360<small>kcal</small></span></div></div>
+                <div class="meal-row"><span class="meal-tag">午餐</span><div class="meal-main"><span class="meal-items">牛肉拉面</span></div><div class="meal-side"><span class="meal-kcal">560<small>kcal</small></span></div></div>
+                <div class="meal-row"><span class="meal-tag is-empty">晚餐</span><div class="meal-main"><span style="color:var(--warn);font-size:12px">昨天晚餐漏记了</span></div><div class="meal-side"><span class="add-pill">+ 补晚餐</span></div></div>
+              </div>
+            </section>
+            <section class="lg-card">
+              <div class="lg-card-head"><h2>身体</h2></div>
+              <div class="body-grid">
+                <div class="bg-cell"><div class="bg-top"><span class="bg-lbl"><svg class="ic"><use href="#i-scale"/></svg>体重</span></div><div class="bg-bot"><span style="color:var(--warn);font-size:12px">没记</span><span class="bg-add">+ 补上</span></div></div>
+                <div class="bg-cell"><div class="bg-top"><span class="bg-lbl sky"><svg class="ic"><use href="#i-drop"/></svg>饮水</span><span class="bg-water-btn">+500</span></div><div class="bg-bot"><span class="bg-val">1,500<small>ml</small></span><span class="bg-hint">可补</span></div></div>
+              </div>
+            </section>
+            <div class="note-bar">
+              <span>写一句昨天的情况（如聚餐、熬夜）…</span>
+              <span style="color:var(--green);font-weight:600">+ 添加</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 场景 2：点击已记某餐，当场改份量 / 存为常吃套餐 / 删除错项 -->
+      <article class="home-shot">
+        <div class="shot-label"><b>2 · 点餐次原地改份量 / 存套餐</b><span>In-Place Meal Sheet</span></div>
+        <div class="stage-box">
+          <header class="lg-hero" style="padding-bottom:24px">
+            <div class="lg-nav" style="margin-top:10px"><span class="lg-title">身体账本</span></div>
+            <div class="lg-budget"><span>今日还可吃 <b>900</b> kcal</span><span>蛋白 68/95g</span></div>
+          </header>
+          <div class="sheet-scrim"></div>
+          <div class="sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head">
+              <div>
+                <h3 class="sheet-title">早餐明细 · 380 kcal</h3>
+                <div class="sheet-sub">蛋白 24g · 碳水 38g · 脂肪 12g</div>
+              </div>
+              <span class="sheet-x"><svg class="ic"><use href="#i-x"/></svg></span>
+            </div>
+            <div style="margin-top:10px">
+              <div class="food-edit-row">
+                <div><b>无糖豆浆</b><div style="font-size:11.5px;color:var(--ink3)">300 ml · 96 kcal</div></div>
+                <div class="food-edit-ops"><span class="qty-pill">1 杯 ▾</span><span style="color:var(--danger);font-size:12px">删</span></div>
+              </div>
+              <div class="food-edit-row">
+                <div><b>水煮鸡蛋</b><div style="font-size:11.5px;color:var(--ink3)">2 个 · 148 kcal</div></div>
+                <div class="food-edit-ops"><span class="qty-pill">2 个 ▾</span><span style="color:var(--danger);font-size:12px">删</span></div>
+              </div>
+              <div class="food-edit-row">
+                <div><b>全麦吐司</b><div style="font-size:11.5px;color:var(--ink3)">1 片 · 136 kcal</div></div>
+                <div class="food-edit-ops"><span class="qty-pill">1 片 ▾</span><span style="color:var(--danger);font-size:12px">删</span></div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:var(--green);font-weight:600">
+              <span>+ 再加一样</span>
+              <span>存为常吃早餐</span>
+            </div>
+            <div class="sheet-primary">保存</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 场景 3：后期迭代——身体指标与账本模块开关 -->
+      <article class="home-shot">
+        <div class="shot-label"><b>3 · 后期迭代：按需开关显示项</b><span>Extensible Metrics</span></div>
+        <div class="stage-box">
+          <header class="lg-hero" style="padding-bottom:24px">
+            <div class="lg-nav" style="margin-top:10px"><span class="lg-title">记录</span></div>
+            <div class="lg-budget"><span>只留你平时真会记的项</span></div>
+          </header>
+          <div class="sheet-scrim"></div>
+          <div class="sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head">
+              <div>
+                <h3 class="sheet-title">显示项</h3>
+                <div class="sheet-sub">关掉只是收起，以前记过的不丢</div>
+              </div>
+              <span class="sheet-x"><svg class="ic"><use href="#i-x"/></svg></span>
+            </div>
+            <div style="margin-top:10px">
+              <div class="cfg-row"><span><b>体重</b><span class="cfg-tag">日~周</span></span><span class="sw-pill on"></span></div>
+              <div class="cfg-row"><span><b>饮水</b><span class="cfg-tag">每日高频</span></span><span class="sw-pill on"></span></div>
+              <div class="cfg-row"><span><b>睡眠</b><span class="cfg-tag">每日恢复</span></span><span class="sw-pill on"></span></div>
+              <div class="cfg-row"><span><b>围度</b><span class="cfg-tag">每周更新</span></span><span class="sw-pill on"></span></div>
+              <div class="cfg-row"><span style="color:var(--ink2)"><b>体脂率</b><span class="cfg-tag">V2 扩展</span></span><span class="sw-pill"></span></div>
+              <div class="cfg-row"><span style="color:var(--ink2)"><b>生理期记录</b><span class="cfg-tag">V2 水肿归因</span></span><span class="sw-pill"></span></div>
+              <div class="cfg-row" style="border-bottom:none"><span style="color:var(--ink2)"><b>静息心率 / 血压</b><span class="cfg-tag">V2 健康信号</span></span><span class="sw-pill"></span></div>
+            </div>
+            <div class="sheet-primary">保存显示设置</div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+</body>
+</html>

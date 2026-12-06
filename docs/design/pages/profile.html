@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻身记 · 我的页与配套内页重构定稿（v2 全功能分区收纳版）</title>
+<link rel="stylesheet" href="../app-ui.css">
+<style>
+  /* ============================================================
+     轻身记 · Page 05 + 配套内页群：我的页重构定稿（v2 全功能零删减版）
+     Board 1 (#board-tab) : 首屏态（日间 C）/ 下滑完整态（日间 C）/ 身体资料编辑态（夜间 A）
+     Board 2 (#board-sub) : 一屏目标与三餐方案 / 我的器材与配片计算器 / 云同步·备份·CSV导出与提醒
+     ============================================================ */
+  :root {
+    --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'PingFang SC', -apple-system, sans-serif;
+    --mono: ui-monospace, 'SF Pro Text', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  body { background: var(--paper); }
+  .page-wrap { width: min(1360px, 100%); margin: 0 auto; padding: 52px 44px 76px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 44px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .page-head h1 { margin: 10px 0 12px; font-family: var(--serif); font-size: 42px; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; }
+  .page-head h1 em { font-style: normal; color: var(--green); }
+  .page-head p { max-width: 820px; margin: 0; font-size: 13px; line-height: 1.82; color: var(--ink2); }
+  .page-head p b { color: var(--ink); font-weight: 600; }
+  .page-head .legend { flex: none; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--ink3); text-align: right; }
+  .page-head .legend b { color: var(--ink); font-weight: 600; }
+
+  .pf-board-3 { display: grid; grid-template-columns: repeat(3, 404px); justify-content: space-between; gap: 28px; margin-top: 34px; align-items: start; }
+  .pf-shot { min-width: 0; }
+  .shot-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 2px 11px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow: hidden; }
+  .shot-label b { font-family: var(--serif); font-size: 16.5px; font-weight: 600; white-space: nowrap; flex: none; }
+  .shot-label span { font-size: 11px; color: var(--ink3); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .shot-notes { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .shot-notes li { position: relative; padding-left: 13px; font-size: 12px; line-height: 1.62; color: var(--ink2); }
+  .shot-notes li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--sage); }
+  .shot-notes b { color: var(--ink); font-weight: 600; }
+
+  .board-sec { margin-top: 68px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .board-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 44px; }
+  .board-sec-head h2 { margin: 0; font-family: var(--serif); font-size: 31px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
+  .board-sec-head p { max-width: 660px; margin: 0 0 2px; font-size: 12.5px; line-height: 1.78; color: var(--ink3); text-align: right; }
+  .board-sec-head p b { color: var(--ink2); font-weight: 600; }
+
+  /* ---------- WeChat Capsule ---------- */
+  .wx-capsule {
+    display: inline-flex; align-items: center; width: 87px; height: 32px;
+    border-radius: 999px; background: rgba(10, 32, 25, .28);
+    border: 1px solid rgba(247, 251, 246, .22); flex: none;
+  }
+  .wx-capsule.light-cap { background: rgba(255, 255, 255, .84); border-color: var(--line); }
+  .wx-capsule.light-cap .wx-cap-btn { color: var(--ink); }
+  .wx-capsule.light-cap .wx-cap-div { background: var(--line); }
+  .wx-cap-btn { flex: 1; height: 100%; display: grid; place-items: center; color: #f7fbf6; }
+  .wx-cap-div { width: 1px; height: 16px; background: rgba(247, 251, 246, .22); }
+  .screen.night .wx-capsule { background: rgba(0, 0, 0, .42); border-color: rgba(234, 247, 240, .18); }
+
+  .pf-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+  /* ---------- Profile Hero + Overlapping 3-Stat Bar ---------- */
+  .pf-hero {
+    position: relative; padding: 0 16px 32px; color: #f7fbf6;
+    background: linear-gradient(158deg, #176b55 0%, #0d4537 64%, #0a3a2e 100%);
+    flex: none;
+  }
+  .screen.night .pf-hero {
+    background: radial-gradient(280px 210px at 84% -12%, rgba(53, 224, 161, .22), rgba(53, 224, 161, 0) 70%), linear-gradient(158deg, #0d2b22 0%, #071612 100%);
+    color: #eaf7f0;
+  }
+  .pf-hero .status { color: #f7fbf6; padding: 0 2px; height: 40px; }
+  .pf-hero .status .island { background: #070908; }
+  .pf-nav { height: 32px; display: flex; align-items: center; justify-content: space-between; }
+  .pf-user-row { margin-top: 9px; display: flex; align-items: center; gap: 11px; }
+  .pf-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(247, 251, 246, .92); color: #0d4537;
+    display: grid; place-items: center; font-family: var(--serif); font-size: 19px; font-weight: 700; flex: none;
+  }
+  .screen.night .pf-avatar { background: rgba(53, 224, 161, .16); border: 1px solid rgba(53, 224, 161, .35); color: #35e0a1; }
+  .pf-user-copy { flex: 1; min-width: 0; }
+  .pf-name-line { display: flex; align-items: center; gap: 6px; }
+  .pf-name { font-size: 17.5px; font-weight: 700; color: #f7fbf6; }
+  .pf-nick-edit { font-size: 11px; opacity: .75; }
+  .pf-goal-tag {
+    padding: 1.5px 7px; border-radius: 99px; background: rgba(247, 251, 246, .16);
+    border: 1px solid rgba(247, 251, 246, .24); font-size: 11px; font-weight: 600; color: #f7fbf6;
+  }
+  .pf-fact-line { font-size: 11.5px; color: rgba(247, 251, 246, .8); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .pf-edit-pill {
+    height: 28px; padding: 0 10px; border-radius: 999px;
+    background: rgba(247, 251, 246, .14); border: 1px solid rgba(247, 251, 246, .24);
+    font-size: 11.5px; font-weight: 600; color: #f7fbf6; display: inline-flex; align-items: center; flex: none;
+  }
+
+  .pf-body {
+    position: relative; z-index: 2; margin-top: -18px; padding: 0 14px;
+    display: flex; flex-direction: column; gap: 9px; font-variant-numeric: tabular-nums;
+  }
+  .pf-card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; box-shadow: var(--card-shadow); overflow: hidden; flex: none;
+  }
+  .pc-head {
+    height: 33px; padding: 0 13px; border-bottom: 1px solid var(--divider);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .pc-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .pc-link { font-size: 11.5px; font-weight: 600; color: var(--green); }
+
+  /* ---------- Overlapping 3-Stat Strip (Restored & Upgraded!) ---------- */
+  .stat-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    padding: 9px 6px; text-align: center;
+  }
+  .st-col + .st-col { border-left: 1px solid var(--divider); }
+  .st-lbl { font-size: 11px; color: var(--ink3); }
+  .st-num { font-size: 16px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .st-num small { font-size: 11px; font-weight: 500; color: var(--ink3); margin-left: 2px; }
+  .st-num em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--green); margin-left: 3px; }
+
+  /* ---------- Card 1: Goal, Meal Plan & 3 Daily Quotas ---------- */
+  .gq-top { padding: 10px 13px 9px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .gq-main-lbl { font-size: 11px; color: var(--ink3); }
+  .gq-main-val { font-size: 16px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .gq-main-val em { font-style: normal; color: var(--green); }
+  .gq-bar { height: 4.5px; border-radius: 99px; background: var(--track); margin-top: 6px; overflow: hidden; width: 174px; }
+  .gq-bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+  .gq-budget-box {
+    padding: 6.5px 10px; border-radius: 11px; background: var(--green-soft); border: 1px solid var(--green-border);
+    text-align: right; flex: none;
+  }
+  .gq-budget-box span { display: block; font-size: 11px; color: var(--ink2); }
+  .gq-budget-box b { display: block; font-size: 14px; font-weight: 700; color: var(--green); margin-top: 1px; }
+
+  .gq-quotas {
+    padding: 8px 12px 9px; border-top: 1px solid var(--divider);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .qt-cell { padding: 6px 8px; border-radius: 10px; background: var(--soft); }
+  .qt-lbl { font-size: 11px; color: var(--ink3); display: flex; justify-content: space-between; }
+  .qt-val { font-size: 12px; font-weight: 700; color: var(--ink); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- Card 2: Weekly Report & Daily Share Poster (Restored!) ---------- */
+  .dual-entry { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; }
+  .de-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 10px 11px; box-shadow: var(--card-shadow); display: flex; align-items: center; gap: 9px;
+  }
+  .de-ico {
+    width: 32px; height: 32px; border-radius: 10px; background: var(--green-soft); border: 1px solid var(--green-border);
+    color: var(--green); display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none;
+  }
+  .de-title { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+  .de-sub { font-size: 11px; color: var(--ink3); margin-top: 2px; white-space: nowrap; }
+
+  /* ---------- Card 3: All 8 Independent Tools in 4x2 Grid ---------- */
+  .tl-grid-8 {
+    padding: 10px 10px 11px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px;
+    text-align: center;
+  }
+  .t8-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .t8-ico {
+    width: 34px; height: 34px; border-radius: 11px; background: var(--soft); border: 1px solid var(--line);
+    color: var(--green); display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  }
+  .t8-name { font-size: 11.5px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+  .t8-sub { font-size: 10.5px; color: var(--ink3); line-height: 1.15; }
+
+  /* ---------- Card 4 & 5: Clean Domain Lists ---------- */
+  .st-list { padding: 0 13px; }
+  .st-row {
+    min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px;
+  }
+  .st-row + .st-row { border-top: 1px solid var(--divider); }
+  .st-name { font-weight: 600; color: var(--ink); }
+  .st-val { font-size: 11px; color: var(--ink3); display: inline-flex; align-items: center; gap: 4px; }
+
+  /* ---------- Scrolled State Helper ---------- */
+  .sub-stick-head {
+    height: 70px; padding: 0 14px; background: var(--card); border-bottom: 1px solid var(--line);
+    display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 8px; flex: none;
+  }
+  .sub-stick-head .status { height: 34px; padding: 0 2px; }
+
+  /* ---------- Night Sheet Demo ---------- */
+  .sheet-backdrop {
+    position: absolute; inset: 0; z-index: 20; background: rgba(3, 8, 6, .62);
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .body-edit-sheet {
+    background: var(--card); border-top: 1px solid var(--line); border-radius: 24px 24px 0 0;
+    padding: 12px 16px 24px;
+  }
+  .sh-grab { width: 34px; height: 4px; border-radius: 99px; background: var(--line-strong); margin: 0 auto 10px; }
+  .fe-row {
+    height: 40px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--divider); font-size: 13px;
+  }
+  .fe-lbl { color: var(--ink2); }
+  .fe-val { font-weight: 700; color: var(--ink); }
+
+  /* ---------- Inner Subpages ---------- */
+  .sub-top { padding: 0 14px 10px; background: var(--card); border-bottom: 1px solid var(--line); flex: none; }
+  .sub-top .status { height: 40px; padding: 0 2px; }
+  .sub-nav { height: 34px; display: flex; align-items: center; justify-content: space-between; }
+  .sub-back { font-size: 15px; font-weight: 600; color: var(--ink); }
+
+  .ob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .ob-opt { padding: 8px 10px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
+  .ob-opt.on { background: var(--green-soft); border-color: var(--green); }
+  .ob-opt b { display: block; font-size: 13px; color: var(--ink); }
+  .ob-opt.on b { color: var(--green); }
+  .ob-opt span { display: block; font-size: 11px; color: var(--ink3); margin-top: 2px; }
+
+  .q-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 7px; }
+  .q-chip {
+    height: 30px; border-radius: 9px; background: var(--soft); border: 1px solid var(--line);
+    font-size: 11.5px; font-weight: 600; color: var(--ink2); display: grid; place-items: center;
+  }
+  .q-chip.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .screen.night .q-chip.on { color: #05271a; }
+
+  .tabbar .tab { font-size: 11px; gap: 3px; }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 10.6 12 3.8l8.2 6.8"/><path d="M5.8 9.2v10.3h12.4V9.2"/><path d="M9.8 19.5v-5.8h4.4v5.8"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><path d="M5.5 6.5h13M5.5 12h13M5.5 17.5h8"/><circle cx="3.2" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M7 8.5v7M17 8.5v7M4.2 10.2v3.6M19.8 10.2v3.6M7 12h10"/></symbol>
+  <symbol id="i-trends" viewBox="0 0 24 24"><path d="M4 19.2V4.8M4 19.2h16"/><path d="m7.2 15 4.2-5 3.2 3 4.8-6.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.2c.8-3.7 3.6-5.6 7-5.6s6.2 1.9 7 5.6"/></symbol>
+</svg>
+
+<main class="page-wrap">
+  <header class="page-head">
+    <div>
+      <p class="kicker">Page 05 + 配套内页群 · 我的页重构定稿（v2 全功能零删减 · 分区收纳版）</p>
+      <h1>原版 14 项能力一颗不少，<br><em>首屏管好目标定额、下滑逛齐工具与装备。</em></h1>
+      <p>修正 v1 压缩过猛的问题：「我的」作为全站个人总目录，<b>100% 保留现网全部 14 项功能入口</b>（含身高体重三读数、每周报告、每日打卡分享卡、8 大独立小工具、动作库、我的器材配片计算、客服与反馈），同时<b>把原先深藏 3 层的「三餐代谢方案、训练云同步、离线文本备份、训练提醒」浮出水面</b>，并补齐饮水/步数日常定额。</p>
+    </div>
+    <div class="legend">
+      <span><b>功能保留</b> 现网 14 项 100% 保留 + 浮出 5 项深层能力</span>
+      <span><b>结构分层</b> 首屏看档案定额周报 · 下滑看8工具与装备同步</span>
+      <span><b>体验精修</b> 去鸡汤 · 避让胶囊 · 修深色隐形字 · 1屏设目标</span>
+      <span>390 × 844 · 五大主 Tab 设计闭环</span>
+    </div>
+  </header>
+
+  <!-- ==========================================================
+       BOARD 1: 我的主 Tab 全貌（首屏态 / 下滑完整态 / 夜间身体资料弹层态）
+       ========================================================== -->
+  <section class="pf-board-3" id="board-tab">
+    <!-- ==================== PHONE 1: DAY C · FIRST SCREEN ==================== -->
+    <div class="pf-shot">
+      <div class="shot-label"><b>我的 · 首屏态（日间 C）</b><span>3 格身体条 + 目标定额 + 周报与打卡海报</span></div>
+      <div class="phone"><div class="screen">
+        <div class="pf-scroll">
+          <header class="pf-hero">
+            <div class="status"><span>9:41</span><span class="island"></span><span class="r">5G · 100%</span></div>
+            <div class="pf-nav">
+              <span style="font-family:var(--serif);font-size:15px;font-weight:600;opacity:.92">轻身记</span>
+              <div class="wx-capsule">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+            <div class="pf-user-row">
+              <div class="pf-avatar">林</div>
+              <div class="pf-user-copy">
+                <div class="pf-name-line">
+                  <span class="pf-name">林小满</span>
+                  <span class="pf-nick-edit">✎</span>
+                  <span class="pf-goal-tag">减脂期</span>
+                </div>
+                <div class="pf-fact-line">已累计记录 42 天 · 本周打卡 5 天</div>
+              </div>
+              <span class="pf-edit-pill">身体资料 ›</span>
+            </div>
+          </header>
+
+          <div class="pf-body">
+            <!-- Overlapping 3-Column Body Stats (Restored!) -->
+            <section class="pf-card stat-strip">
+              <div class="st-col">
+                <div class="st-lbl">身高</div>
+                <div class="st-num">168<small>cm</small></div>
+              </div>
+              <div class="st-col">
+                <div class="st-lbl">当前体重</div>
+                <div class="st-num">62.4<small>kg</small></div>
+              </div>
+              <div class="st-col">
+                <div class="st-lbl">身体指数 BMI</div>
+                <div class="st-num">22.1<em>标准</em></div>
+              </div>
+            </section>
+
+            <!-- Card 1: Goal, Meal Plan & Daily Quotas -->
+            <section class="pf-card">
+              <div class="pc-head">
+                <h2>我的目标与每日定额</h2>
+                <span class="pc-link">三餐方案 · 调目标 ›</span>
+              </div>
+              <div class="gq-top">
+                <div>
+                  <div class="gq-main-lbl">当前 62.4 kg → 目标 58.0 kg（10 周）</div>
+                  <div class="gq-main-val">已减 2.5 kg · <em>完成 36%</em></div>
+                  <div class="gq-bar"><i style="width:36%"></i></div>
+                </div>
+                <div class="gq-budget-box">
+                  <span>每日推荐预算</span>
+                  <b>1,800 kcal</b>
+                </div>
+              </div>
+              <div class="gq-quotas">
+                <div class="qt-cell">
+                  <div class="qt-lbl"><span>饮水目标</span><span style="color:var(--green)">改</span></div>
+                  <div class="qt-val">2,000 ml</div>
+                </div>
+                <div class="qt-cell">
+                  <div class="qt-lbl"><span>步数目标</span><span style="color:var(--green)">改</span></div>
+                  <div class="qt-val">8,000 步</div>
+                </div>
+                <div class="qt-cell">
+                  <div class="qt-lbl"><span>饮食偏好</span><span style="color:var(--green)">改</span></div>
+                  <div class="qt-val">少辣·控糖</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Card 2: Weekly Report + Daily Share Card (Restored Side-by-Side!) -->
+            <div class="dual-entry">
+              <div class="de-card">
+                <div class="de-ico">报</div>
+                <div>
+                  <div class="de-title">每周健康报告</div>
+                  <div class="de-sub">本周 84 分 · 均重−0.4 ›</div>
+                </div>
+              </div>
+              <div class="de-card">
+                <div class="de-ico">晒</div>
+                <div>
+                  <div class="de-title">每日分享卡</div>
+                  <div class="de-sub">生成海报 · 发朋友圈 ›</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3 Peek: All 8 Tools Grid -->
+            <section class="pf-card">
+              <div class="pc-head">
+                <h2>饮食与身体工具箱（全 8 项直达）</h2>
+                <span class="pc-link">工具箱主页 ›</span>
+              </div>
+              <div class="tl-grid-8">
+                <div class="t8-item"><div class="t8-ico">拍</div><div class="t8-name">配料识别</div><div class="t8-sub">查隐形糖</div></div>
+                <div class="t8-item"><div class="t8-ico">谱</div><div class="t8-name">推荐食谱</div><div class="t8-sub">24套三餐</div></div>
+                <div class="t8-item"><div class="t8-ico">比</div><div class="t8-name">食物对比</div><div class="t8-sub">估重·红黑</div></div>
+                <div class="t8-item"><div class="t8-ico">榜</div><div class="t8-name">营养排行</div><div class="t8-sub">奶茶换算</div></div>
+                <div class="t8-item"><div class="t8-ico">尺</div><div class="t8-name">身体指标</div><div class="t8-sub">BMI·体脂</div></div>
+                <div class="t8-item"><div class="t8-ico">测</div><div class="t8-name">健康测评</div><div class="t8-sub">10套自测</div></div>
+                <div class="t8-item"><div class="t8-ico">答</div><div class="t8-name">每日一答</div><div class="t8-sub">33问百科</div></div>
+                <div class="t8-item"><div class="t8-ico">算</div><div class="t8-name">三餐方案</div><div class="t8-sub">代谢分配</div></div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab on"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>找回经典三格身体条与晒图周报</b>：昵称点 <code>✎</code> 一键填微信昵称；周报与每日分享卡双格常驻首屏，底部自然露出 8 宫格工具箱。</li>
+      </ul>
+    </div>
+
+    <!-- ==================== PHONE 2: DAY C · SCROLLED FULL DIRECTORY ==================== -->
+    <div class="pf-shot">
+      <div class="shot-label"><b>我的 · 下滑完整态（日间 C）</b><span>8工具 + 器材动作库 + 同步客服</span></div>
+      <div class="phone"><div class="screen">
+        <header class="sub-top">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="r">5G · 100%</span></div>
+          <div class="sub-nav">
+            <span style="font-size:14px;font-weight:700;color:var(--ink)">林小满 · 个人中心</span>
+            <div class="wx-capsule light-cap">
+              <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+              <span class="wx-cap-div"></span>
+              <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+            </div>
+          </div>
+        </header>
+
+        <div class="pf-scroll">
+          <div class="pf-body" style="margin-top:10px">
+            <!-- Full 8-Tool Grid -->
+            <section class="pf-card">
+              <div class="pc-head">
+                <h2>饮食与身体工具箱（全 8 项直达）</h2>
+                <span class="pc-link">工具箱主页 ›</span>
+              </div>
+              <div class="tl-grid-8">
+                <div class="t8-item"><div class="t8-ico">拍</div><div class="t8-name">配料识别</div><div class="t8-sub">查隐形糖</div></div>
+                <div class="t8-item"><div class="t8-ico">谱</div><div class="t8-name">推荐食谱</div><div class="t8-sub">24套三餐</div></div>
+                <div class="t8-item"><div class="t8-ico">比</div><div class="t8-name">食物对比</div><div class="t8-sub">估重·红黑</div></div>
+                <div class="t8-item"><div class="t8-ico">榜</div><div class="t8-name">营养排行</div><div class="t8-sub">奶茶换算</div></div>
+                <div class="t8-item"><div class="t8-ico">尺</div><div class="t8-name">身体指标</div><div class="t8-sub">BMI·体脂</div></div>
+                <div class="t8-item"><div class="t8-ico">测</div><div class="t8-name">健康测评</div><div class="t8-sub">10套自测</div></div>
+                <div class="t8-item"><div class="t8-ico">答</div><div class="t8-name">每日一答</div><div class="t8-sub">33问百科</div></div>
+                <div class="t8-item"><div class="t8-ico">算</div><div class="t8-name">三餐方案</div><div class="t8-sub">代谢分配</div></div>
+              </div>
+            </section>
+
+            <!-- Card 4: Exercise Assets & Kit (Restored + Surfaced Reminder!) -->
+            <section class="pf-card">
+              <div class="pc-head">
+                <h2>运动装备与训练配置</h2>
+                <span style="font-size:11px;color:var(--ink3)">无计划也能随时查用</span>
+              </div>
+              <div class="st-list">
+                <div class="st-row">
+                  <span class="st-name">我的器材与配片计算器</span>
+                  <span class="st-val">家里 / 商业健身房（2 套）›</span>
+                </div>
+                <div class="st-row">
+                  <span class="st-name">动作库与自建动作</span>
+                  <span class="st-val">1,324 个动作 · 按肌群器械挑 ›</span>
+                </div>
+                <div class="st-row">
+                  <span class="st-name">训练提醒与保屏设置</span>
+                  <span class="st-val">20:00 微信提醒 · 屏幕常亮 ›</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Card 5: Data Sync, Backup, CSV Export & Support (Zero Omissions!) -->
+            <section class="pf-card">
+              <div class="pc-head">
+                <h2>数据安全与服务支持</h2>
+                <span style="font-size:11px;color:var(--green);font-weight:600">云同步已开</span>
+              </div>
+              <div class="st-list">
+                <div class="st-row">
+                  <span class="st-name">数据源管理（微信运动）</span>
+                  <span class="st-val">已连接 · 今日 6,240 步 ›</span>
+                </div>
+                <div class="st-row">
+                  <span class="st-name">训练数据云端同步</span>
+                  <span class="st-val">换手机不丢计划与 PR ›</span>
+                </div>
+                <div class="st-row">
+                  <span class="st-name">离线文本备份 / 恢复</span>
+                  <span class="st-val">复制文本或存文件兜底 ›</span>
+                </div>
+                <div class="st-row">
+                  <span class="st-name">体重与饮食数据导出</span>
+                  <span class="st-val">近 90 天 CSV 表格带走 ›</span>
+                </div>
+                <div class="st-row">
+                  <span class="st-name">意见反馈</span>
+                  <span class="st-val">问题与建议 · 自动带日志 ›</span>
+                </div>
+                <div class="st-row">
+                  <span class="st-name">联系在线客服</span>
+                  <span class="st-val">微信原生在线对话 ›</span>
+                </div>
+                <div class="st-row">
+                  <span class="st-name">关于轻身记</span>
+                  <span class="st-val">v1.0.0 · 数据隐私说明 ›</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab on"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>全量能力按域归位</b>：8 个独立工具不再藏二跳；动作库、多套器材配片、换机云同步、剪贴板离线备份、CSV 导出与原生微信客服全部清晰独立成行。</li>
+      </ul>
+    </div>
+
+    <!-- ==================== PHONE 3: NIGHT A · BODY PROFILE SHEET ==================== -->
+    <div class="pf-shot">
+      <div class="shot-label"><b>夜间 A · 身体资料弹层</b><span>实时算代谢 · 斤/公斤防呆</span></div>
+      <div class="phone"><div class="screen night">
+        <div class="pf-scroll">
+          <header class="pf-hero">
+            <div class="status"><span>22:05</span><span class="island"></span><span class="r">5G · 71%</span></div>
+            <div class="pf-nav">
+              <span style="font-family:var(--serif);font-size:15px;font-weight:600;opacity:.92">轻身记</span>
+              <div class="wx-capsule">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+            <div class="pf-user-row">
+              <div class="pf-avatar">林</div>
+              <div class="pf-user-copy">
+                <div class="pf-name-line"><span class="pf-name">林小满</span><span class="pf-goal-tag">减脂期</span></div>
+                <div class="pf-fact-line">已累计记录 42 天 · 本周打卡 5 天</div>
+              </div>
+              <span class="pf-edit-pill">身体资料 ›</span>
+            </div>
+          </header>
+
+          <div class="pf-body">
+            <section class="pf-card stat-strip">
+              <div class="st-col"><div class="st-lbl">身高</div><div class="st-num">168<small>cm</small></div></div>
+              <div class="st-col"><div class="st-lbl">当前体重</div><div class="st-num">62.4<small>kg</small></div></div>
+              <div class="st-col"><div class="st-lbl">身体指数 BMI</div><div class="st-num">22.1<em>标准</em></div></div>
+            </section>
+          </div>
+
+          <div class="sheet-backdrop">
+            <div class="body-edit-sheet">
+              <div class="sh-grab"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <div>
+                  <div style="font-size:16px;font-weight:700;color:var(--ink)">编辑身体基础资料</div>
+                  <div style="font-size:11.5px;color:var(--ink3);margin-top:2px">用于计算基础代谢 (BMR) 与每日推荐热量预算</div>
+                </div>
+                <span style="font-size:13px;color:var(--ink3)">✕</span>
+              </div>
+
+              <div class="fe-row"><span class="fe-lbl">性别（代谢公式参数）</span><span class="fe-val" style="color:var(--green)">女 ▾</span></div>
+              <div class="fe-row"><span class="fe-lbl">出生年月</span><span class="fe-val">1997-06 ▾</span></div>
+              <div class="fe-row"><span class="fe-lbl">身高</span><span class="fe-val">168 cm</span></div>
+              <div class="fe-row"><span class="fe-lbl">当前体重（按公斤填）</span><span class="fe-val">62.4 kg</span></div>
+              <div class="fe-row"><span class="fe-lbl">日常活动强度</span><span class="fe-val" style="color:var(--green)">轻度活动（久坐通勤）▾</span></div>
+
+              <div style="margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--soft);display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2)">
+                <span>测算基础代谢 <b>1,380 kcal</b></span>
+                <span>日常总消耗 <b>1,960 kcal</b></span>
+              </div>
+
+              <div style="margin-top:12px;height:42px;border-radius:99px;background:var(--green);color:#05271a;font-size:14px;font-weight:700;display:grid;place-items:center">保存并更新热量预算</div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab on"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>实时代谢回显与误填保护</b>：改身高体重当场算出基础代谢与总消耗，同时保留 <code>&gt;150</code> 自动提示是否误填了「斤」的防呆确认。</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       BOARD 2: 三大重点配套内页（一屏目标与三餐配额 / 我的器材与配片计算器 / 同步·备份·导出）
+       ========================================================== -->
+  <section class="board-sec" id="board-sub">
+    <div class="board-sec-head">
+      <h2>重点配套内页精修：<br>一屏设目标与三餐方案 · 我的器材配片器 · 换机同步与导出</h2>
+      <p>不仅把流失率高的<b>目标设置（onboarding）</b>合为一屏并打通<b>早中晚三餐预算分配（plan）</b>，还完整呈现<b>多场地器材配片计算器（kit）</b>与<b>训练云同步 + 离线备份 + CSV 导出</b>。</p>
+    </div>
+
+    <div class="pf-board-3">
+      <!-- ==================== SUB 01: 1-SCREEN GOAL + MEAL PLAN ==================== -->
+      <div class="pf-shot">
+        <div class="shot-label"><b>内页 01 · 目标与三餐方案</b><span>1屏算速率与早中晚配额</span></div>
+        <div class="phone"><div class="screen">
+          <header class="sub-top">
+            <div class="status"><span>10:15</span><span class="island"></span><span class="r">5G · 96%</span></div>
+            <div class="sub-nav">
+              <span class="sub-back">‹ 目标与代谢方案</span>
+              <div class="wx-capsule light-cap">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+          </header>
+
+          <div class="pf-scroll">
+            <div class="pf-body" style="margin-top:10px">
+              <section class="pf-card" style="padding:10px 12px">
+                <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:7px">1. 选择阶段方向</div>
+                <div class="ob-grid">
+                  <div class="ob-opt on"><b>减脂塑形</b><span>掉体脂、留住肌肉</span></div>
+                  <div class="ob-opt"><b>增肌强壮</b><span>涨力量与肌肉围度</span></div>
+                  <div class="ob-opt"><b>维持体重</b><span>守住当前健康状态</span></div>
+                  <div class="ob-opt"><b>提升体能</b><span>按每周运动时长算</span></div>
+                </div>
+              </section>
+
+              <section class="pf-card" style="padding:10px 12px">
+                <div style="display:flex;justify-content:space-between;font-size:12px">
+                  <span style="font-weight:600;color:var(--ink)">2. 目标变化量与周期</span>
+                  <span style="color:var(--green);font-weight:600">每周 −0.44 kg（温和推荐）</span>
+                </div>
+                <div class="q-chips">
+                  <span class="q-chip">−2 kg</span>
+                  <span class="q-chip on">−4.4 kg</span>
+                  <span class="q-chip">−6 kg</span>
+                  <span class="q-chip">自定</span>
+                </div>
+                <div class="q-chips" style="margin-top:6px">
+                  <span class="q-chip">6 周</span>
+                  <span class="q-chip on">10 周</span>
+                  <span class="q-chip">12 周</span>
+                  <span class="q-chip">16 周</span>
+                </div>
+              </section>
+
+              <section class="pf-card" style="padding:11px 13px;background:var(--green-soft);border-color:var(--green-border)">
+                <div style="display:flex;align-items:baseline;justify-content:space-between">
+                  <span style="font-size:11.5px;color:var(--ink2)">每日推荐预算（缺口约 480 kcal）</span>
+                  <span style="font-size:11px;color:var(--green);font-weight:600">查看历史目标 ›</span>
+                </div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:3px">
+                  <span style="font-size:21px;font-weight:700;color:var(--green)">1,800 <small style="font-size:11.5px">kcal/天</small></span>
+                  <span style="font-size:11px;color:var(--ink2)">蛋白 120g · 碳水 210g · 脂肪 53g</span>
+                </div>
+                <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--green-border);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:11px">
+                  <div style="padding:5px;border-radius:8px;background:var(--card)">早餐 30%<br><b style="color:var(--ink)">540 kcal</b></div>
+                  <div style="padding:5px;border-radius:8px;background:var(--card)">午餐 40%<br><b style="color:var(--ink)">720 kcal</b></div>
+                  <div style="padding:5px;border-radius:8px;background:var(--card)">晚餐 30%<br><b style="color:var(--ink)">540 kcal</b></div>
+                </div>
+              </section>
+
+              <div style="margin-top:2px;height:42px;border-radius:99px;background:var(--green);color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center">确认启用 · 查看配套三餐食谱</div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- ==================== SUB 02: MY KIT & BARBELL PLATE CALCULATOR ==================== -->
+      <div class="pf-shot">
+        <div class="shot-label"><b>内页 02 · 我的器材与配片</b><span>多场地切换 · 杠铃配片计算</span></div>
+        <div class="phone"><div class="screen">
+          <header class="sub-top">
+            <div class="status"><span>10:18</span><span class="island"></span><span class="r">5G · 96%</span></div>
+            <div class="sub-nav">
+              <span class="sub-back">‹ 我的器材</span>
+              <div class="wx-capsule light-cap">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+          </header>
+
+          <div class="pf-scroll">
+            <div class="pf-body" style="margin-top:10px">
+              <!-- Multi-venue Profile Switcher -->
+              <section class="pf-card" style="padding:10px 12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
+                  <span style="font-weight:600;color:var(--ink)">当前训练场地（最多存 5 套）</span>
+                  <span style="color:var(--green);font-weight:600">+ 新建场地</span>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px">
+                  <span class="q-chip on">公司楼下馆</span>
+                  <span class="q-chip">家里哑铃</span>
+                  <span class="q-chip">出差徒手</span>
+                </div>
+              </section>
+
+              <!-- Barbell Plate Calculator -->
+              <section class="pf-card" style="padding:11px 13px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-size:13px;font-weight:700;color:var(--ink)">杠铃配片计算器</span>
+                  <span style="font-size:11px;color:var(--ink3)">默认空杆：<b>标准男杆 20kg ▾</b></span>
+                </div>
+                <div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:space-between">
+                  <div>
+                    <div style="font-size:11px;color:var(--ink3)">目标总重量</div>
+                    <div style="font-size:20px;font-weight:700;color:var(--ink)">62.5 <small style="font-size:12px">kg</small></div>
+                  </div>
+                  <div style="text-align:right">
+                    <div style="font-size:11px;color:var(--ink3)">每侧挂片方案</div>
+                    <div style="font-size:14px;font-weight:700;color:var(--green);margin-top:2px">20 + 1.25 kg / 侧</div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Available Equipment & Dumbbells -->
+              <section class="pf-card" style="padding:11px 13px">
+                <div style="font-size:12.5px;font-weight:600;color:var(--ink)">已登记器械（建计划自动避开无器械动作）</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+                  <span class="q-chip on" style="padding:0 10px">杠铃架</span>
+                  <span class="q-chip on" style="padding:0 10px">哑铃 2.5–30kg</span>
+                  <span class="q-chip on" style="padding:0 10px">龙门架绳索</span>
+                  <span class="q-chip on" style="padding:0 10px">引体单杠</span>
+                  <span class="q-chip" style="padding:0 10px">壶铃</span>
+                  <span class="q-chip" style="padding:0 10px">史密斯机</span>
+                </div>
+                <div style="font-size:11px;color:var(--ink3);margin-top:8px;line-height:1.5">改动自动保存生效，训练中推荐重量会自动吸附到你实际拥有的杠铃片与哑铃档位上。</div>
+              </section>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- ==================== SUB 03: SYNC, BACKUP, EXPORT & REMINDERS ==================== -->
+      <div class="pf-shot">
+        <div class="shot-label"><b>内页 03 · 同步备份与导出</b><span>步数 · 云同步 · 备份 · CSV</span></div>
+        <div class="phone"><div class="screen night">
+          <header class="sub-top">
+            <div class="status"><span>22:10</span><span class="island"></span><span class="r">5G · 70%</span></div>
+            <div class="sub-nav">
+              <span class="sub-back">‹ 数据、同步与提醒</span>
+              <div class="wx-capsule">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+          </header>
+
+          <div class="pf-scroll">
+            <div class="pf-body" style="margin-top:10px">
+              <!-- WeChat Run -->
+              <section class="pf-card" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between">
+                <div>
+                  <div style="font-size:13px;font-weight:700;color:var(--ink)">微信运动步数自动同步</div>
+                  <div style="font-size:11px;color:var(--green);margin-top:2px">● 已连接 · 今日 6,240 步（5 分钟前更新）</div>
+                </div>
+                <span style="padding:5px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--ink)">刷新</span>
+              </section>
+
+              <!-- Cloud Sync + Offline Text Backup -->
+              <section class="pf-card">
+                <div class="pc-head"><h2>训练数据云同步与离线兜底</h2><span style="font-size:11px;color:var(--green)">自动同步开</span></div>
+                <div style="padding:10px 13px;display:flex;flex-direction:column;gap:8px">
+                  <div style="font-size:11.5px;color:var(--ink2);line-height:1.5">已镜像：计划 1 份 · 训练记录 38 次 · 动作备注 12 条 · 器材 2 套（上次同步 20:15）</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+                    <span style="height:34px;border-radius:99px;background:var(--green-soft);border:1px solid var(--green-border);color:var(--green);font-size:11.5px;font-weight:700;display:grid;place-items:center">立即云端同步</span>
+                    <span style="height:34px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--ink);font-size:11.5px;font-weight:600;display:grid;place-items:center">复制文本备份 / 恢复</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Reminders & Keep Screen On -->
+              <section class="pf-card">
+                <div class="pc-head"><h2>通知提醒与训练中设置</h2></div>
+                <div class="st-list">
+                  <div class="st-row">
+                    <span class="st-name">每周一早报微信推送</span>
+                    <span style="color:var(--green);font-size:11.5px;font-weight:700">余 1 次 · + 续订</span>
+                  </div>
+                  <div class="st-row">
+                    <span class="st-name">训练日 20:00 提醒 + 保屏震动</span>
+                    <span class="st-val">温和语气 · 常亮已开 ›</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 90-Day CSV Export -->
+              <section class="pf-card" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between">
+                <div>
+                  <div style="font-size:13px;font-weight:700;color:var(--ink)">导出体重与三餐 CSV</div>
+                  <div style="font-size:11px;color:var(--ink3);margin-top:2px">近 90 天完整明细随时带走</div>
+                </div>
+                <span style="height:34px;padding:0 13px;border-radius:99px;background:var(--green);color:#05271a;font-size:12px;font-weight:700;display:inline-flex;align-items:center">一键导出</span>
+              </section>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻身记 · 趋势页与核心内页重构定稿</title>
+<link rel="stylesheet" href="../app-ui.css">
+<style>
+  /* ============================================================
+     轻身记 · Page 04 + 核心内页群：趋势页重构定稿
+     Board 1 (#board-first) : 趋势主 Tab 首屏实拍（日间 C 近30天减脂视角 / 夜间 A 平台期但腰围变细视角）
+     Board 2 (#board-below) : 趋势下滑态与核心下钻内页（下滑运动恢复矩阵 + 围度与体脂内页 + 每周小结周报内页）
+     ============================================================ */
+  :root {
+    --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'PingFang SC', -apple-system, sans-serif;
+    --mono: ui-monospace, 'SF Pro Text', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  body { background: var(--paper); }
+  .page-wrap { width: min(1360px, 100%); margin: 0 auto; padding: 52px 48px 76px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .page-head h1 { margin: 10px 0 12px; font-family: var(--serif); font-size: 44px; line-height: 1.14; letter-spacing: -.02em; font-weight: 600; }
+  .page-head h1 em { font-style: normal; color: var(--green); }
+  .page-head p { max-width: 810px; margin: 0; font-size: 13px; line-height: 1.85; color: var(--ink2); }
+  .page-head p b { color: var(--ink); font-weight: 600; }
+  .page-head .legend { flex: none; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--ink3); text-align: right; }
+  .page-head .legend b { color: var(--ink); font-weight: 600; }
+
+  .tr-board { display: grid; grid-template-columns: 410px 410px minmax(0, 1fr); gap: 52px; margin-top: 36px; align-items: start; }
+  .tr-board-3 { display: grid; grid-template-columns: repeat(3, 410px); gap: 44px; margin-top: 34px; align-items: start; }
+  .tr-shot { min-width: 0; }
+  .shot-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 2px 11px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .shot-label b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+  .shot-label span { font-size: 11px; color: var(--ink3); }
+  .shot-notes { margin: 16px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .shot-notes li { position: relative; padding-left: 13px; font-size: 12px; line-height: 1.65; color: var(--ink2); }
+  .shot-notes li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--sage); }
+  .shot-notes b { color: var(--ink); font-weight: 600; }
+
+  .notes-col { padding-top: 36px; }
+  .notes-col h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 22px; font-weight: 600; }
+  .notes-col h3 { margin: 18px 0 7px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+  .notes-col p { margin: 0; font-size: 12.5px; line-height: 1.8; color: var(--ink2); }
+  .notes-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .notes-col li { position: relative; padding-left: 14px; font-size: 12px; line-height: 1.68; color: var(--ink2); }
+  .notes-col li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--green); }
+  .notes-col li b { color: var(--ink); font-weight: 600; }
+
+  .board-sec { margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .board-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; }
+  .board-sec-head h2 { margin: 0; font-family: var(--serif); font-size: 32px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em; }
+  .board-sec-head p { max-width: 680px; margin: 0 0 2px; font-size: 12.5px; line-height: 1.8; color: var(--ink3); text-align: right; }
+  .board-sec-head p b { color: var(--ink2); font-weight: 600; }
+
+  /* ---------- WeChat Capsule ---------- */
+  .wx-capsule {
+    display: inline-flex; align-items: center; width: 87px; height: 32px;
+    border-radius: 999px; background: rgba(10, 32, 25, .28);
+    border: 1px solid rgba(247, 251, 246, .22); flex: none;
+  }
+  .wx-capsule.light-cap { background: rgba(255, 255, 255, .82); border-color: var(--line); }
+  .wx-capsule.light-cap .wx-cap-btn { color: var(--ink); }
+  .wx-capsule.light-cap .wx-cap-div { background: var(--line); }
+  .wx-cap-btn { flex: 1; height: 100%; display: grid; place-items: center; color: #f7fbf6; }
+  .wx-cap-div { width: 1px; height: 16px; background: rgba(247, 251, 246, .22); }
+  .screen.night .wx-capsule { background: rgba(0, 0, 0, .42); border-color: rgba(234, 247, 240, .18); }
+
+  .td-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .td-scroll-inner { display: flex; flex-direction: column; }
+  .td-scroll.is-scrolled .td-scroll-inner { transform: translateY(-160px); }
+
+  /* ---------- Hero + Single Unified Time Window Bar ---------- */
+  .td-hero {
+    position: relative; padding: 0 16px 26px; color: #f7fbf6;
+    background: linear-gradient(158deg, #176b55 0%, #0d4537 64%, #0a3a2e 100%);
+    overflow: hidden;
+  }
+  .screen.night .td-hero {
+    background: radial-gradient(280px 210px at 84% -12%, rgba(53, 224, 161, .22), rgba(53, 224, 161, 0) 70%), linear-gradient(158deg, #0d2b22 0%, #071612 100%);
+    color: #eaf7f0;
+  }
+  .td-hero .status { color: #f7fbf6; padding: 0 2px; height: 40px; }
+  .td-hero .status .island { background: #070908; }
+  .td-nav { height: 32px; display: flex; align-items: center; justify-content: space-between; }
+  .td-title-row { margin-top: 6px; display: flex; align-items: center; justify-content: space-between; }
+  .td-title { font-family: var(--serif); font-size: 26px; font-weight: 600; line-height: 1.08; }
+  .td-rep-pill {
+    height: 25px; padding: 0 10px; border-radius: 999px;
+    background: rgba(247, 251, 246, .14); border: 1px solid rgba(247, 251, 246, .22);
+    font-size: 11.5px; font-weight: 600; color: #f7fbf6; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .td-rep-pill i { width: 6px; height: 6px; border-radius: 50%; background: #5ef2b8; }
+
+  /* Single Clean Range Selector */
+  .td-ranges {
+    margin-top: 10px; padding: 3px; border-radius: 12px;
+    background: rgba(8, 28, 22, .32); border: 1px solid rgba(247, 251, 246, .14);
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; text-align: center;
+  }
+  .tr-seg { height: 27px; border-radius: 9px; font-size: 12px; font-weight: 500; color: rgba(247, 251, 246, .76); display: grid; place-items: center; }
+  .tr-seg.on { background: #f7fbf6; color: #0a4d3c; font-weight: 700; }
+  .screen.night .tr-seg.on { background: var(--green); color: #05271a; }
+
+  .td-body {
+    position: relative; z-index: 2; margin-top: -14px; padding: 0 14px 18px;
+    display: flex; flex-direction: column; gap: 9px; font-variant-numeric: tabular-nums;
+  }
+  .td-card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; box-shadow: var(--card-shadow); overflow: hidden;
+  }
+  .tc-head {
+    height: 34px; padding: 0 13px; border-bottom: 1px solid var(--divider);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .tc-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .tc-link { font-size: 11.5px; font-weight: 600; color: var(--green); }
+
+  /* ---------- Card 1: Weight Dual-Line Chart + Note Callouts + Waist/BodyFat Strip ---------- */
+  .wt-hero-body { padding: 11px 13px 12px; }
+  .wh-nums { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .wh-main-val { font-size: 28px; line-height: 1; font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+  .wh-main-val small { font-size: 12px; font-weight: 400; color: var(--ink3); margin-left: 3px; }
+  .wh-sub-meta { font-size: 11.5px; color: var(--ink2); margin-top: 4px; }
+  .wh-sub-meta b { color: var(--ink); font-weight: 600; }
+  .wh-badge {
+    padding: 3px 9px; border-radius: 99px; background: var(--green-soft);
+    border: 1px solid var(--green-border); color: var(--green); font-size: 11.5px; font-weight: 700;
+  }
+  .wh-badge.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+
+  .wh-chart-box { margin-top: 8px; position: relative; }
+  .wh-legend { display: flex; align-items: center; gap: 10px; font-size: 10.5px; color: var(--ink3); margin-bottom: 4px; }
+  .lg-line { display: inline-block; width: 12px; height: 2.5px; border-radius: 2px; vertical-align: middle; margin-right: 3px; }
+  .wh-svg { width: 100%; height: 112px; display: block; }
+
+  .wh-plateau {
+    margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+    background: var(--warn-bg); border: 1px solid var(--warn-border);
+    font-size: 11px; line-height: 1.5; color: var(--warn);
+  }
+
+  /* Inline Waist & Body Fat Strip (Rescued from Backend measurements!) */
+  .wh-girth-strip {
+    margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--divider);
+    display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 8px; font-size: 11.5px;
+  }
+  .wg-cell { display: flex; align-items: baseline; gap: 5px; }
+  .wg-lbl { color: var(--ink3); }
+  .wg-val { font-weight: 700; color: var(--ink); font-size: 13px; }
+  .wg-del { font-size: 10.5px; font-weight: 600; color: var(--green); }
+
+  /* ---------- Card 2: Crystal-Clear Calorie Budget Chart + Diagnostic Macro Cards ---------- */
+  .cal-body { padding: 11px 13px 12px; }
+  .cb-kpi-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    padding: 8px 10px; border-radius: 11px; background: var(--soft);
+  }
+  .ck-item span { display: block; font-size: 10.5px; color: var(--ink3); }
+  .ck-item b { display: block; font-size: 14.5px; font-weight: 700; color: var(--ink); margin-top: 1px; }
+  .ck-item b.ok { color: var(--green); }
+
+  .cb-chart-legend {
+    margin-top: 9px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; color: var(--ink3);
+  }
+  .cb-lg-left { display: flex; align-items: center; gap: 9px; }
+  .cb-sq { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 3px; vertical-align: middle; }
+
+  /* Self-Explanatory Labeled Bar Chart (Every bar has number on top + date below + labeled budget line!) */
+  .cb-labeled-chart {
+    margin-top: 6px; padding-top: 6px; position: relative;
+  }
+  .cb-budget-guide {
+    position: absolute; left: 0; right: 0; top: 26px;
+    border-top: 1.2px dashed var(--warn); opacity: .75; pointer-events: none; z-index: 2;
+  }
+  .cb-budget-tag {
+    position: absolute; right: 0; top: -14px;
+    padding: 0 5px; border-radius: 4px; background: var(--warn-bg); color: var(--warn);
+    font-size: 9.5px; font-weight: 700;
+  }
+  .cb-cols-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; }
+  .cb-cols-7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; align-items: end; }
+  .cb-col { display: flex; flex-direction: column; align-items: center; }
+  .cb-num { font-size: 10px; font-weight: 700; color: var(--ink2); margin-bottom: 3px; }
+  .cb-num.over { color: var(--warn); }
+  .cb-track-v { width: 100%; height: 52px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--divider); }
+  .cb-fill { width: 68%; border-radius: 5px 5px 0 0; background: var(--green); opacity: .88; }
+  .cb-cols-7 .cb-fill { width: 76%; }
+  .cb-fill.over { background: var(--warn); }
+  .cb-x { font-size: 10px; color: var(--ink2); font-weight: 600; margin-top: 4px; white-space: nowrap; }
+  .cb-xsub { font-size: 9.5px; color: var(--ink3); }
+
+  /* 3 Diagnostic Macro Mini-Cards (Clearly "Daily Avg vs Goal + Verdict"!) */
+  .cb-macro-title { margin-top: 10px; font-size: 11px; font-weight: 600; color: var(--ink2); display: flex; justify-content: space-between; }
+  .cb-macros { margin-top: 5px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .cm-card { padding: 7px 8px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); }
+  .cm-top { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--ink2); }
+  .cm-tag { padding: 0.5px 4.5px; border-radius: 4px; font-size: 9.5px; font-weight: 700; }
+  .cm-tag.ok { background: var(--green-soft); color: var(--green); }
+  .cm-tag.low { background: var(--warn-bg); color: var(--warn); }
+  .cm-val { font-size: 13.5px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .cm-val small { font-size: 10px; font-weight: 400; color: var(--ink3); margin-left: 1px; }
+  .cb-tip {
+    margin-top: 8px; padding: 6.5px 9px; border-radius: 9px;
+    background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn); font-size: 11px; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* ---------- Card 3: 2x2 Movement & Recovery Matrix (Zero Giant Empty Boxes!) ---------- */
+  .mv-grid { padding: 10px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mv-cell { padding: 9px 10px; border-radius: 12px; background: var(--soft); }
+  .mv-lbl { font-size: 11px; color: var(--ink3); font-weight: 500; display: flex; justify-content: space-between; }
+  .mv-val { font-size: 16px; font-weight: 700; color: var(--ink); margin-top: 3px; }
+  .mv-val small { font-size: 11px; font-weight: 400; color: var(--ink3); margin-left: 2px; }
+  .mv-sub { font-size: 11px; color: var(--ink2); margin-top: 2px; }
+
+  /* ---------- Card 4: Weekly Report & BMR/TDEE Plan Hub ---------- */
+  .rep-hub { padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; }
+  .rh-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .rh-score {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--green-soft);
+    border: 1px solid var(--green-border); color: var(--green); font-size: 15px; font-weight: 700;
+    display: grid; place-items: center; flex: none;
+  }
+  .rh-links {
+    padding-top: 8px; border-top: 1px solid var(--divider);
+    display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--green);
+  }
+
+  /* ---------- Inner Subpages (Measure & Weekly Report) ---------- */
+  .sub-top { padding: 0 14px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .sub-top .status { height: 40px; padding: 0 2px; }
+  .sub-nav { height: 34px; display: flex; align-items: center; justify-content: space-between; }
+  .sub-back { font-size: 15px; font-weight: 600; color: var(--ink); }
+
+  .ms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .ms-cell {
+    padding: 8px 9px; border-radius: 12px; background: var(--card); border: 1px solid var(--line);
+  }
+  .ms-cell.on { border-color: var(--green); background: var(--green-soft); }
+  .ms-k { font-size: 11px; color: var(--ink2); }
+  .ms-v { font-size: 16px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+  .ms-v small { font-size: 10.5px; font-weight: 400; color: var(--ink3); }
+  .ms-d { font-size: 10.5px; color: var(--green); font-weight: 600; margin-top: 1px; }
+
+  .wr-kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .wr-kpi { padding: 9px 10px; border-radius: 12px; background: var(--soft); }
+  .wr-kpi span { font-size: 11px; color: var(--ink3); display: block; }
+  .wr-kpi b { font-size: 15px; color: var(--ink); display: block; margin-top: 2px; }
+  .wr-kpi em { font-style: normal; font-size: 10.5px; color: var(--green); font-weight: 600; }
+
+  .tabbar .tab { font-size: 11px; gap: 3px; }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 10.6 12 3.8l8.2 6.8"/><path d="M5.8 9.2v10.3h12.4V9.2"/><path d="M9.8 19.5v-5.8h4.4v5.8"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><path d="M5.5 6.5h13M5.5 12h13M5.5 17.5h8"/><circle cx="3.2" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M7 8.5v7M17 8.5v7M4.2 10.2v3.6M19.8 10.2v3.6M7 12h10"/></symbol>
+  <symbol id="i-trends" viewBox="0 0 24 24"><path d="M4 19.2V4.8M4 19.2h16"/><path d="m7.2 15 4.2-5 3.2 3 4.8-6.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.2c.8-3.7 3.6-5.6 7-5.6s6.2 1.9 7 5.6"/></symbol>
+</svg>
+
+<main class="page-wrap">
+  <header class="page-head">
+    <div>
+      <p class="kicker">Page 04 + 核心下钻内页 · 趋势页与围度/周报体系重构</p>
+      <h1>一条时间线串起结果与原因，<br><em>看懂均重趋势、不再被单日水分吓住。</em></h1>
+      <p>针对现网趋势页「双排切换条逻辑冲突、三栏割裂因果、单日折线制造涨秤焦虑、丢弃腰围数据」四大痛点重构：<b>① 砍掉三栏分段条，只留一排时间窗</b>统领全页；<b>② 体重主图升级「单日实测 + 7日移动均重」双线图</b>，波峰直标记录页记下的<code>聚餐/生理期</code>气泡，并在卡底直透<b>腰围与体脂变化</b>；<b>③ 合并运动、步数、睡眠与饮水为 2×2 矩阵</b>，砍掉难懂的英文 Body Score 流水表。</p>
+    </div>
+    <div class="legend">
+      <span><b>全局控件</b> 单排时间窗 [近7天 / 30天 / 90天 / 全部]</span>
+      <span><b>核心升级</b> 均重双线图 · 波动备注气泡 · 直透腰围体脂</span>
+      <span><b>内页配套</b> 围度与体脂精修页 · 秒开版每周小结</span>
+      <span>390 × 844 · 含微信原生胶囊避让</span>
+    </div>
+  </header>
+
+  <!-- ==========================================================
+       BOARD 1: 趋势主 Tab 首屏实拍（日间 C 正常掉秤态 / 夜间 A 平台期但腰围缩小态）
+       ========================================================== -->
+  <section class="tr-board" id="board-first">
+    <!-- ==================== DAY C · 30-DAY FAT LOSS VIEW ==================== -->
+    <div class="tr-shot">
+      <div class="shot-label"><b>趋势首屏 · 日间 C（近 30 天）</b><span>均重平滑双线 + 聚餐气泡 + 直透腰围</span></div>
+      <div class="phone"><div class="screen">
+        <div class="td-scroll">
+          <div class="td-scroll-inner">
+            <header class="td-hero">
+              <div class="status"><span>9:41</span><span class="island"></span><span class="r">5G · 100%</span></div>
+              <div class="td-nav">
+                <span style="font-family:var(--serif);font-size:15px;font-weight:600;opacity:.92">轻身记</span>
+                <div class="wx-capsule">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+              <div class="td-title-row">
+                <span class="td-title">趋势</span>
+                <span class="td-rep-pill"><i></i>每周小结 · 84分 ›</span>
+              </div>
+              <div class="td-ranges">
+                <span class="tr-seg">近 7 天</span>
+                <span class="tr-seg on">近 30 天</span>
+                <span class="tr-seg">近 90 天</span>
+                <span class="tr-seg">全部</span>
+              </div>
+            </header>
+
+            <div class="td-body">
+              <!-- Card 1: Weight Dual-Line + Note Bubbles + Waist/BodyFat -->
+              <section class="td-card">
+                <div class="tc-head">
+                  <h2>身体变化</h2>
+                  <span class="tc-link">体重目标与 BMI ›</span>
+                </div>
+                <div class="wt-hero-body">
+                  <div class="wh-nums">
+                    <div>
+                      <div class="wh-main-val">62.4<small>kg</small></div>
+                      <div class="wh-sub-meta">7日均重 <b>62.6 kg</b> · BMI <b>21.6</b> 正常</div>
+                    </div>
+                    <span class="wh-badge">30天 −1.8 kg</span>
+                  </div>
+
+                  <div class="wh-chart-box">
+                    <div class="wh-legend">
+                      <span><i class="lg-line" style="background:var(--green)"></i>7日均重趋势</span>
+                      <span><i class="lg-line" style="background:#9dc8b8"></i>单日称重</span>
+                      <span style="margin-left:auto">目标 58.0kg</span>
+                    </div>
+                    <svg class="wh-svg" viewBox="0 0 334 112">
+                      <!-- Target dashed line -->
+                      <line x1="0" y1="98" x2="334" y2="98" stroke="#7d8b84" stroke-dasharray="3 3" stroke-width="1" opacity=".55"/>
+                      <!-- Raw fluctuating daily line -->
+                      <path d="M8,24 L36,30 L64,20 L92,38 L120,44 L148,26 L176,49 L204,56 L232,42 L260,64 L288,70 L324,76" fill="none" stroke="#9dc8b8" stroke-width="1.4" stroke-dasharray="2 2"/>
+                      <!-- Smooth 7-day moving average line + subtle area -->
+                      <path d="M8,26 C64,28 112,35 162,42 C214,50 268,62 324,74 L324,96 L8,96 Z" fill="#0e6b52" opacity=".07"/>
+                      <path d="M8,26 C64,28 112,35 162,42 C214,50 268,62 324,74" fill="none" stroke="#0e6b52" stroke-width="2.6" stroke-linecap="round"/>
+                      <!-- Note Callout on spike at x=148, y=26 -->
+                      <circle cx="148" cy="26" r="3.2" fill="#a8742f"/>
+                      <g transform="translate(148, 12)">
+                        <rect x="-20" y="-9" width="40" height="15" rx="7.5" fill="#f6eedf" stroke="#e6d5b8" stroke-width="1"/>
+                        <text x="0" y="1.5" text-anchor="middle" fill="#a8742f" font-size="9.5" font-weight="600">聚餐</text>
+                      </g>
+                      <!-- Note Callout on spike at x=232, y=42 -->
+                      <circle cx="232" cy="42" r="3.2" fill="#4f8a9c"/>
+                      <g transform="translate(232, 28)">
+                        <rect x="-24" y="-9" width="48" height="15" rx="7.5" fill="#e7f0f2" stroke="#cfe1e5" stroke-width="1"/>
+                        <text x="0" y="1.5" text-anchor="middle" fill="#3b6b7a" font-size="9.5" font-weight="600">生理期</text>
+                      </g>
+                      <!-- End point -->
+                      <circle cx="324" cy="74" r="4" fill="#0e6b52"/>
+                      <text x="6" y="109" fill="#7d8b84" font-size="9.5">11/07 · 64.2kg</text>
+                      <text x="328" y="109" text-anchor="end" fill="#17241f" font-size="9.5" font-weight="600">12/06 · 62.4kg</text>
+                    </svg>
+                  </div>
+
+                  <!-- Rescued Waist & Body Fat Strip! -->
+                  <div class="wh-girth-strip">
+                    <div class="wg-cell">
+                      <span class="wg-lbl">腰围</span>
+                      <span class="wg-val">74.2cm</span>
+                      <span class="wg-del">−2.1</span>
+                    </div>
+                    <div class="wg-cell">
+                      <span class="wg-lbl">体脂率</span>
+                      <span class="wg-val">21.4%</span>
+                      <span class="wg-del">−0.9%</span>
+                    </div>
+                    <span class="tc-link">围度详情 ›</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Card 2: Self-Explanatory Calorie Chart (4 Weekly Bars for 30d) + Diagnostic Macro Cards -->
+              <section class="td-card">
+                <div class="tc-head">
+                  <h2>饮食热量与营养（近30天）</h2>
+                  <span style="font-size:11px;color:var(--green);font-weight:600">日均少吃 160 kcal</span>
+                </div>
+                <div class="cal-body">
+                  <!-- 3 Clear Numbers: Ate vs Budget vs Days Met -->
+                  <div class="cb-kpi-strip">
+                    <div class="ck-item"><span>日均摄入</span><b>1,640 kcal</b></div>
+                    <div class="ck-item"><span>每日预算上限</span><b>1,800 kcal</b></div>
+                    <div class="ck-item"><span>预算内达标</span><b class="ok">21 / 26 天</b></div>
+                  </div>
+
+                  <!-- Legend with explicit dashed line key (never overlaps bar numbers!) -->
+                  <div class="cb-chart-legend">
+                    <div class="cb-lg-left">
+                      <span><i class="cb-sq" style="background:var(--green)"></i>未超预算</span>
+                      <span><i class="cb-sq" style="background:var(--warn)"></i>超预算</span>
+                      <span style="color:var(--warn);font-weight:600">┄ 预算线 1,800</span>
+                    </div>
+                    <span>按周日均 (kcal)</span>
+                  </div>
+
+                  <!-- 4 Weekly Average Bars with Unobstructed Numbers! -->
+                  <div class="cb-labeled-chart">
+                    <div class="cb-budget-guide"></div>
+                    <div class="cb-cols-4">
+                      <div class="cb-col">
+                        <span class="cb-num">1,730</span>
+                        <div class="cb-track-v"><div class="cb-fill" style="height:38px"></div></div>
+                        <span class="cb-x">第1周</span>
+                        <span class="cb-xsub">5/7达标</span>
+                      </div>
+                      <div class="cb-col">
+                        <span class="cb-num over">1,860</span>
+                        <div class="cb-track-v"><div class="cb-fill over" style="height:46px"></div></div>
+                        <span class="cb-x">第2周</span>
+                        <span class="cb-xsub">聚餐2次</span>
+                      </div>
+                      <div class="cb-col">
+                        <span class="cb-num">1,610</span>
+                        <div class="cb-track-v"><div class="cb-fill" style="height:33px"></div></div>
+                        <span class="cb-x">第3周</span>
+                        <span class="cb-xsub">6/6达标</span>
+                      </div>
+                      <div class="cb-col">
+                        <span class="cb-num">1,590</span>
+                        <div class="cb-track-v"><div class="cb-fill" style="height:31px"></div></div>
+                        <span class="cb-x">本周</span>
+                        <span class="cb-xsub">5/6达标</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Diagnostic Daily Average Macros -->
+                  <div class="cb-macro-title">
+                    <span>日均三大营养素（对比每日目标）</span>
+                  </div>
+                  <div class="cb-macros">
+                    <div class="cm-card">
+                      <div class="cm-top"><span>蛋白</span><span class="cm-tag low">偏少</span></div>
+                      <div class="cm-val">96<small>/120g</small></div>
+                    </div>
+                    <div class="cm-card">
+                      <div class="cm-top"><span>碳水</span><span class="cm-tag ok">适中</span></div>
+                      <div class="cm-val">178<small>/210g</small></div>
+                    </div>
+                    <div class="cm-card">
+                      <div class="cm-top"><span>脂肪</span><span class="cm-tag ok">适中</span></div>
+                      <div class="cm-val">51<small>/60g</small></div>
+                    </div>
+                  </div>
+                  <div class="cb-tip">
+                    <span>蛋白日均差 24g（约 1 盒奶 + 2 个蛋）</span>
+                    <span>高蛋白食物 ›</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Peek of Card 3 -->
+              <section class="td-card">
+                <div class="tc-head">
+                  <h2>运动与日常恢复</h2>
+                  <span style="font-size:11px;color:var(--ink3)">近 30 天累计</span>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab on"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>把记录页的备注变成曲线的解释</b>：11月22日聚餐、11月30日生理期自动标在单日波峰上，配合稳步向下的 7 日均重线，涨秤不再慌。</li>
+      </ul>
+    </div>
+
+    <!-- ==================== NIGHT A · PLATEAU REASSURANCE VIEW ==================== -->
+    <div class="tr-shot">
+      <div class="shot-label"><b>趋势首屏 · 夜间 A（平台期定心丸）</b><span>体重停滞 3 周但腰围缩 1.6cm · 诚实给抓手</span></div>
+      <div class="phone"><div class="screen night">
+        <div class="td-scroll">
+          <div class="td-scroll-inner">
+            <header class="td-hero">
+              <div class="status"><span>21:30</span><span class="island"></span><span class="r">5G · 74%</span></div>
+              <div class="td-nav">
+                <span style="font-family:var(--serif);font-size:15px;font-weight:600;opacity:.92">轻身记</span>
+                <div class="wx-capsule">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+              <div class="td-title-row">
+                <span class="td-title">趋势</span>
+                <span class="td-rep-pill"><i></i>每周小结 · 81分 ›</span>
+              </div>
+              <div class="td-ranges">
+                <span class="tr-seg">近 7 天</span>
+                <span class="tr-seg on">近 30 天</span>
+                <span class="tr-seg">近 90 天</span>
+                <span class="tr-seg">全部</span>
+              </div>
+            </header>
+
+            <div class="td-body">
+              <section class="td-card">
+                <div class="tc-head">
+                  <h2>身体变化</h2>
+                  <span class="tc-link">体重目标与 BMI ›</span>
+                </div>
+                <div class="wt-hero-body">
+                  <div class="wh-nums">
+                    <div>
+                      <div class="wh-main-val">60.8<small>kg</small></div>
+                      <div class="wh-sub-meta">7日均重 <b>60.9 kg</b> · 距目标还差 2.8 kg</div>
+                    </div>
+                    <span class="wh-badge warn">近21天 −0.1 kg</span>
+                  </div>
+
+                  <div class="wh-chart-box">
+                    <div class="wh-legend">
+                      <span><i class="lg-line" style="background:var(--green)"></i>7日均重趋势</span>
+                      <span><i class="lg-line" style="background:#3e5c50"></i>单日称重</span>
+                    </div>
+                    <svg class="wh-svg" viewBox="0 0 334 92">
+                      <path d="M8,46 L42,38 L78,50 L114,43 L150,48 L186,40 L222,49 L258,44 L294,47 L324,45" fill="none" stroke="#3e5c50" stroke-width="1.4" stroke-dasharray="2 2"/>
+                      <path d="M8,44 C90,45 210,45 324,45" fill="none" stroke="#35e0a1" stroke-width="2.5" stroke-linecap="round"/>
+                      <circle cx="324" cy="45" r="4" fill="#35e0a1"/>
+                      <text x="6" y="84" fill="#6e8078" font-size="9.5">11/07 · 60.9kg</text>
+                      <text x="328" y="84" text-anchor="end" fill="#eaf7f0" font-size="9.5" font-weight="600">12/06 · 60.8kg</text>
+                    </svg>
+                  </div>
+
+                  <!-- Plateau Rule Banner Enhanced with Waist Evidence! -->
+                  <div class="wh-plateau">
+                    近 21 天体重进入平台期，但<b>腰围缩小了 1.6 cm</b>（正在掉脂紧致）。若想继续掉秤，可下调每日预算 100 kcal 或每周加 1 次有氧。
+                  </div>
+
+                  <div class="wh-girth-strip">
+                    <div class="wg-cell">
+                      <span class="wg-lbl">腰围</span>
+                      <span class="wg-val">71.4cm</span>
+                      <span class="wg-del">−1.6</span>
+                    </div>
+                    <div class="wg-cell">
+                      <span class="wg-lbl">臀围</span>
+                      <span class="wg-val">92.0cm</span>
+                      <span class="wg-del">+0.4</span>
+                    </div>
+                    <span class="tc-link">围度详情 ›</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Night A Demo: 7-Day View showing Mon-Sun 7 Labeled Daily Bars! -->
+              <section class="td-card">
+                <div class="tc-head">
+                  <h2>饮食热量与营养（本周逐日）</h2>
+                  <span style="font-size:11px;color:var(--ink3)">达标 5 / 7 天</span>
+                </div>
+                <div class="cal-body">
+                  <div class="cb-chart-legend" style="margin-top:0">
+                    <div class="cb-lg-left">
+                      <span><i class="cb-sq" style="background:var(--green)"></i>预算内</span>
+                      <span><i class="cb-sq" style="background:var(--warn)"></i>吃超了</span>
+                      <span style="color:var(--warn);font-weight:600">┄ 预算 1,800</span>
+                    </div>
+                    <span>逐日摄入 (kcal)</span>
+                  </div>
+                  <div class="cb-labeled-chart">
+                    <div class="cb-budget-guide"></div>
+                    <div class="cb-cols-7">
+                      <div class="cb-col"><span class="cb-num">1620</span><div class="cb-track-v"><div class="cb-fill" style="height:33px"></div></div><span class="cb-x">一</span></div>
+                      <div class="cb-col"><span class="cb-num">1710</span><div class="cb-track-v"><div class="cb-fill" style="height:36px"></div></div><span class="cb-x">二</span></div>
+                      <div class="cb-col"><span class="cb-num over">2120</span><div class="cb-track-v"><div class="cb-fill over" style="height:47px"></div></div><span class="cb-x">三</span></div>
+                      <div class="cb-col"><span class="cb-num">1580</span><div class="cb-track-v"><div class="cb-fill" style="height:31px"></div></div><span class="cb-x">四</span></div>
+                      <div class="cb-col"><span class="cb-num">1660</span><div class="cb-track-v"><div class="cb-fill" style="height:34px"></div></div><span class="cb-x">五</span></div>
+                      <div class="cb-col"><span class="cb-num over">1950</span><div class="cb-track-v"><div class="cb-fill over" style="height:43px"></div></div><span class="cb-x">六</span></div>
+                      <div class="cb-col"><span class="cb-num">1540</span><div class="cb-track-v"><div class="cb-fill" style="height:30px"></div></div><span class="cb-x">日</span></div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab on"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>平台期最怕盲目焦虑</b>：当体重横盘 3 周时，同卡并列展示腰围缩小 1.6cm 的实证，给出可执行的调整建议，留住最容易流失的中期用户。</li>
+      </ul>
+    </div>
+
+    <aside class="notes-col">
+      <h2>趋势页重构的 4 个关键收口</h2>
+      <p>把原先切碎在 3 个分栏里的零散图表，重组成一条符合直觉的<b>「先看身体变化，再查吃动睡眠原因」</b>单流页面。</p>
+
+      <h3>1. 砍掉双排切换冲突</h3>
+      <ul>
+        <li>去掉与时间窗打架的 <code>[趋势/数据/分析]</code>，只留一排 <code>[近7天/30天/90天/全部]</code>，全页口径一盘棋。</li>
+      </ul>
+
+      <h3>2. 均重双线 + 备注归因</h3>
+      <ul>
+        <li>记录页随手点的 <code>聚餐</code>、<code>生理期</code> 自动标在体重波峰上，让前一天记下的备注真正发挥价值。</li>
+      </ul>
+
+      <h3>3. 救活后端现成的围度数据</h3>
+      <ul>
+        <li><code>routes/trends.ts</code> 原本就查了全身测量记录，补上腰围与体脂字段透出，零新增查询即可给足正向反馈。</li>
+      </ul>
+
+      <h3>4. 统一宏量色板、砍掉难懂分值</h3>
+      <ul>
+        <li>蛋白/碳水/脂肪与首页统一为绿/蓝/金；移除无人能懂的英文 <code>Body Score</code> 流水表。</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- ==========================================================
+       BOARD 2: 趋势下滑态 + 两大核心下钻内页（围度与体脂页 / 秒开版每周小结页）
+       ========================================================== -->
+  <section class="board-sec" id="board-sub">
+    <div class="board-sec-head">
+      <h2>趋势下半屏与两大下钻内页：<br>2×2 运动恢复矩阵 · 围度标尺 · 秒开周报</h2>
+      <p>左屏展示趋势页下滑半屏后的<b>运动与睡眠饮水 2×2 矩阵 + 周报方案入口</b>；中屏与右屏精修高频下钻内页<b>「围度与体脂」</b>和<b>「每周小结（周报）」</b>。</p>
+    </div>
+
+    <div class="tr-board-3">
+      <!-- ==================== COL 1: TRENDS SCROLLED DOWN ==================== -->
+      <div class="tr-shot">
+        <div class="shot-label"><b>趋势下滑态 · 日间 C</b><span>运动恢复 2×2 矩阵 + 复盘门户</span></div>
+        <div class="phone"><div class="screen">
+          <div class="td-scroll is-scrolled">
+            <div class="td-scroll-inner">
+              <header class="td-hero" style="height:146px"></header>
+              <div class="td-body">
+                <!-- Real Card 1 bottom peeks naturally when scrolled down! -->
+                <section class="td-card">
+                  <div class="tc-head"><h2>身体变化</h2><span class="tc-link">体重目标与 BMI ›</span></div>
+                  <div class="wt-hero-body">
+                    <div class="wh-nums">
+                      <div><div class="wh-main-val">62.4<small>kg</small></div></div>
+                      <span class="wh-badge">30天 −1.8 kg</span>
+                    </div>
+                    <svg class="wh-svg" style="height:82px;margin-top:6px" viewBox="0 0 334 82">
+                      <path d="M8,16 C84,22 194,42 324,60" fill="none" stroke="#0e6b52" stroke-width="2.6" stroke-linecap="round"/>
+                      <circle cx="324" cy="60" r="4" fill="#0e6b52"/>
+                      <text x="6" y="76" fill="#7d8b84" font-size="9.5">11/07 · 64.2kg</text>
+                      <text x="328" y="76" text-anchor="end" fill="#17241f" font-size="9.5" font-weight="600">12/06 · 62.4kg</text>
+                    </svg>
+                    <div class="wh-girth-strip">
+                      <div class="wg-cell"><span class="wg-lbl">腰围</span><span class="wg-val">74.2cm</span><span class="wg-del">−2.1</span></div>
+                      <div class="wg-cell"><span class="wg-lbl">体脂率</span><span class="wg-val">21.4%</span><span class="wg-del">−0.9%</span></div>
+                      <span class="tc-link">围度详情 ›</span>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Bottom of Redesigned Calorie & Macro Diagnostic Card -->
+                <section class="td-card">
+                  <div class="tc-head"><h2>饮食热量与营养（近30天）</h2><span style="font-size:11px;color:var(--green);font-weight:600">21 / 26 天达标</span></div>
+                  <div class="cal-body">
+                    <div class="cb-macro-title" style="margin-top:0"><span>日均三大营养素（对比每日目标）</span></div>
+                    <div class="cb-macros">
+                      <div class="cm-card"><div class="cm-top"><span>蛋白</span><span class="cm-tag low">偏少</span></div><div class="cm-val">96<small>/120g</small></div></div>
+                      <div class="cm-card"><div class="cm-top"><span>碳水</span><span class="cm-tag ok">适中</span></div><div class="cm-val">178<small>/210g</small></div></div>
+                      <div class="cm-card"><div class="cm-top"><span>脂肪</span><span class="cm-tag ok">适中</span></div><div class="cm-val">51<small>/60g</small></div></div>
+                    </div>
+                    <div class="cb-tip"><span>蛋白日均差 24g（约 1 盒奶 + 2 个蛋）</span><span>高蛋白食物 ›</span></div>
+                  </div>
+                </section>
+
+                <!-- Card 3: 2x2 Movement & Recovery Matrix -->
+                <section class="td-card">
+                  <div class="tc-head">
+                    <h2>运动与日常恢复</h2>
+                    <span class="tc-link">完整运动统计 ›</span>
+                  </div>
+                  <div class="mv-grid">
+                    <div class="mv-cell">
+                      <div class="mv-lbl"><span>力量训练</span><span style="color:var(--green)">PR ↑</span></div>
+                      <div class="mv-val">11<small>次 · 48.2 吨</small></div>
+                      <div class="mv-sub">卧推估 1RM 升至 80kg</div>
+                    </div>
+                    <div class="mv-cell">
+                      <div class="mv-lbl"><span>有氧运动</span><span style="color:var(--sky-dark)">34.5 km</span></div>
+                      <div class="mv-val">9<small>次 · 310 分钟</small></div>
+                      <div class="mv-sub">跑步 6 次 · 游泳 3 次</div>
+                    </div>
+                    <div class="mv-cell">
+                      <div class="mv-lbl"><span>日常步数</span><span>达标 19 天</span></div>
+                      <div class="mv-val">7,680<small>步/日均</small></div>
+                      <div class="mv-sub">较上月日均 +820 步</div>
+                    </div>
+                    <div class="mv-cell">
+                      <div class="mv-lbl"><span>睡眠与饮水</span><span>24 晚已记</span></div>
+                      <div class="mv-val">7.4<small>小时/晚</small></div>
+                      <div class="mv-sub">日均饮水 1,850 ml</div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Card 4: Weekly Report & Calorie Plan Hub -->
+                <section class="td-card">
+                  <div class="tc-head">
+                    <h2>阶段复盘与预算方案</h2>
+                    <span style="font-size:11px;color:var(--ink3)">每周一更新</span>
+                  </div>
+                  <div class="rep-hub">
+                    <div class="rh-main">
+                      <div style="display:flex;align-items:center;gap:10px">
+                        <span class="rh-score">84</span>
+                        <div>
+                          <div style="font-size:13px;font-weight:700;color:var(--ink)">最新每周小结（11.30–12.06）</div>
+                          <div style="font-size:11.5px;color:var(--ink2);margin-top:1px">均重降 0.5kg · 训练满勤 · 蛋白略缺</div>
+                        </div>
+                      </div>
+                      <span class="tc-link">查看 ›</span>
+                    </div>
+                    <div class="rh-links">
+                      <span>代谢与三餐热量方案 (TDEE) ›</span>
+                      <span>导出近期数据 ›</span>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <nav class="tabbar">
+            <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+            <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+            <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+            <span class="tab on"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+            <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+          </nav>
+        </div></div>
+      </div>
+
+      <!-- ==================== COL 2: INNER SUBPAGE — GIRTH & BODY FAT ==================== -->
+      <div class="tr-shot">
+        <div class="shot-label"><b>下钻 01 · 围度与体脂</b><span>部位宫格 + 腰臀比健康标尺</span></div>
+        <div class="phone"><div class="screen">
+          <div class="td-scroll">
+            <header class="sub-top">
+              <div class="status"><span>10:02</span><span class="island"></span><span class="r">5G · 98%</span></div>
+              <div class="sub-nav">
+                <span class="sub-back">‹ 围度与体脂</span>
+                <div class="wx-capsule light-cap">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+            </header>
+
+            <div class="td-body" style="margin-top:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:0 2px;font-size:12px">
+                <span style="font-weight:600;color:var(--ink)">点部位切换曲线（共 8 次测量）</span>
+                <span class="tc-link">增删部位 ›</span>
+              </div>
+
+              <!-- 6-Site Compact Grid -->
+              <section class="ms-grid">
+                <div class="ms-cell on">
+                  <div class="ms-k">腰围</div>
+                  <div class="ms-v">74.2<small>cm</small></div>
+                  <div class="ms-d">较首次 −3.8</div>
+                </div>
+                <div class="ms-cell">
+                  <div class="ms-k">体脂率</div>
+                  <div class="ms-v">21.4<small>%</small></div>
+                  <div class="ms-d">较首次 −2.1%</div>
+                </div>
+                <div class="ms-cell">
+                  <div class="ms-k">臀围</div>
+                  <div class="ms-v">93.5<small>cm</small></div>
+                  <div class="ms-d">较首次 −1.0</div>
+                </div>
+                <div class="ms-cell">
+                  <div class="ms-k">胸围</div>
+                  <div class="ms-v">88.0<small>cm</small></div>
+                  <div class="ms-d">较首次 −0.5</div>
+                </div>
+                <div class="ms-cell">
+                  <div class="ms-k">大腿围</div>
+                  <div class="ms-v">52.4<small>cm</small></div>
+                  <div class="ms-d">较首次 −1.6</div>
+                </div>
+                <div class="ms-cell">
+                  <div class="ms-k">上臂围</div>
+                  <div class="ms-v">27.8<small>cm</small></div>
+                  <div class="ms-d">较首次 +0.4</div>
+                </div>
+              </section>
+
+              <!-- Selected Site Curve -->
+              <section class="td-card">
+                <div class="tc-head">
+                  <h2>腰围变化走势</h2>
+                  <span style="font-size:11.5px;color:var(--ink2)">全部区间 ▾</span>
+                </div>
+                <div style="padding:12px 13px">
+                  <svg style="width:100%;height:105px;display:block" viewBox="0 0 330 105">
+                    <path d="M10,18 L68,28 L126,36 L184,52 L242,68 L318,82 L318,96 L10,96 Z" fill="#0e6b52" opacity=".08"/>
+                    <path d="M10,18 L68,28 L126,36 L184,52 L242,68 L318,82" fill="none" stroke="#0e6b52" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="10" cy="18" r="3" fill="#0e6b52"/><circle cx="318" cy="82" r="3.8" fill="#0e6b52"/>
+                    <text x="8" y="102" fill="#7d8b84" font-size="9.5">10/12 · 78.0cm</text>
+                    <text x="322" y="102" text-anchor="end" fill="#17241f" font-size="9.5" font-weight="600">12/01 · 74.2cm</text>
+                  </svg>
+                </div>
+              </section>
+
+              <!-- Waist-to-Hip Ratio Ruler -->
+              <section class="td-card" style="padding:11px 13px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline">
+                  <span style="font-size:13px;font-weight:600;color:var(--ink)">腰臀比：<b>0.79</b></span>
+                  <span class="wh-badge" style="font-size:10.5px;padding:1.5px 7px">理想健康区间</span>
+                </div>
+                <div style="margin-top:8px;height:6px;border-radius:99px;background:linear-gradient(90deg,#0e6b52 0%,#0e6b52 68%,#d8a760 68%,#d8a760 100%);position:relative">
+                  <i style="position:absolute;left:54%;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #0e6b52"></i>
+                </div>
+                <div style="margin-top:5px;font-size:11px;color:var(--ink3)">中心性肥胖参考线：女性 &lt; 0.85 / 男性 &lt; 0.90</div>
+              </section>
+
+              <div style="margin-top:4px;height:42px;border-radius:99px;background:var(--green);color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center">+ 记录最新围度与体脂</div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- ==================== COL 3: INNER SUBPAGE — INSTANT WEEKLY REPORT ==================== -->
+      <div class="tr-shot">
+        <div class="shot-label"><b>下钻 02 · 每周小结</b><span>实数秒开 + 减重与腰围变化</span></div>
+        <div class="phone"><div class="screen night">
+          <div class="td-scroll">
+            <header class="sub-top">
+              <div class="status"><span>21:35</span><span class="island"></span><span class="r">5G · 73%</span></div>
+              <div class="sub-nav">
+                <span class="sub-back">‹ 每周小结</span>
+                <div class="wx-capsule">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+              <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-radius:10px;background:var(--soft);font-size:12px">
+                <span style="color:var(--green);font-weight:700">‹ 上一周</span>
+                <span style="font-weight:600">本周 · 11.30 – 12.06</span>
+                <span style="color:var(--ink3)">下一周 ›</span>
+              </div>
+            </header>
+
+            <div class="td-body" style="margin-top:10px">
+              <!-- Layer 1: Instant SQL Deterministic Summary (Zero AI Wait!) -->
+              <section class="td-card" style="padding:12px 13px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                  <div>
+                    <div style="font-size:11px;color:var(--ink3)">本周综合执行度</div>
+                    <div style="font-size:22px;font-weight:700;color:var(--green)">84 分 · 节奏很稳</div>
+                  </div>
+                  <span class="wh-badge">已记 6 / 7 天</span>
+                </div>
+                <div class="wr-kpi-grid">
+                  <div class="wr-kpi"><span>周均体重</span><b>62.6 kg</b><em>较上周 −0.5 kg</em></div>
+                  <div class="wr-kpi"><span>最新腰围</span><b>74.2 cm</b><em>较上次 −0.8 cm</em></div>
+                  <div class="wr-kpi"><span>热量预算达标</span><b>5 / 7 天</b><em>日均 1,680 kcal</em></div>
+                  <div class="wr-kpi"><span>本周运动</span><b>4 次 · 165分</b><em>力量 2 + 有氧 2</em></div>
+                </div>
+              </section>
+
+              <!-- Layer 2: Highlights & Next-Week Concrete Actions -->
+              <section class="td-card" style="padding:11px 13px;display:flex;flex-direction:column;gap:8px;font-size:12px">
+                <div>
+                  <div style="font-weight:700;color:var(--green);margin-bottom:3px">本周亮点</div>
+                  <div style="color:var(--ink2);line-height:1.6">· 推日卧推顺利完成 60kg × 10，力量没有随减脂掉线；<br>· 周三聚餐后周四主动恢复清淡饮食，均重稳步下降。</div>
+                </div>
+                <div style="padding-top:7px;border-top:1px solid var(--divider)">
+                  <div style="font-weight:700;color:var(--warn);margin-bottom:3px">下周 2 个小抓手</div>
+                  <div style="color:var(--ink2);line-height:1.6">1. 早餐或练后加一杯牛奶/一勺蛋白粉，补齐约 20g 蛋白缺口；<br>2. 工作日有 2 晚晚于 00:30 入睡，尽量提早半小时休息。</div>
+                </div>
+              </section>
+
+              <!-- Layer 3: WeChat Monday Morning Push Subscription Card -->
+              <section class="td-card" style="padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+                <div>
+                  <div style="font-size:12.5px;font-weight:600;color:var(--ink)">每周一早上微信发给我</div>
+                  <div style="font-size:11px;color:var(--ink3);margin-top:2px">已开启 · 当前剩余 1 次推送额度</div>
+                </div>
+                <span class="wh-badge" style="cursor:pointer">+ 再领 1 次</span>
+              </section>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

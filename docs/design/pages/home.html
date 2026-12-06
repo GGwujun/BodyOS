@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻身记 · 首页最优定稿 · 首屏管今天 + 下滑半屏看这周</title>
+<link rel="stylesheet" href="../app-ui.css">
+<style>
+  /* ============================================================
+     轻身记 · 首页最优定稿（v3 · 首屏清爽管今天 + 下滑半屏精选周统计）
+     核心架构：
+     一、首屏（无需滚动，零重复，底部自然露头引导下滑）：
+       1. 顶栏：只锚定今天，右侧完整避让微信 87×32 原生胶囊，标题行带「分享卡 ›」
+       2. 热量与营养预算卡：「还可吃 900 kcal」预算环 + 已吃/消耗 + 卡底通栏三列宏量（12px 清晰可读）
+       3. 今日记录卡：合并四快捷与今日清单，每项只出现 1 次，行尾直给「+记晚餐 / +250 / 62.4kg」
+       4. 今日运动主卡：按人群自适应（有计划深绿主卡 / 70%无计划纯减脂或休息日安静白卡「+记有氧」）
+     二、下滑半屏（仅上滑约 300px，承接一级页不可或缺的周反馈）：
+       5. 体重与目标进度卡：7天均重抗焦虑 + 近7天曲线 + 全站一级页唯一的「目标体重总进度条（已减 2.5/6.9kg · 36%）」
+       6. 本周达成与周报卡：热量预算达标天数（附7日红绿柱）+ 本周运动合并次数（力量+有氧）+ 日均步数/连记天数 + 周报与微信周一提醒入口
+     ============================================================ */
+  :root {
+    --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'PingFang SC', -apple-system, sans-serif;
+    --mono: ui-monospace, 'SF Pro Text', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  body { background: var(--paper); }
+  .page-wrap { width: min(1360px, 100%); margin: 0 auto; padding: 52px 48px 76px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .page-head h1 { margin: 10px 0 12px; font-family: var(--serif); font-size: 44px; line-height: 1.14; letter-spacing: -.02em; font-weight: 600; }
+  .page-head h1 em { font-style: normal; color: var(--green); }
+  .page-head p { max-width: 810px; margin: 0; font-size: 13px; line-height: 1.85; color: var(--ink2); }
+  .page-head p b { color: var(--ink); font-weight: 600; }
+  .page-head .legend { flex: none; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--ink3); text-align: right; }
+  .page-head .legend b { color: var(--ink); font-weight: 600; }
+
+  .home-board { display: grid; grid-template-columns: 410px 410px minmax(0, 1fr); gap: 52px; margin-top: 36px; align-items: start; }
+  .home-shot { min-width: 0; }
+  .shot-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px 11px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .shot-label b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+  .shot-label span { font-size: 11px; color: var(--ink3); letter-spacing: .06em; }
+  .shot-notes { margin: 16px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .shot-notes li { position: relative; padding-left: 13px; font-size: 12px; line-height: 1.65; color: var(--ink2); }
+  .shot-notes li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--sage); }
+  .shot-notes b { color: var(--ink); font-weight: 600; }
+
+  .notes-col { padding-top: 40px; }
+  .notes-col h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 22px; font-weight: 600; }
+  .notes-col h3 { margin: 18px 0 7px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+  .notes-col p { margin: 0; font-size: 12.5px; line-height: 1.8; color: var(--ink2); }
+  .notes-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .notes-col li { position: relative; padding-left: 14px; font-size: 12px; line-height: 1.68; color: var(--ink2); }
+  .notes-col li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--green); }
+  .notes-col li b { color: var(--ink); font-weight: 600; }
+  .spec { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--ink3); }
+  .spec b { color: var(--ink2); font-weight: 600; }
+
+  .board-sec { margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .board-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; }
+  .board-sec-head h2 { margin: 0; font-family: var(--serif); font-size: 32px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em; }
+  .board-sec-head p { max-width: 680px; margin: 0 0 2px; font-size: 12.5px; line-height: 1.8; color: var(--ink3); text-align: right; }
+  .board-sec-head p b { color: var(--ink2); font-weight: 600; }
+
+  /* ---------- WeChat Native Capsule ---------- */
+  .wx-capsule {
+    display: inline-flex;
+    align-items: center;
+    width: 87px;
+    height: 32px;
+    border-radius: 999px;
+    background: rgba(10, 32, 25, .28);
+    border: 1px solid rgba(247, 251, 246, .22);
+    flex: none;
+  }
+  .wx-cap-btn { flex: 1; height: 100%; display: grid; place-items: center; color: #f7fbf6; }
+  .wx-cap-div { width: 1px; height: 16px; background: rgba(247, 251, 246, .22); }
+  .screen.night .wx-capsule { background: rgba(0, 0, 0, .38); border-color: rgba(234, 247, 240, .18); }
+
+  /* ---------- Viewport & Scroll Simulation ---------- */
+  .hm3-scroll {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .hm3-scroll > * { flex: none; }
+
+  /* ---------- Block 0: Hero (Today Only, Capsule-Safe) ---------- */
+  .hm3-hero {
+    position: relative;
+    padding: 0 16px 28px 18px;
+    color: #f7fbf6;
+    background: linear-gradient(158deg, #176b55 0%, #0d4537 64%, #0a3a2e 100%);
+    overflow: hidden;
+  }
+  .screen.night .hm3-hero {
+    background: radial-gradient(280px 210px at 84% -12%, rgba(53, 224, 161, .22), rgba(53, 224, 161, 0) 70%), linear-gradient(158deg, #0d2b22 0%, #071612 100%);
+    color: #eaf7f0;
+  }
+  .hm3-hero .status { color: #f7fbf6; padding: 0 4px; height: 40px; }
+  .hm3-hero .status .island { background: #070908; }
+  .hm3-nav {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .hm3-brand { font-family: var(--serif); font-size: 15px; font-weight: 600; letter-spacing: .03em; color: rgba(247, 251, 246, .92); }
+  .hm3-head-row {
+    margin-top: 9px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hm3-today-title {
+    font-family: var(--serif);
+    font-size: 29px;
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    color: #f7fbf6;
+  }
+  .hm3-date-sub {
+    font-size: 12px;
+    color: rgba(247, 251, 246, .78);
+    margin-left: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hm3-share-pill {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgba(247, 251, 246, .12);
+    border: 1px solid rgba(247, 251, 246, .2);
+    color: #f7fbf6;
+    font-size: 11.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .hm3-share-pill .ic { width: 11px; height: 11px; }
+  .hm3-wave { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 34px; color: #f7fbf6; pointer-events: none; }
+  .screen.night .hm3-wave { color: var(--green); opacity: .45; }
+
+  /* ---------- Body Container ---------- */
+  .hm3-body {
+    position: relative;
+    z-index: 2;
+    margin-top: -16px;
+    padding: 0 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hm3-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--card-shadow);
+  }
+
+  /* ---------- Card 1: Energy Budget + Full-Width 3-Col Macros ---------- */
+  .hm3-energy { padding: 13px 14px 12px; }
+  .en-top { display: flex; align-items: center; gap: 14px; }
+  .en-ring {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    flex: none;
+  }
+  .en-ring svg { width: 80px; height: 80px; transform: rotate(-90deg); }
+  .en-ring .tr { fill: none; stroke: var(--track); stroke-width: 7.5; }
+  .en-ring .fg { fill: none; stroke: var(--green); stroke-width: 7.5; stroke-linecap: round; stroke-dasharray: 207; stroke-dashoffset: 85; }
+  .en-ring-txt {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .en-ring-txt b { font-size: 22px; line-height: 1; font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+  .en-ring-txt span { font-size: 11px; color: var(--ink3); margin-top: 2px; }
+
+  .en-nums { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; font-variant-numeric: tabular-nums; }
+  .en-row { display: flex; flex-direction: column; gap: 3.5px; }
+  .en-row-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .en-lbl { font-size: 12px; color: var(--ink2); font-weight: 500; }
+  .en-val { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .en-val small { font-size: 11px; font-weight: 400; color: var(--ink3); margin-left: 2px; }
+  .en-bar { height: 4.5px; border-radius: 99px; background: var(--track); overflow: hidden; }
+  .en-bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+  .en-bar.sky i { background: var(--sky); }
+
+  .en-macros {
+    margin-top: 11px;
+    padding-top: 10px;
+    border-top: 1px solid var(--divider);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-col { display: flex; flex-direction: column; gap: 3.5px; }
+  .mc-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 11.5px; }
+  .mc-name { color: var(--ink2); font-weight: 500; }
+  .mc-val { color: var(--ink); font-weight: 700; }
+  .mc-val small { color: var(--ink3); font-weight: 400; font-size: 11px; }
+  .mc-bar { height: 4px; border-radius: 99px; background: var(--track); overflow: hidden; }
+  .mc-bar i { display: block; height: 100%; border-radius: 99px; }
+  .mc-col.p .mc-bar i { background: var(--green); }
+  .mc-col.c .mc-bar i { background: var(--sky); }
+  .mc-col.f .mc-bar i { background: var(--gold); }
+
+  /* ---------- Card 2: Today's Records (Merged Dock + Checklist) ---------- */
+  .hm3-today { overflow: hidden; }
+  .hm3-card-head {
+    height: 34px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--divider);
+  }
+  .hm3-card-head h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .hm3-card-sub { font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .hm3-link { font-size: 11.5px; font-weight: 600; color: var(--green); display: inline-flex; align-items: center; gap: 1px; }
+  .hm3-link .ic { width: 12px; height: 12px; }
+
+  .td-list { padding: 0 14px; }
+  .td-row {
+    min-height: 45px;
+    padding: 5px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .td-row + .td-row { border-top: 1px solid var(--divider); }
+  .td-ico {
+    width: 31px;
+    height: 31px;
+    border-radius: 9px;
+    background: var(--green-soft);
+    color: var(--green);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .td-ico .ic { width: 15px; height: 15px; }
+  .td-ico.sky { background: var(--sky-bg); color: var(--sky); }
+  .screen.night .td-ico { background: rgba(53, 224, 161, .11); }
+  .screen.night .td-ico.sky { background: rgba(88, 166, 186, .14); color: #7fc4d6; }
+  .td-main { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 7px; }
+  .td-name { font-size: 13.5px; font-weight: 600; color: var(--ink); flex: none; }
+  .td-sub { font-size: 12px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .td-side { flex: none; display: flex; align-items: center; gap: 5px; }
+  .td-pill-green {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    font-size: 11.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+  }
+  .td-pill-sky {
+    height: 25px;
+    padding: 0 8.5px;
+    border-radius: 999px;
+    background: var(--sky-bg);
+    border: 1px solid var(--sky-border);
+    color: var(--sky-dark);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .screen.night .td-pill-sky { color: #9ad4e3; }
+  .td-val { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .td-val small { font-size: 11px; font-weight: 400; color: var(--ink3); margin-left: 2px; }
+  .td-delta { font-size: 11px; font-weight: 600; color: var(--green); background: var(--green-soft); padding: 1px 5px; border-radius: 99px; }
+
+  /* ---------- Card 3: Today's Workout Primary Card ---------- */
+  .hm3-train {
+    position: relative;
+    overflow: hidden;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: linear-gradient(132deg, #0e6b52 0%, #0a5340 68%, #073f31 100%);
+    color: #f7fbf6;
+    box-shadow: 0 16px 32px -24px rgba(10, 83, 64, .7);
+  }
+  .screen.night .hm3-train {
+    background: linear-gradient(135deg, #1a2620 0%, #141c18 62%, #0f1512 100%);
+    border: 1px solid var(--green-border);
+    box-shadow: 0 18px 36px -26px rgba(0, 0, 0, .85);
+  }
+  .tr2-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tr2-eyebrow { font-size: 11px; color: rgba(247, 251, 246, .74); }
+  .screen.night .tr2-eyebrow { color: var(--ink3); }
+  .tr2-title { font-family: var(--serif); font-size: 18px; font-weight: 600; line-height: 1.2; margin-top: 1px; color: #f7fbf6; }
+  .tr2-meta { font-size: 11.5px; color: rgba(247, 251, 246, .8); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .screen.night .tr2-meta { color: var(--ink2); }
+  .tr2-cta {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: #f7fbf6;
+    color: #0a5340;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+  }
+  .screen.night .tr2-cta { background: var(--green); color: #05271a; }
+  .tr2-prog {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 9px;
+    font-size: 11px;
+    color: rgba(247, 251, 246, .82);
+    font-variant-numeric: tabular-nums;
+  }
+  .tr2-bar { flex: 1; height: 4px; border-radius: 99px; background: rgba(247, 251, 246, .18); overflow: hidden; }
+  .tr2-bar i { display: block; height: 100%; background: #f7fbf6; border-radius: 99px; }
+  .screen.night .tr2-bar i { background: var(--green); }
+
+  .hm3-train.is-light {
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    box-shadow: var(--card-shadow);
+  }
+  .hm3-train.is-light .tr2-eyebrow { color: var(--ink3); }
+  .hm3-train.is-light .tr2-title { color: var(--ink); font-size: 16px; }
+  .hm3-train.is-light .tr2-meta { color: var(--ink2); }
+  .hm3-train.is-light .tr2-cta {
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    height: 32px;
+    font-size: 12px;
+  }
+
+  /* ---------- Below-the-Fold Zone Header ("这周" Peeks at Bottom of Screen 1!) ---------- */
+  .hm3-zone-head {
+    margin-top: 4px;
+    padding: 0 2px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .hm3-zone-title { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--ink); }
+  .hm3-zone-sub { font-size: 11.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Card 4: Weight Trend + Ultimate Goal Progress Bar ---------- */
+  .hm3-weight-card { overflow: hidden; }
+  .wt-body { padding: 12px 14px 13px; font-variant-numeric: tabular-nums; }
+  .wt-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .wt-now-row { display: flex; align-items: baseline; gap: 6px; }
+  .wt-now-num { font-size: 24px; line-height: 1; font-weight: 700; letter-spacing: -.03em; color: var(--ink); }
+  .wt-now-unit { font-size: 12px; color: var(--ink3); }
+  .wt-avg-line { margin-top: 5px; font-size: 11.5px; color: var(--ink2); }
+  .wt-avg-line b { color: var(--ink); font-weight: 600; }
+  .wt-spark { width: 132px; height: 44px; flex: none; }
+  .wt-spark path.line { fill: none; stroke: var(--green); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-spark path.area { fill: var(--green); opacity: .09; }
+  .wt-spark circle { fill: var(--green); }
+
+  .wt-goal-box {
+    margin-top: 11px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: var(--soft);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .wt-goal-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 11.5px; }
+  .wt-goal-lbl { color: var(--ink2); font-weight: 500; }
+  .wt-goal-lbl b { color: var(--ink); font-weight: 700; }
+  .wt-goal-pct { color: var(--green); font-weight: 700; }
+  .wt-goal-bar { height: 5px; border-radius: 99px; background: var(--track); overflow: hidden; }
+  .wt-goal-bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+
+  /* ---------- Card 5: Weekly Achievement (Calorie Bars + Combined Exercise + Daily Habit) + Weekly Report ---------- */
+  .hm3-week-card { overflow: hidden; }
+  .wk3-grid {
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .wk3-col {
+    padding: 9px 9px 8px;
+    border-radius: 12px;
+    background: var(--soft);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .wk3-lbl { font-size: 11px; color: var(--ink3); font-weight: 500; }
+  .wk3-val { font-size: 16px; font-weight: 700; color: var(--ink); line-height: 1.1; margin-top: 2px; }
+  .wk3-val small { font-size: 11px; font-weight: 400; color: var(--ink3); margin-left: 1px; }
+  .wk3-foot { font-size: 11px; color: var(--ink2); }
+
+  /* 7-day mini calorie budget bars */
+  .cal-bars {
+    height: 16px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    align-items: end;
+  }
+  .cal-bars i {
+    display: block;
+    border-radius: 2px;
+    background: var(--green);
+  }
+  .cal-bars i.over { background: var(--warn); }
+  .cal-bars i.empty { background: var(--line-strong); height: 4px !important; }
+
+  /* Weekly Report Footer Strip */
+  .wk3-report {
+    padding: 10px 14px;
+    border-top: 1px solid var(--divider);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .wk3-rep-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .wk3-score {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    color: var(--green);
+    font-size: 13.5px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .wk3-rep-copy { min-width: 0; }
+  .wk3-rep-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+  .wk3-rep-sub { font-size: 11px; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+  /* Scrolled-down phone simulation: shift content up to show the Weekly Zone cleanly above Tabbar */
+  .hm3-scroll.is-scrolled .hm3-scroll-inner {
+    transform: translateY(-356px);
+  }
+  .hm3-scroll-inner { display: flex; flex-direction: column; }
+
+  .tabbar .tab { font-size: 11px; gap: 3px; }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 10.6 12 3.8l8.2 6.8"/><path d="M5.8 9.2v10.3h12.4V9.2"/><path d="M9.8 19.5v-5.8h4.4v5.8"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><path d="M5.5 6.5h13M5.5 12h13M5.5 17.5h8"/><circle cx="3.2" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M7 8.5v7M17 8.5v7M4.2 10.2v3.6M19.8 10.2v3.6M7 12h10"/></symbol>
+  <symbol id="i-trends" viewBox="0 0 24 24"><path d="M4 19.2V4.8M4 19.2h16"/><path d="m7.2 15 4.2-5 3.2 3 4.8-6.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.2c.8-3.7 3.6-5.6 7-5.6s6.2 1.9 7 5.6"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M3.8 11h16.4a8.2 8.2 0 0 1-16.4 0Z"/><path d="M8.3 7.2c0-1.4.9-1.9.9-3M12 7.2c0-1.4.9-1.9.9-3M15.7 7.2c0-1.4.9-1.9.9-3"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><rect x="3.8" y="4" width="16.4" height="16.4" rx="4"/><path d="M8 10.2a4.2 4.2 0 0 1 8 0"/><path d="M12 10.2 14 8"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.4c3.6 4.1 6.2 7.2 6.2 10.2a6.2 6.2 0 0 1-12.4 0c0-3 2.6-6.1 6.2-10.2Z"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 24 24"><ellipse cx="9" cy="7.2" rx="2.5" ry="3.7" transform="rotate(-16 9 7.2)" fill="currentColor" stroke="none"/><ellipse cx="6.9" cy="13" rx="1.4" ry="1.1" transform="rotate(-16 6.9 13)" fill="currentColor" stroke="none"/><ellipse cx="15.6" cy="15" rx="2.5" ry="3.7" transform="rotate(-16 15.6 15)" fill="currentColor" stroke="none"/><ellipse cx="13.5" cy="20.8" rx="1.4" ry="1.1" transform="rotate(-16 13.5 20.8)" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+</svg>
+
+<main class="page-wrap">
+  <header class="page-head">
+    <div>
+      <p class="kicker">Page 01 / 43 · 首页最优定稿（首屏管今天 + 下滑半屏看这周）</p>
+      <h1>首屏清爽管好今天，<br><em>下滑半屏收齐这周的关键进度。</em></h1>
+      <p>综合全站 Tab 分工后的最优平衡解：<b>① 首屏不塞周表、不搞重复</b>（合并四快捷与今日清单，用「还可吃 900 kcal」预算环 + 通栏宏量取代漏洞五段环，字号舒展在 12–15px，底部自然露出「这周」抬头引导上滑）；<b>② 下滑半屏只留 2 张高价值周统计卡</b>——补回趋势页没画的<b>「目标体重总进度条（已减 2.5/6.9kg · 36%）」+ 7天均重曲线</b>，并把散落的步数/打卡浓缩为<b>「热量达标 7 日柱 + 力量有氧合并周次数 + 日均步数与周报」</b>，砍掉重复慢速的 AI 今日解读。</p>
+    </div>
+    <div class="legend">
+      <span><b>首屏（今天）</b> 顶栏 + 热量预算 + 今日记录 + 运动主卡</span>
+      <span><b>下滑半屏（这周）</b> 体重与目标总进度 + 本周达成与周报</span>
+      <span><b>滚动深度</b> 仅约 296px（不到半屏，告别冗长瀑布流）</span>
+      <span>390 × 844 · 含微信原生胶囊避让</span>
+    </div>
+  </header>
+
+  <!-- ==========================================================
+       第一屏实拍 · 日间 C / 夜间 A（scrollTop = 0，底部自然露头「这周」）
+       ========================================================== -->
+  <section class="home-board" id="board-first">
+    <!-- ==================== DAY C · FIRST SCREEN ==================== -->
+    <div class="home-shot">
+      <div class="shot-label"><b>首屏 · 日间 C</b><span>今天预算与操作一屏收齐 · 底部露头「这周」</span></div>
+      <div class="phone"><div class="screen">
+        <div class="hm3-scroll">
+          <div class="hm3-scroll-inner">
+            <header class="hm3-hero">
+              <div class="status"><span>9:41</span><span class="island"></span><span class="r">5G · 100%</span></div>
+              <div class="hm3-nav">
+                <span class="hm3-brand">轻身记</span>
+                <div class="wx-capsule" aria-label="微信胶囊预留">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+              <div class="hm3-head-row">
+                <div>
+                  <span class="hm3-today-title">今天</span>
+                  <span class="hm3-date-sub">12月6日 · 周日</span>
+                </div>
+                <span class="hm3-share-pill">分享卡<svg class="ic"><use href="#i-chev"/></svg></span>
+              </div>
+              <svg class="hm3-wave" viewBox="0 0 390 36" preserveAspectRatio="none"><path d="M0,18 C78,34 148,2 234,18 C300,30 348,14 390,6 L390,36 L0,36 Z" fill="var(--paper)"/><path d="M0,18 C78,34 148,2 234,18 C300,30 348,14 390,6" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.2"/></svg>
+            </header>
+
+            <div class="hm3-body">
+              <!-- Card 1: Calorie Budget + Full-Width Macros -->
+              <section class="hm3-card hm3-energy">
+                <div class="en-top">
+                  <div class="en-ring">
+                    <svg viewBox="0 0 80 80"><circle class="tr" cx="40" cy="40" r="33"/><circle class="fg" cx="40" cy="40" r="33"/></svg>
+                    <div class="en-ring-txt"><b>900</b><span>还可吃 kcal</span></div>
+                  </div>
+                  <div class="en-nums">
+                    <div class="en-row">
+                      <div class="en-row-head"><span class="en-lbl">已吃热量</span><span class="en-val">1,290<small>/ 2,190 kcal</small></span></div>
+                      <div class="en-bar"><i style="width:59%"></i></div>
+                    </div>
+                    <div class="en-row">
+                      <div class="en-row-head"><span class="en-lbl">今日消耗</span><span class="en-val">475<small>/ 520 kcal</small></span></div>
+                      <div class="en-bar sky"><i style="width:91%"></i></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="en-macros">
+                  <div class="mc-col p">
+                    <div class="mc-head"><span class="mc-name">蛋白质</span><span class="mc-val">92<small>/135g</small></span></div>
+                    <div class="mc-bar"><i style="width:68%"></i></div>
+                  </div>
+                  <div class="mc-col c">
+                    <div class="mc-head"><span class="mc-name">碳水</span><span class="mc-val">148<small>/240g</small></span></div>
+                    <div class="mc-bar"><i style="width:62%"></i></div>
+                  </div>
+                  <div class="mc-col f">
+                    <div class="mc-head"><span class="mc-name">脂肪</span><span class="mc-val">36<small>/65g</small></span></div>
+                    <div class="mc-bar"><i style="width:55%"></i></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Card 2: Today's Records -->
+              <section class="hm3-card hm3-today">
+                <div class="hm3-card-head">
+                  <h2>今日记录</h2>
+                  <span class="hm3-link">去记录页看明细<svg class="ic"><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="td-list">
+                  <div class="td-row">
+                    <div class="td-ico"><svg class="ic"><use href="#i-food"/></svg></div>
+                    <div class="td-main"><span class="td-name">饮食</span><span class="td-sub">已记早、午餐 · 1,290 kcal</span></div>
+                    <div class="td-side"><span class="td-pill-green">+ 记晚餐</span></div>
+                  </div>
+                  <div class="td-row">
+                    <div class="td-ico sky"><svg class="ic"><use href="#i-drop"/></svg></div>
+                    <div class="td-main"><span class="td-name">饮水</span><span class="td-sub">1,250 / 2,000 ml</span></div>
+                    <div class="td-side"><span class="td-pill-sky">+250</span></div>
+                  </div>
+                  <div class="td-row">
+                    <div class="td-ico"><svg class="ic"><use href="#i-scale"/></svg></div>
+                    <div class="td-main"><span class="td-name">体重</span><span class="td-sub">今早 07:30</span></div>
+                    <div class="td-side"><span class="td-val">62.4<small>kg</small></span><span class="td-delta">-0.3</span></div>
+                  </div>
+                  <div class="td-row">
+                    <div class="td-ico sky"><svg class="ic"><use href="#i-steps"/></svg></div>
+                    <div class="td-main"><span class="td-name">步数</span><span class="td-sub">目标 8,000 步</span></div>
+                    <div class="td-side"><span class="td-val">6,240<small>步</small></span></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Card 3: Today's Workout -->
+              <section class="hm3-train">
+                <div class="tr2-row">
+                  <div>
+                    <div class="tr2-eyebrow">训练未结束 · 14 分钟前</div>
+                    <div class="tr2-title">推日训练</div>
+                    <div class="tr2-meta">卧推 · 上斜哑铃 · 侧平举 等 6 个动作</div>
+                  </div>
+                  <span class="tr2-cta">继续<svg class="ic" width="13" height="13"><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="tr2-prog">
+                  <div class="tr2-bar"><i style="width:44%"></i></div>
+                  <span>已完成 8 / 18 组</span>
+                </div>
+              </section>
+
+              <!-- Below-the-fold Peek ("这周" naturally peeks above Tabbar!) -->
+              <div class="hm3-zone-head">
+                <span class="hm3-zone-title">这周</span>
+                <span class="hm3-zone-sub">11.30 – 12.06 · 近 7 天</span>
+              </div>
+
+              <section class="hm3-card hm3-weight-card">
+                <div class="hm3-card-head">
+                  <h2>体重与目标</h2>
+                  <span class="hm3-link">趋势页<svg class="ic"><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="wt-body">
+                  <div class="wt-top">
+                    <div>
+                      <div class="wt-now-row">
+                        <span class="wt-now-num">62.4</span><span class="wt-now-unit">kg</span>
+                        <span class="td-delta">近7天 -0.4</span>
+                      </div>
+                      <div class="wt-avg-line">7 天均重 <b>62.6 kg</b> · 较上周稳步下降</div>
+                    </div>
+                    <svg class="wt-spark" viewBox="0 0 132 44">
+                      <path class="area" d="M4,12 L24,15 L44,11 L64,20 L84,23 L104,29 L126,33 L126,42 L4,42 Z"/>
+                      <path class="line" d="M4,12 L24,15 L44,11 L64,20 L84,23 L104,29 L126,33"/>
+                      <circle cx="126" cy="33" r="3.2"/>
+                    </svg>
+                  </div>
+                  <div class="wt-goal-box">
+                    <div class="wt-goal-head">
+                      <span class="wt-goal-lbl">目标 <b>58.0 kg</b> · 已减 2.5 / 6.9 kg</span>
+                      <span class="wt-goal-pct">已完成 36%</span>
+                    </div>
+                    <div class="wt-goal-bar"><i style="width:36%"></i></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab on"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>首屏呼吸感与自然露头</b>：今天的三张核心卡间距充裕、字号 12–15px，底部刚好露出「这周 · 体重与目标」卡头，无需写「上滑查看」用户也知道底下有周统计。</li>
+      </ul>
+    </div>
+
+    <!-- ==================== NIGHT A · FIRST SCREEN (70% No-Plan Fat-Loss User!) ==================== -->
+    <div class="home-shot">
+      <div class="shot-label"><b>首屏 · 夜间 A（无计划减脂态）</b><span>不催建计划 · 三餐已记齐</span></div>
+      <div class="phone"><div class="screen night">
+        <div class="hm3-scroll">
+          <div class="hm3-scroll-inner">
+            <header class="hm3-hero">
+              <div class="status"><span>21:18</span><span class="island"></span><span class="r">5G · 76%</span></div>
+              <div class="hm3-nav">
+                <span class="hm3-brand">轻身记</span>
+                <div class="wx-capsule" aria-label="微信胶囊预留">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+              <div class="hm3-head-row">
+                <div>
+                  <span class="hm3-today-title">今天</span>
+                  <span class="hm3-date-sub">12月6日 · 周日</span>
+                </div>
+                <span class="hm3-share-pill">分享卡<svg class="ic"><use href="#i-chev"/></svg></span>
+              </div>
+              <svg class="hm3-wave" viewBox="0 0 390 36" preserveAspectRatio="none"><path d="M0,18 C78,34 148,2 234,18 C300,30 348,14 390,6 L390,36 L0,36 Z" fill="var(--paper)"/><path d="M0,18 C78,34 148,2 234,18 C300,30 348,14 390,6" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.2"/></svg>
+            </header>
+
+            <div class="hm3-body">
+              <section class="hm3-card hm3-energy">
+                <div class="en-top">
+                  <div class="en-ring">
+                    <svg viewBox="0 0 80 80"><circle class="tr" cx="40" cy="40" r="33"/><circle class="fg" cx="40" cy="40" r="33" style="stroke-dashoffset:42"/></svg>
+                    <div class="en-ring-txt"><b>380</b><span>还可吃 kcal</span></div>
+                  </div>
+                  <div class="en-nums">
+                    <div class="en-row">
+                      <div class="en-row-head"><span class="en-lbl">已吃热量</span><span class="en-val">1,810<small>/ 2,190 kcal</small></span></div>
+                      <div class="en-bar"><i style="width:83%"></i></div>
+                    </div>
+                    <div class="en-row">
+                      <div class="en-row-head"><span class="en-lbl">今日消耗</span><span class="en-val">540<small>/ 520 kcal</small></span></div>
+                      <div class="en-bar sky"><i style="width:100%"></i></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="en-macros">
+                  <div class="mc-col p">
+                    <div class="mc-head"><span class="mc-name">蛋白质</span><span class="mc-val">128<small>/135g</small></span></div>
+                    <div class="mc-bar"><i style="width:95%"></i></div>
+                  </div>
+                  <div class="mc-col c">
+                    <div class="mc-head"><span class="mc-name">碳水</span><span class="mc-val">196<small>/240g</small></span></div>
+                    <div class="mc-bar"><i style="width:82%"></i></div>
+                  </div>
+                  <div class="mc-col f">
+                    <div class="mc-head"><span class="mc-name">脂肪</span><span class="mc-val">52<small>/65g</small></span></div>
+                    <div class="mc-bar"><i style="width:80%"></i></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="hm3-card hm3-today">
+                <div class="hm3-card-head">
+                  <h2>今日记录</h2>
+                  <span class="hm3-link">去记录页看明细<svg class="ic"><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="td-list">
+                  <div class="td-row">
+                    <div class="td-ico"><svg class="ic"><use href="#i-food"/></svg></div>
+                    <div class="td-main"><span class="td-name">饮食</span><span class="td-sub">早午晚三餐 · 1,810 kcal</span></div>
+                    <div class="td-side"><span class="td-delta">已记齐 ✓</span></div>
+                  </div>
+                  <div class="td-row">
+                    <div class="td-ico sky"><svg class="ic"><use href="#i-drop"/></svg></div>
+                    <div class="td-main"><span class="td-name">饮水</span><span class="td-sub">2,000 / 2,000 ml</span></div>
+                    <div class="td-side"><span class="td-delta">已达标 ✓</span></div>
+                  </div>
+                  <div class="td-row">
+                    <div class="td-ico"><svg class="ic"><use href="#i-scale"/></svg></div>
+                    <div class="td-main"><span class="td-name">体重</span><span class="td-sub">今早 07:30</span></div>
+                    <div class="td-side"><span class="td-val">62.4<small>kg</small></span><span class="td-delta">-0.3</span></div>
+                  </div>
+                  <div class="td-row">
+                    <div class="td-ico sky"><svg class="ic"><use href="#i-steps"/></svg></div>
+                    <div class="td-main"><span class="td-name">步数</span><span class="td-sub">已超目标 8,000 步</span></div>
+                    <div class="td-side"><span class="td-val">9,120<small>步</small></span></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Calm Light/Surface Card for 70% Non-Lifting Fat-Loss Users -->
+              <section class="hm3-train is-light">
+                <div class="tr2-row">
+                  <div>
+                    <div class="tr2-eyebrow">有氧与日常活动</div>
+                    <div class="tr2-title">晚间快走 35 分钟 · 165 kcal</div>
+                    <div class="tr2-meta">本周已运动 3 次 · 共 145 分钟</div>
+                  </div>
+                  <span class="tr2-cta">+ 记有氧</span>
+                </div>
+              </section>
+
+              <div class="hm3-zone-head">
+                <span class="hm3-zone-title">这周</span>
+                <span class="hm3-zone-sub">11.30 – 12.06 · 近 7 天</span>
+              </div>
+
+              <section class="hm3-card hm3-weight-card">
+                <div class="hm3-card-head">
+                  <h2>体重与目标</h2>
+                  <span class="hm3-link">趋势页<svg class="ic"><use href="#i-chev"/></svg></span>
+                </div>
+                <div class="wt-body">
+                  <div class="wt-top">
+                    <div>
+                      <div class="wt-now-row">
+                        <span class="wt-now-num">62.4</span><span class="wt-now-unit">kg</span>
+                        <span class="td-delta">近7天 -0.4</span>
+                      </div>
+                      <div class="wt-avg-line">7天均重 <b>62.6 kg</b> · 较上周稳步下降</div>
+                    </div>
+                    <svg class="wt-spark" viewBox="0 0 132 44">
+                      <path class="area" d="M4,12 L24,15 L44,11 L64,20 L84,23 L104,29 L126,33 L126,42 L4,42 Z"/>
+                      <path class="line" d="M4,12 L24,15 L44,11 L64,20 L84,23 L104,29 L126,33"/>
+                      <circle cx="126" cy="33" r="3.2"/>
+                    </svg>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab on"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>包容 70% 非撸铁减脂用户</b>：没有力量计划时，运动卡自动退为安静的卡片，展示今日有氧/本周累计时长与 <code>+ 记有氧</code>，不再天天催建计划。</li>
+      </ul>
+    </div>
+
+    <aside class="notes-col">
+      <h2>最优分层逻辑：为什么分「首屏今天 + 半屏这周」</h2>
+      <p>完全砍光下滑统计会丢掉「目标总进度」和「一周坚持感」；但照搬旧版 4 张大卡又会和趋势页大量撞车。<b>首屏 3 卡管今天 + 下滑半屏 2 卡管这周</b>是全站体验的最优平衡点。</p>
+
+      <h3>首屏去重（砍掉 3 处冗余）</h3>
+      <ul>
+        <li><b>砍四快捷圆钮</b>：原四圆钮与下方清单完全重叠，合并进「今日记录」行尾胶囊，省下 76px 让字号回到 12–15px。</li>
+        <li><b>换掉送假分的 3/5 环</b>：改以「还可吃 900 kcal」预算环为主角，三大营养素通栏三列清晰可读。</li>
+        <li><b>砍首页历史日历</b>：查补昨天归隔壁「记录」7 日周历，顶栏右侧安全让位微信胶囊。</li>
+      </ul>
+
+      <h3>下滑半屏精选（浓缩保留高价值周统计）</h3>
+      <ul>
+        <li><b>补齐目标体重总进度</b>：趋势页只画波动曲线没画目标总进度条，首页下滑第一张卡稳稳接住「目标 58.0kg · 已减 2.5/6.9kg (36%)」+ 抗焦虑 7 天均重。</li>
+        <li><b>升级「本周达成」三格</b>：用<b>热量预算达标 7 日柱</b> + <b>力量与有氧合并周次数</b> + <b>日均步数/连记天数</b>取代单调的步数大卡与死点阵，并内嵌周报与微信周一提醒。</li>
+        <li><b>砍掉慢速 AI 今日解读</b>：避免白天没吃完时乱给建议，统一归口到「趋势 → 分析」。</li>
+      </ul>
+
+      <div class="spec">
+        <span><b>首屏承载</b> · 3 张今日卡 + 「这周」抬头自然露头</span>
+        <span><b>滚动距离</b> · 仅 296px（上滑半屏即到底，毫不拖沓）</span>
+        <span><b>文案原则</b> · 全日常口语，只报数指路、零说教</span>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ==========================================================
+       第二屏实拍 · 下滑半屏后的「这周」精选统计区（scrollTop = 296px）
+       ========================================================== -->
+  <section class="board-sec" id="board-below">
+    <div class="board-sec-head">
+      <h2>下滑半屏实拍：<br>2 张卡讲透目标进度与本周达成</h2>
+      <p>手指轻滑半屏即完整展开：<b>上卡看身体结果</b>（当前体重、7天抗波动均重、终极目标达成率 36%），<b>下卡看这周执行</b>（7天热量红绿柱、力量+有氧合并运动量、日均步数与连记天数、本周周报及周一微信提醒续订）。</p>
+    </div>
+
+    <div class="home-board">
+      <!-- ==================== DAY C · SCROLLED TO WEEKLY ZONE ==================== -->
+      <div class="home-shot">
+        <div class="shot-label"><b>下滑态 · 日间 C</b><span>周报已生成（84 分）+ 7 日热量柱</span></div>
+        <div class="phone"><div class="screen">
+          <div class="hm3-scroll is-scrolled">
+            <div class="hm3-scroll-inner">
+              <header class="hm3-hero">
+                <div class="status"><span>9:41</span><span class="island"></span><span class="r">5G · 100%</span></div>
+                <div class="hm3-nav"><span class="hm3-brand">轻身记</span><div class="wx-capsule"></div></div>
+                <div class="hm3-head-row"><div><span class="hm3-today-title">今天</span></div></div>
+              </header>
+
+              <div class="hm3-body">
+                <section class="hm3-card hm3-energy" style="height:172px"></section>
+
+                <!-- Bottom half of Today's Records + Today's Workout visible at top when scrolled -->
+                <section class="hm3-card hm3-today">
+                  <div class="hm3-card-head"><h2>今日记录</h2><span class="hm3-link">去记录页看明细<svg class="ic"><use href="#i-chev"/></svg></span></div>
+                  <div class="td-list">
+                    <div class="td-row"><div class="td-ico"><svg class="ic"><use href="#i-food"/></svg></div><div class="td-main"><span class="td-name">饮食</span><span class="td-sub">已记早、午餐 · 1,290 kcal</span></div><div class="td-side"><span class="td-pill-green">+ 记晚餐</span></div></div>
+                    <div class="td-row"><div class="td-ico sky"><svg class="ic"><use href="#i-drop"/></svg></div><div class="td-main"><span class="td-name">饮水</span><span class="td-sub">1,250 / 2,000 ml</span></div><div class="td-side"><span class="td-pill-sky">+250</span></div></div>
+                    <div class="td-row"><div class="td-ico"><svg class="ic"><use href="#i-scale"/></svg></div><div class="td-main"><span class="td-name">体重</span><span class="td-sub">今早 07:30</span></div><div class="td-side"><span class="td-val">62.4<small>kg</small></span><span class="td-delta">-0.3</span></div></div>
+                    <div class="td-row"><div class="td-ico sky"><svg class="ic"><use href="#i-steps"/></svg></div><div class="td-main"><span class="td-name">步数</span><span class="td-sub">目标 8,000 步</span></div><div class="td-side"><span class="td-val">6,240<small>步</small></span></div></div>
+                  </div>
+                </section>
+
+                <section class="hm3-train">
+                  <div class="tr2-row">
+                    <div>
+                      <div class="tr2-eyebrow">训练未结束 · 14 分钟前</div>
+                      <div class="tr2-title">推日训练</div>
+                      <div class="tr2-meta">卧推 · 上斜哑铃 · 侧平举 等 6 个动作</div>
+                    </div>
+                    <span class="tr2-cta">继续<svg class="ic" width="13" height="13"><use href="#i-chev"/></svg></span>
+                  </div>
+                  <div class="tr2-prog"><div class="tr2-bar"><i style="width:44%"></i></div><span>已完成 8 / 18 组</span></div>
+                </section>
+
+                <!-- ==================== THE WEEKLY STATS ZONE ==================== -->
+                <div class="hm3-zone-head">
+                  <span class="hm3-zone-title">这周</span>
+                  <span class="hm3-zone-sub">11.30 – 12.06 · 近 7 天</span>
+                </div>
+
+                <!-- Card 4: Weight & Ultimate Goal -->
+                <section class="hm3-card hm3-weight-card">
+                  <div class="hm3-card-head">
+                    <h2>体重与目标</h2>
+                    <span class="hm3-link">趋势页<svg class="ic"><use href="#i-chev"/></svg></span>
+                  </div>
+                  <div class="wt-body">
+                    <div class="wt-top">
+                      <div>
+                        <div class="wt-now-row">
+                          <span class="wt-now-num">62.4</span><span class="wt-now-unit">kg</span>
+                          <span class="td-delta">近7天 -0.4</span>
+                        </div>
+                        <div class="wt-avg-line">7天均重 <b>62.6 kg</b> · 较上周 -0.5 kg</div>
+                      </div>
+                      <svg class="wt-spark" viewBox="0 0 132 44">
+                        <path class="area" d="M4,12 L24,15 L44,11 L64,20 L84,23 L104,29 L126,33 L126,42 L4,42 Z"/>
+                        <path class="line" d="M4,12 L24,15 L44,11 L64,20 L84,23 L104,29 L126,33"/>
+                        <circle cx="4" cy="12" r="2.4" style="opacity:.45"/>
+                        <circle cx="126" cy="33" r="3.4"/>
+                      </svg>
+                    </div>
+                    <div class="wt-goal-box">
+                      <div class="wt-goal-head">
+                        <span class="wt-goal-lbl">目标 <b>58.0 kg</b> · 已减 2.5 / 6.9 kg</span>
+                        <span class="wt-goal-pct">已完成 36% ›</span>
+                      </div>
+                      <div class="wt-goal-bar"><i style="width:36%"></i></div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Card 5: Weekly Execution Summary + Weekly Report -->
+                <section class="hm3-card hm3-week-card">
+                  <div class="hm3-card-head">
+                    <h2>本周达成</h2>
+                    <span class="hm3-card-sub">热量 · 运动 · 习惯</span>
+                  </div>
+                  <div class="wk3-grid">
+                    <div class="wk3-col">
+                      <div>
+                        <div class="wk3-lbl">热量达标</div>
+                        <div class="wk3-val">5<small>/ 7 天</small></div>
+                      </div>
+                      <div class="cal-bars" title="近7天热量：绿=预算内，黄=超预算">
+                        <i style="height:11px"></i>
+                        <i style="height:13px"></i>
+                        <i class="over" style="height:16px"></i>
+                        <i style="height:12px"></i>
+                        <i style="height:10px"></i>
+                        <i style="height:13px"></i>
+                        <i style="height:9px"></i>
+                      </div>
+                      <div class="wk3-foot">周三聚餐略超</div>
+                    </div>
+                    <div class="wk3-col">
+                      <div>
+                        <div class="wk3-lbl">本周运动</div>
+                        <div class="wk3-val">4<small>次</small></div>
+                      </div>
+                      <div class="wk3-foot" style="margin-top:auto">力量 2 · 有氧 2<br>共 165 分钟</div>
+                    </div>
+                    <div class="wk3-col">
+                      <div>
+                        <div class="wk3-lbl">日常习惯</div>
+                        <div class="wk3-val">7,420<small>步</small></div>
+                      </div>
+                      <div class="wk3-foot" style="margin-top:auto">日均步数<br>已连记 6 天</div>
+                    </div>
+                  </div>
+                  <div class="wk3-report">
+                    <div class="wk3-rep-left">
+                      <span class="wk3-score">84</span>
+                      <div class="wk3-rep-copy">
+                        <div class="wk3-rep-title">本周周报</div>
+                        <div class="wk3-rep-sub">均重降 0.5 kg · 蛋白日均还差 18g</div>
+                      </div>
+                    </div>
+                    <span class="hm3-link">看整份<svg class="ic"><use href="#i-chev"/></svg></span>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <nav class="tabbar">
+            <span class="tab on"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+            <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+            <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+            <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+            <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+          </nav>
+        </div></div>
+      </div>
+
+      <!-- ==================== NIGHT A · SCROLLED + PUSH REFILL & OVER-BUDGET DEMO ==================== -->
+      <div class="home-shot">
+        <div class="shot-label"><b>下滑态 · 夜间 A（提醒续航态）</b><span>微信提醒耗尽时一键 +1 次</span></div>
+        <div class="phone"><div class="screen night">
+          <div class="hm3-scroll is-scrolled">
+            <div class="hm3-scroll-inner">
+              <header class="hm3-hero">
+                <div class="status"><span>21:18</span><span class="island"></span><span class="r">5G · 76%</span></div>
+                <div class="hm3-nav"><span class="hm3-brand">轻身记</span><div class="wx-capsule"></div></div>
+                <div class="hm3-head-row"><div><span class="hm3-today-title">今天</span></div></div>
+              </header>
+
+              <div class="hm3-body">
+                <section class="hm3-card hm3-energy" style="height:172px"></section>
+
+                <section class="hm3-card hm3-today">
+                  <div class="hm3-card-head"><h2>今日记录</h2><span class="hm3-link">去记录页看明细<svg class="ic"><use href="#i-chev"/></svg></span></div>
+                  <div class="td-list">
+                    <div class="td-row"><div class="td-ico"><svg class="ic"><use href="#i-food"/></svg></div><div class="td-main"><span class="td-name">饮食</span><span class="td-sub">早午晚三餐 · 1,810 kcal</span></div><div class="td-side"><span class="td-delta">已记齐 ✓</span></div></div>
+                    <div class="td-row"><div class="td-ico sky"><svg class="ic"><use href="#i-drop"/></svg></div><div class="td-main"><span class="td-name">饮水</span><span class="td-sub">2,000 / 2,000 ml</span></div><div class="td-side"><span class="td-delta">已达标 ✓</span></div></div>
+                    <div class="td-row"><div class="td-ico"><svg class="ic"><use href="#i-scale"/></svg></div><div class="td-main"><span class="td-name">体重</span><span class="td-sub">今早 07:30</span></div><div class="td-side"><span class="td-val">62.4<small>kg</small></span><span class="td-delta">-0.3</span></div></div>
+                    <div class="td-row"><div class="td-ico sky"><svg class="ic"><use href="#i-steps"/></svg></div><div class="td-main"><span class="td-name">步数</span><span class="td-sub">已超目标 8,000 步</span></div><div class="td-side"><span class="td-val">9,120<small>步</small></span></div></div>
+                  </div>
+                </section>
+
+                <section class="hm3-train is-light">
+                  <div class="tr2-row">
+                    <div>
+                      <div class="tr2-eyebrow">有氧与日常活动</div>
+                      <div class="tr2-title">晚间快走 35 分钟 · 165 kcal</div>
+                      <div class="tr2-meta">本周已运动 3 次 · 共 145 分钟</div>
+                    </div>
+                    <span class="tr2-cta">+ 记有氧</span>
+                  </div>
+                </section>
+
+                <div class="hm3-zone-head">
+                  <span class="hm3-zone-title">这周</span>
+                  <span class="hm3-zone-sub">11.30 – 12.06 · 近 7 天</span>
+                </div>
+
+                <section class="hm3-card hm3-weight-card">
+                  <div class="hm3-card-head">
+                    <h2>体重与目标</h2>
+                    <span class="hm3-link">趋势页<svg class="ic"><use href="#i-chev"/></svg></span>
+                  </div>
+                  <div class="wt-body">
+                    <div class="wt-top">
+                      <div>
+                        <div class="wt-now-row">
+                          <span class="wt-now-num">62.4</span><span class="wt-now-unit">kg</span>
+                          <span class="td-delta">近7天 -0.4</span>
+                        </div>
+                        <div class="wt-avg-line">7天均重 <b>62.6 kg</b> · 较上周 -0.5 kg</div>
+                      </div>
+                      <svg class="wt-spark" viewBox="0 0 132 44">
+                        <path class="area" d="M4,12 L24,15 L44,11 L64,20 L84,23 L104,29 L126,33 L126,42 L4,42 Z"/>
+                        <path class="line" d="M4,12 L24,15 L44,11 L64,20 L84,23 L104,29 L126,33"/>
+                        <circle cx="126" cy="33" r="3.4"/>
+                      </svg>
+                    </div>
+                    <div class="wt-goal-box">
+                      <div class="wt-goal-head">
+                        <span class="wt-goal-lbl">目标 <b>58.0 kg</b> · 已减 2.5 / 6.9 kg</span>
+                        <span class="wt-goal-pct">已完成 36% ›</span>
+                      </div>
+                      <div class="wt-goal-bar"><i style="width:36%"></i></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="hm3-card hm3-week-card">
+                  <div class="hm3-card-head">
+                    <h2>本周达成</h2>
+                    <span class="hm3-card-sub">热量 · 运动 · 习惯</span>
+                  </div>
+                  <div class="wk3-grid">
+                    <div class="wk3-col">
+                      <div>
+                        <div class="wk3-lbl">热量达标</div>
+                        <div class="wk3-val">6<small>/ 7 天</small></div>
+                      </div>
+                      <div class="cal-bars">
+                        <i style="height:11px"></i>
+                        <i style="height:13px"></i>
+                        <i style="height:12px"></i>
+                        <i style="height:12px"></i>
+                        <i style="height:10px"></i>
+                        <i class="over" style="height:16px"></i>
+                        <i style="height:11px"></i>
+                      </div>
+                      <div class="wk3-foot">周六略超预算</div>
+                    </div>
+                    <div class="wk3-col">
+                      <div>
+                        <div class="wk3-lbl">本周运动</div>
+                        <div class="wk3-val">3<small>次</small></div>
+                      </div>
+                      <div class="wk3-foot" style="margin-top:auto">快走 2 · 慢跑 1<br>共 145 分钟</div>
+                    </div>
+                    <div class="wk3-col">
+                      <div>
+                        <div class="wk3-lbl">日常习惯</div>
+                        <div class="wk3-val">8,150<small>步</small></div>
+                      </div>
+                      <div class="wk3-foot" style="margin-top:auto">饮水达标 6 天<br>已连记 7 天</div>
+                    </div>
+                  </div>
+                  <div class="wk3-report">
+                    <div class="wk3-rep-left">
+                      <span class="wk3-score">—</span>
+                      <div class="wk3-rep-copy">
+                        <div class="wk3-rep-title">明早生成本周周报</div>
+                        <div class="wk3-rep-sub">开启微信提醒，每周一早上直接收小结</div>
+                      </div>
+                    </div>
+                    <span class="td-pill-green">开启提醒 +</span>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+
+          <nav class="tabbar">
+            <span class="tab on"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+            <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+            <span class="tab"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+            <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+            <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+          </nav>
+        </div></div>
+      </div>
+
+      <aside class="notes-col">
+        <h2>下滑两卡解决的 4 个核心痛点</h2>
+        <ul>
+          <li><b>1. 补回全站一级页缺失的「目标总进度」</b>：现网趋势页只画波动折线，没有总目标进度条；这里用 <code>目标 58.0 kg · 已减 2.5 / 6.9 kg (36%)</code> 让每天上秤都有奔头。</li>
+          <li><b>2. 用「7 天均重」稳住水分波动焦虑</b>：前晚聚餐次日重了 0.5kg 时，并列展示 7 天均重仍在下降，帮用户稳住心态不断更。</li>
+          <li><b>3. 补上减脂最关键的「周热量达标柱」</b>：旧版首页花一整张大卡画步数，却对本周吃超了几天天字不提；现在 7 根迷你日柱（绿=预算内，琥珀=超支）一眼复盘整周饮食。</li>
+          <li><b>4. 力量与有氧合并计入「本周运动」</b>：不再只统计撸铁次数，跑步、快走、游泳统统算数；底部顺手承接周报阅读与微信一次性订阅续航（修复 <code>grants=0</code> 死锁）。</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+</main>
+</body>
+</html>

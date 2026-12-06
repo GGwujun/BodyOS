@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻身记 · 运动域重构定稿 · 运动总台 + 四大核心内页</title>
+<link rel="stylesheet" href="../app-ui.css">
+<style>
+  /* ============================================================
+     轻身记 · 运动域重构定稿（Page 03 + 核心内页群）
+     覆盖范围：
+       Board 1 (#board-tab)  : 运动总台 Tab（日间 C 有计划态 / 夜间 A 70%无计划有氧人群+草稿恢复）
+       Board 2 (#board-exec) : 核心执行内页（01 力量训练中 Workout / 02 户外 GPS 实时有氧 Live）
+       Board 3 (#board-hub)  : 核心管理内页（03 统一运动历史与轨迹回放 / 04 训练计划与肌群恢复）
+     ============================================================ */
+  :root {
+    --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'PingFang SC', -apple-system, sans-serif;
+    --mono: ui-monospace, 'SF Pro Text', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  body { background: var(--paper); }
+  .page-wrap { width: min(1360px, 100%); margin: 0 auto; padding: 52px 48px 76px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .page-head h1 { margin: 10px 0 12px; font-family: var(--serif); font-size: 44px; line-height: 1.14; letter-spacing: -.02em; font-weight: 600; }
+  .page-head h1 em { font-style: normal; color: var(--green); }
+  .page-head p { max-width: 810px; margin: 0; font-size: 13px; line-height: 1.85; color: var(--ink2); }
+  .page-head p b { color: var(--ink); font-weight: 600; }
+  .page-head .legend { flex: none; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--ink3); text-align: right; }
+  .page-head .legend b { color: var(--ink); font-weight: 600; }
+
+  .sp-board { display: grid; grid-template-columns: 410px 410px minmax(0, 1fr); gap: 52px; margin-top: 36px; align-items: start; }
+  .sp-shot { min-width: 0; }
+  .shot-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px 11px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .shot-label b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+  .shot-label span { font-size: 11px; color: var(--ink3); letter-spacing: .04em; }
+  .shot-notes { margin: 16px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .shot-notes li { position: relative; padding-left: 13px; font-size: 12px; line-height: 1.65; color: var(--ink2); }
+  .shot-notes li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--sage); }
+  .shot-notes b { color: var(--ink); font-weight: 600; }
+
+  .notes-col { padding-top: 36px; }
+  .notes-col h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 22px; font-weight: 600; }
+  .notes-col h3 { margin: 18px 0 7px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+  .notes-col p { margin: 0; font-size: 12.5px; line-height: 1.8; color: var(--ink2); }
+  .notes-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .notes-col li { position: relative; padding-left: 14px; font-size: 12px; line-height: 1.68; color: var(--ink2); }
+  .notes-col li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--green); }
+  .notes-col li b { color: var(--ink); font-weight: 600; }
+  .spec { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--ink3); }
+  .spec b { color: var(--ink2); font-weight: 600; }
+
+  .board-sec { margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .board-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; }
+  .board-sec-head h2 { margin: 0; font-family: var(--serif); font-size: 32px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em; }
+  .board-sec-head p { max-width: 680px; margin: 0 0 2px; font-size: 12.5px; line-height: 1.8; color: var(--ink3); text-align: right; }
+  .board-sec-head p b { color: var(--ink2); font-weight: 600; }
+
+  /* ---------- WeChat Capsule ---------- */
+  .wx-capsule {
+    display: inline-flex; align-items: center; width: 87px; height: 32px;
+    border-radius: 999px; background: rgba(10, 32, 25, .28);
+    border: 1px solid rgba(247, 251, 246, .22); flex: none;
+  }
+  .wx-capsule.light-cap { background: rgba(255, 255, 255, .75); border-color: var(--line); }
+  .wx-capsule.light-cap .wx-cap-btn { color: var(--ink); }
+  .wx-capsule.light-cap .wx-cap-div { background: var(--line); }
+  .wx-cap-btn { flex: 1; height: 100%; display: grid; place-items: center; color: #f7fbf6; }
+  .wx-cap-div { width: 1px; height: 16px; background: rgba(247, 251, 246, .22); }
+  .screen.night .wx-capsule { background: rgba(0, 0, 0, .42); border-color: rgba(234, 247, 240, .18); }
+
+  .sp-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .sp-scroll > * { flex: none; }
+
+  /* ============================================================
+     BOARD 1: 运动总台主 Tab (pages/training)
+     ============================================================ */
+  .sp-hero {
+    position: relative;
+    padding: 0 16px 26px 18px;
+    color: #f7fbf6;
+    background: linear-gradient(158deg, #176b55 0%, #0d4537 64%, #0a3a2e 100%);
+    overflow: hidden;
+  }
+  .screen.night .sp-hero {
+    background: radial-gradient(280px 210px at 84% -12%, rgba(53, 224, 161, .22), rgba(53, 224, 161, 0) 70%), linear-gradient(158deg, #0d2b22 0%, #071612 100%);
+    color: #eaf7f0;
+  }
+  .sp-hero .status { color: #f7fbf6; padding: 0 4px; height: 40px; }
+  .sp-hero .status .island { background: #070908; }
+  .sp-nav { height: 32px; display: flex; align-items: center; justify-content: space-between; }
+  .sp-brand { font-family: var(--serif); font-size: 15px; font-weight: 600; color: rgba(247, 251, 246, .92); }
+  .sp-head-row { margin-top: 8px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .sp-title { font-family: var(--serif); font-size: 28px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em; color: #f7fbf6; }
+  .sp-meta-sub { font-size: 12px; color: rgba(247, 251, 246, .8); margin-left: 8px; font-variant-numeric: tabular-nums; }
+  .sp-steps-pill {
+    height: 24px; padding: 0 9px; border-radius: 999px;
+    background: rgba(247, 251, 246, .12); border: 1px solid rgba(247, 251, 246, .18);
+    font-size: 11px; color: #f7fbf6; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums;
+  }
+  .sp-wave { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 32px; color: #f7fbf6; pointer-events: none; }
+  .screen.night .sp-wave { color: var(--green); opacity: .45; }
+
+  .sp-body {
+    position: relative; z-index: 2; margin-top: -15px; padding: 0 14px;
+    display: flex; flex-direction: column; gap: 8.5px;
+  }
+  .sp-card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; box-shadow: var(--card-shadow);
+  }
+
+  /* Primary Strength Card */
+  .sp-str-hero {
+    padding: 13px 14px 11px; border-radius: 18px;
+    background: linear-gradient(132deg, #0e6b52 0%, #0a5340 68%, #073f31 100%);
+    color: #f7fbf6; box-shadow: 0 16px 32px -24px rgba(10, 83, 64, .7);
+  }
+  .screen.night .sp-str-hero {
+    background: linear-gradient(135deg, #1a2620 0%, #141c18 62%, #0f1512 100%);
+    border: 1px solid var(--green-border);
+  }
+  .sh-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .sh-kicker { font-size: 11px; color: rgba(247, 251, 246, .75); font-variant-numeric: tabular-nums; }
+  .screen.night .sh-kicker { color: var(--ink3); }
+  .sh-name { font-family: var(--serif); font-size: 20px; font-weight: 600; line-height: 1.2; margin-top: 2px; color: #f7fbf6; }
+  .sh-cta {
+    height: 36px; padding: 0 14px; border-radius: 999px;
+    background: #f7fbf6; color: #0a5340; font-size: 12.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 3px; flex: none; margin-top: 2px;
+  }
+  .screen.night .sh-cta { background: var(--green); color: #05271a; }
+  .sh-moves {
+    margin-top: 9px; padding: 6.5px 10px; border-radius: 10px;
+    background: rgba(255, 255, 255, .1); font-size: 11.5px; color: rgba(247, 251, 246, .9);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .screen.night .sh-moves { background: rgba(53, 224, 161, .08); color: var(--ink2); }
+  .sh-ops {
+    margin-top: 8px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: rgba(247, 251, 246, .76);
+  }
+  .screen.night .sh-ops { color: var(--ink3); }
+  .sh-ops-left { display: flex; align-items: center; gap: 12px; }
+
+  /* Cardio Card (Single-Tap Start + Manual Quick Add) */
+  .sp-cardio { padding: 11px 13px 12px; }
+  .cd-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+  .cd-title-wrap { display: flex; align-items: baseline; gap: 6px; }
+  .cd-title { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .cd-sub { font-size: 11px; color: var(--ink3); }
+  .cd-manual { font-size: 11.5px; font-weight: 600; color: var(--green); }
+  .cd-bar { display: flex; align-items: center; gap: 6px; }
+  .cd-pills { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .cd-pill {
+    height: 32px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--soft); color: var(--ink2); font-size: 12px; font-weight: 500;
+    display: grid; place-items: center;
+  }
+  .cd-pill.on {
+    background: var(--green-soft); border-color: var(--green-border);
+    color: var(--green); font-weight: 700;
+  }
+  .cd-go {
+    height: 32px; padding: 0 12px; border-radius: 10px;
+    background: var(--green-soft); border: 1px solid var(--green-border);
+    color: var(--green); font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 2px; flex: none;
+  }
+
+  /* Resume Live Cardio Banner (for Night A Demo) */
+  .sp-live-resume {
+    padding: 12px 14px; border-radius: 18px;
+    background: linear-gradient(135deg, #16382d 0%, #0f241d 100%);
+    border: 1px solid var(--green-border); color: #eaf7f0;
+  }
+  .lr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .lr-tag { font-size: 11px; color: var(--green); font-weight: 600; }
+  .lr-title { font-family: var(--serif); font-size: 18px; font-weight: 600; margin-top: 2px; }
+  .lr-sub { font-size: 11.5px; color: var(--ink2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* Calm Strength Starter Card (for 70% No-Plan Users) */
+  .sp-str-starter { padding: 11px 13px; }
+  .st-doors { margin-top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .st-door {
+    padding: 7px 6px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line);
+    text-align: center; font-size: 11.5px; font-weight: 600; color: var(--ink);
+  }
+  .st-door small { display: block; font-size: 10.5px; font-weight: 400; color: var(--ink3); margin-top: 1px; }
+
+  /* This Week Movement (Strength + Cardio Dual Dots + Muscle Recovery Strip) */
+  .sp-week { padding: 10px 13px 9px; font-variant-numeric: tabular-nums; }
+  .sw-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .sw-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .sw-legend { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink3); }
+  .sw-lg-dot { display: inline-block; width: 6.5px; height: 6.5px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
+  .sw-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .sw-d { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .sw-d span { font-size: 11px; color: var(--ink3); }
+  .sw-d.today span { color: var(--green); font-weight: 700; }
+  .sw-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--soft); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 2px; }
+  .sw-dot.str { background: var(--green-soft); border-color: var(--green-border); }
+  .sw-dot.str::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .sw-dot.car { background: var(--sky-bg); border-color: var(--sky-border); }
+  .sw-dot.car::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--sky); }
+  .sw-dot.both { background: var(--green-soft); border-color: var(--green-border); }
+  .sw-dot.both i { width: 5px; height: 5px; border-radius: 50%; display: block; }
+  .sw-dot.today-ring { border: 2px solid var(--green); background: transparent; }
+  .sw-rec {
+    margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--divider);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink2);
+  }
+  .sw-rec b { color: var(--ink); font-weight: 600; }
+
+  /* 2x2 Subpage Hub Grid */
+  .sp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .sp-tile {
+    padding: 10px 12px; border-radius: 16px; background: var(--card);
+    border: 1px solid var(--line); box-shadow: var(--card-shadow);
+    display: flex; align-items: center; gap: 9px;
+  }
+  .tile-ico {
+    width: 32px; height: 32px; border-radius: 10px;
+    background: var(--green-soft); color: var(--green);
+    display: grid; place-items: center; flex: none;
+  }
+  .tile-ico.sky { background: var(--sky-bg); color: var(--sky); }
+  .screen.night .tile-ico.sky { color: #8ad0e0; }
+  .tile-ico .ic { width: 16px; height: 16px; }
+  .tile-copy { min-width: 0; flex: 1; }
+  .tile-name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.2; }
+  .tile-desc { font-size: 11px; color: var(--ink3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ============================================================
+     BOARD 2: INNER PAGES — WORKOUT EXECUTION & LIVE GPS CARDIO
+     ============================================================ */
+  .sub-top {
+    padding: 0 14px 10px; background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  .sub-top .status { height: 40px; padding: 0 2px; }
+  .sub-nav { height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sub-back { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .sub-back .ic { width: 15px; height: 15px; transform: rotate(180deg); }
+
+  /* Workout Sticky HUD */
+  .wk-hud {
+    margin-top: 8px; padding: 7px 10px; border-radius: 12px;
+    background: var(--soft); display: flex; align-items: center; justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+  }
+  .wk-hud-stats { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink2); }
+  .wk-hud-stats b { color: var(--ink); font-weight: 700; font-family: var(--mono); }
+  .wk-focus-pill {
+    height: 24px; padding: 0 9px; border-radius: 999px;
+    background: var(--green-soft); border: 1px solid var(--green-border);
+    color: var(--green); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center;
+  }
+
+  .wk-body { padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .wk-ex-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 11px 12px; box-shadow: var(--card-shadow); }
+  .wk-ex-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .wk-ex-name { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .wk-ex-ref { font-size: 11px; color: var(--ink3); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .wk-ex-plate {
+    margin-top: 6px; padding: 4px 8px; border-radius: 7px;
+    background: var(--soft); font-size: 11px; color: var(--ink2); display: inline-block;
+  }
+  .wk-warm-bar {
+    margin-top: 8px; padding: 5px 9px; border-radius: 8px;
+    background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 600;
+    display: flex; justify-content: space-between;
+  }
+  .wk-sets { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; font-variant-numeric: tabular-nums; }
+  .wk-srow {
+    display: grid; grid-template-columns: 26px 18px 1fr 1fr 48px; align-items: center; gap: 6px;
+    padding: 5px 6px; border-radius: 10px; background: var(--soft);
+  }
+  .wk-srow.done { background: rgba(14, 107, 82, .07); }
+  .wk-chk {
+    width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--line-strong);
+    background: var(--card); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff;
+  }
+  .wk-chk.on { background: var(--green); border-color: var(--green); }
+  .wk-sno { font-size: 11.5px; font-weight: 600; color: var(--ink3); text-align: center; }
+  .wk-step-box {
+    height: 28px; padding: 0 6px; border-radius: 8px; background: var(--card); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: var(--ink);
+  }
+  .wk-step-box i { font-style: normal; color: var(--ink3); font-weight: 500; font-size: 13px; }
+  .wk-step-box small { font-size: 10.5px; font-weight: 400; color: var(--ink3); margin-left: 1px; }
+  .wk-rir {
+    height: 24px; border-radius: 99px; font-size: 10.5px; font-weight: 600;
+    display: grid; place-items: center; border: 1px solid var(--line); color: var(--ink3); background: var(--card);
+  }
+  .wk-rir.on { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+  .wk-add-row { margin-top: 7px; text-align: center; font-size: 11.5px; font-weight: 600; color: var(--green); }
+
+  /* Floating Rest Timer Capsule + Bottom Finish Bar */
+  .wk-dock {
+    margin-top: auto; padding: 8px 14px 20px; display: flex; flex-direction: column; gap: 8px;
+    background: linear-gradient(180deg, rgba(246, 248, 244, 0) 0%, var(--paper) 28%);
+  }
+  .wk-rest-pill {
+    padding: 9px 12px; border-radius: 14px;
+    background: #10382c; color: #f7fbf6;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    box-shadow: 0 12px 24px -12px rgba(10, 56, 44, .55); font-variant-numeric: tabular-nums;
+  }
+  .wr-left { display: flex; align-items: baseline; gap: 7px; }
+  .wr-lbl { font-size: 11px; color: #7fe6be; font-weight: 600; }
+  .wr-clock { font-family: var(--mono); font-size: 18px; font-weight: 700; }
+  .wr-ops { display: flex; align-items: center; gap: 5px; }
+  .wr-btn {
+    height: 24px; padding: 0 8px; border-radius: 99px;
+    background: rgba(255, 255, 255, .14); font-size: 11px; font-weight: 600; color: #f7fbf6;
+    display: inline-flex; align-items: center;
+  }
+  .wk-fin-btn {
+    height: 42px; border-radius: 999px; background: var(--green); color: #fff;
+    font-size: 14px; font-weight: 700; display: grid; place-items: center;
+  }
+
+  /* Live GPS Map Screen (pkg-exercise/live) */
+  .live-map-stage {
+    flex: 1; position: relative; background: #0c1714; color: #eaf7f0;
+    display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  }
+  .live-map-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .live-top-wrap { position: relative; z-index: 2; padding: 0 14px; }
+  .live-top-wrap .status { color: #eaf7f0; height: 40px; padding: 0 4px; }
+  .live-top-wrap .status .island { background: #050706; }
+  .live-hud-card {
+    margin-top: 8px; padding: 13px 15px; border-radius: 20px;
+    background: rgba(16, 24, 21, .88); backdrop-filter: blur(12px);
+    border: 1px solid rgba(53, 224, 161, .24);
+    box-shadow: 0 18px 36px -18px rgba(0, 0, 0, .75); font-variant-numeric: tabular-nums;
+  }
+  .lh-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .lh-gps { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #35e0a1; font-weight: 600; }
+  .lh-gps i { width: 7px; height: 7px; border-radius: 50%; background: #35e0a1; box-shadow: 0 0 8px #35e0a1; }
+  .lh-main { margin-top: 8px; display: flex; align-items: baseline; justify-content: space-between; }
+  .lh-clock { font-family: var(--mono); font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: #f4faf7; }
+  .lh-dist { font-size: 24px; font-weight: 700; color: #35e0a1; }
+  .lh-dist small { font-size: 12px; font-weight: 500; color: #9fb0a8; margin-left: 3px; }
+  .lh-metrics {
+    margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .1);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .lh-m span { display: block; font-size: 11px; color: #8da097; }
+  .lh-m b { display: block; font-size: 14px; font-weight: 700; color: #eaf7f0; margin-top: 2px; }
+  .lh-splits { margin-top: 9px; display: flex; gap: 6px; overflow: hidden; }
+  .lh-sp {
+    padding: 3px 8px; border-radius: 99px; background: rgba(53, 224, 161, .12);
+    border: 1px solid rgba(53, 224, 161, .24); font-size: 10.5px; color: #b9ebd7; white-space: nowrap;
+  }
+  .live-bot-wrap {
+    position: relative; z-index: 2; padding: 14px 16px 26px;
+    background: linear-gradient(180deg, rgba(12, 23, 20, 0) 0%, rgba(10, 16, 14, .92) 45%);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .live-btns { width: 100%; display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
+  .lb-pause {
+    height: 46px; border-radius: 999px; background: rgba(255, 255, 255, .1);
+    border: 1px solid rgba(255, 255, 255, .24); color: #f2f7f4; font-size: 14px; font-weight: 600;
+    display: grid; place-items: center;
+  }
+  .lb-finish {
+    height: 46px; border-radius: 999px; background: #35e0a1; color: #05271a;
+    font-size: 14.5px; font-weight: 700; display: grid; place-items: center;
+  }
+  .lb-drop { font-size: 11.5px; color: #8da097; }
+
+  /* ============================================================
+     BOARD 3: UNIFIED HISTORY (WITH GPS TRACKS!) & PLAN + RECOVERY
+     ============================================================ */
+  .seg-bar {
+    margin-top: 8px; padding: 3px; border-radius: 11px; background: var(--soft);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; text-align: center;
+  }
+  .seg-it { height: 27px; border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--ink2); display: grid; place-items: center; }
+  .seg-it.on { background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+
+  .hs-sum {
+    padding: 10px 13px; border-radius: 14px; background: var(--green-soft); border: 1px solid var(--green-border);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink2);
+    font-variant-numeric: tabular-nums;
+  }
+  .hs-sum b { color: var(--green); font-weight: 700; font-size: 13px; }
+  .hs-day-lbl { font-size: 11.5px; font-weight: 600; color: var(--ink3); margin: 2px 2px -3px; }
+  .hs-item {
+    padding: 11px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+    box-shadow: var(--card-shadow); font-variant-numeric: tabular-nums;
+  }
+  .hs-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .hs-tag {
+    display: inline-block; padding: 1.5px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700; margin-right: 5px;
+  }
+  .hs-tag.str { background: var(--green-soft); color: var(--green); }
+  .hs-tag.car { background: var(--sky-bg); color: var(--sky-dark); }
+  .hs-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .hs-kcal { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+  .hs-sub { font-size: 11.5px; color: var(--ink2); margin-top: 4px; }
+  .hs-track-box {
+    margin-top: 8px; padding: 7px 9px; border-radius: 11px; background: var(--soft); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .hs-mini-map { width: 64px; height: 32px; border-radius: 7px; background: #dce8e2; flex: none; overflow: hidden; }
+  .hs-bot-bar {
+    margin-top: auto; padding: 10px 14px 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .hs-bot-btn {
+    height: 38px; border-radius: 99px; border: 1px solid var(--green-border); background: var(--green-soft);
+    color: var(--green); font-size: 12.5px; font-weight: 700; display: grid; place-items: center;
+  }
+
+  /* Plan & Muscle Recovery Inner Page */
+  .pl-rec-card { padding: 10px 12px; border-radius: 15px; background: var(--card); border: 1px solid var(--line); }
+  .pl-rec-grid { margin-top: 7px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+  .rc-pill { padding: 6px 4px; border-radius: 9px; background: var(--soft); font-size: 11px; color: var(--ink2); }
+  .rc-pill b { display: block; font-size: 12.5px; color: var(--green); margin-top: 1px; }
+  .rc-pill.tired b { color: var(--warn); }
+
+  .pl-week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .pw-cell {
+    padding: 6px 2px; border-radius: 10px; background: var(--card); border: 1px solid var(--line);
+    font-size: 11px; color: var(--ink3);
+  }
+  .pw-cell b { display: block; font-size: 11.5px; color: var(--ink); margin-top: 2px; }
+  .pw-cell.on { background: var(--green); border-color: var(--green); color: rgba(255,255,255,.8); }
+  .pw-cell.on b { color: #fff; }
+
+  .tabbar .tab { font-size: 11px; gap: 3px; }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.8 10.6 12 3.8l8.2 6.8"/><path d="M5.8 9.2v10.3h12.4V9.2"/><path d="M9.8 19.5v-5.8h4.4v5.8"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><path d="M5.5 6.5h13M5.5 12h13M5.5 17.5h8"/><circle cx="3.2" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="3.2" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path d="M7 8.5v7M17 8.5v7M4.2 10.2v3.6M19.8 10.2v3.6M7 12h10"/></symbol>
+  <symbol id="i-trends" viewBox="0 0 24 24"><path d="M4 19.2V4.8M4 19.2h16"/><path d="m7.2 15 4.2-5 3.2 3 4.8-6.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.2c.8-3.7 3.6-5.6 7-5.6s6.2 1.9 7 5.6"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5v4.8l3.2 2"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M4 10h16"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 19V11M10 19V6M15 19v-5M20 19V8"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 0-3 3v-18Z"/><path d="M9 9h6M9 13h4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+</svg>
+
+<main class="page-wrap">
+  <header class="page-head">
+    <div>
+      <p class="kicker">Page 03 + 核心内页群 · 运动总台与 21 个运动子页体系重构</p>
+      <h1>力量与有氧各归其位，<br><em>一屏开练、历史轨迹不再丢。</em></h1>
+      <p>摸排全部 22 个运动页面后完成结构重组：<b>① 运动总台一屏收齐</b>——单主键避免力量与有氧按钮打架，「本周运动」同时点亮力量绿点与有氧蓝点，并把深埋三层的「肌群恢复」提上台面；<b>② 终结「运动记录 vs 训练记录」双胞胎迷宫</b>——合并升级为可筛力量/有氧的<b>「运动历史」</b>，修掉 <code style="color:var(--ink)">todayStr()</code> 导致昨天 GPS 跑步轨迹失踪的断层；<b>③ 精修训练中与 GPS 实时页</b>——补齐顶栏进度、直达大字模式、悬浮休息胶囊与夜跑防眩光表盘。</p>
+    </div>
+    <div class="legend">
+      <span><b>覆盖范围</b> 运动主 Tab + 4 大核心执行/管理内页</span>
+      <span><b>人群兼容</b> 撸铁计划党 + 70% 纯减脂有氧党</span>
+      <span><b>关键修复</b> 历史 GPS 轨迹解锁 · 自由开练入口</span>
+      <span>390 × 844 · 含微信原生胶囊避让</span>
+    </div>
+  </header>
+
+  <!-- ==========================================================
+       BOARD 1: 运动主 Tab（日间 C 有计划态 / 夜间 A 无计划有氧人群）
+       ========================================================== -->
+  <section class="sp-board" id="board-tab">
+    <!-- ==================== DAY C · LIFTER WITH PLAN ==================== -->
+    <div class="sp-shot">
+      <div class="shot-label"><b>运动总台 · 日间 C（有计划态）</b><span>单主键开练 · 力量与有氧双色周历</span></div>
+      <div class="phone"><div class="screen">
+        <div class="sp-scroll">
+          <header class="sp-hero">
+            <div class="status"><span>17:30</span><span class="island"></span><span class="r">5G · 88%</span></div>
+            <div class="sp-nav">
+              <span class="sp-brand">轻身记</span>
+              <div class="wx-capsule">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+            <div class="sp-head-row">
+              <div>
+                <span class="sp-title">运动</span>
+                <span class="sp-meta-sub">本周已动 4 天 · 消耗 1,180 kcal</span>
+              </div>
+              <span class="sp-steps-pill">今日 6,240 步</span>
+            </div>
+            <svg class="sp-wave" viewBox="0 0 390 34" preserveAspectRatio="none"><path d="M0,16 C82,32 152,2 236,16 C302,28 348,12 390,6 L390,34 L0,34 Z" fill="var(--paper)"/></svg>
+          </header>
+
+          <div class="sp-body">
+            <!-- Layer 1: Strength Primary Card -->
+            <section class="sp-str-hero">
+              <div class="sh-top">
+                <div>
+                  <div class="sh-kicker">今日计划 · 约 48 分钟 · 约 240 kcal</div>
+                  <div class="sh-name">推日训练</div>
+                </div>
+                <span class="sh-cta">开始训练<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><use href="#i-chev"/></svg></span>
+              </div>
+              <div class="sh-moves">杠铃卧推 · 上斜哑铃卧推 · 坐姿推肩 · 侧平举 等 6 个动作</div>
+              <div class="sh-ops">
+                <div class="sh-ops-left">
+                  <span>换一套练 ›</span>
+                  <span>今天休息 ›</span>
+                </div>
+                <span>自由开练 ›</span>
+              </div>
+            </section>
+
+            <!-- Layer 2: Cardio Live + Manual Quick Add -->
+            <section class="sp-card sp-cardio">
+              <div class="cd-head">
+                <div class="cd-title-wrap">
+                  <span class="cd-title">有氧运动</span>
+                  <span class="cd-sub">GPS 计距配速 · 跑步机计时</span>
+                </div>
+                <span class="cd-manual">+ 手动补记</span>
+              </div>
+              <div class="cd-bar">
+                <div class="cd-pills">
+                  <span class="cd-pill on">跑步</span>
+                  <span class="cd-pill">快走</span>
+                  <span class="cd-pill">骑行</span>
+                  <span class="cd-pill">跑步机</span>
+                </div>
+                <span class="cd-go">开始<svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><use href="#i-chev"/></svg></span>
+              </div>
+            </section>
+
+            <!-- Layer 3: Unified Weekly Movement + Muscle Recovery -->
+            <section class="sp-card sp-week">
+              <div class="sw-head">
+                <span class="sw-title">本周运动</span>
+                <div class="sw-legend">
+                  <span><i class="sw-lg-dot" style="background:var(--green)"></i>力量 2</span>
+                  <span><i class="sw-lg-dot" style="background:var(--sky)"></i>有氧 2</span>
+                </div>
+              </div>
+              <div class="sw-days">
+                <div class="sw-d"><span>一</span><div class="sw-dot str"></div></div>
+                <div class="sw-d"><span>二</span><div class="sw-dot car"></div></div>
+                <div class="sw-d"><span>三</span><div class="sw-dot"></div></div>
+                <div class="sw-d"><span>四</span><div class="sw-dot both"><i style="background:var(--green)"></i><i style="background:var(--sky)"></i></div></div>
+                <div class="sw-d"><span>五</span><div class="sw-dot"></div></div>
+                <div class="sw-d"><span>六</span><div class="sw-dot car"></div></div>
+                <div class="sw-d today"><span>日</span><div class="sw-dot today-ring"></div></div>
+              </div>
+              <div class="sw-rec">
+                <span>肌群恢复：<b>背、腿已满血</b> · 胸肩恢复中</span>
+                <span style="color:var(--green);font-weight:600">看恢复 ›</span>
+              </div>
+            </section>
+
+            <!-- Layer 4: 2x2 Clear Subpage Grid -->
+            <section class="sp-grid">
+              <div class="sp-tile">
+                <div class="tile-ico sky"><svg class="ic"><use href="#i-history"/></svg></div>
+                <div class="tile-copy">
+                  <div class="tile-name">运动历史</div>
+                  <div class="tile-desc">力量 · 有氧 · 轨迹</div>
+                </div>
+              </div>
+              <div class="sp-tile">
+                <div class="tile-ico"><svg class="ic"><use href="#i-plan"/></svg></div>
+                <div class="tile-copy">
+                  <div class="tile-name">训练计划</div>
+                  <div class="tile-desc">周课表 · 器材配片</div>
+                </div>
+              </div>
+              <div class="sp-tile">
+                <div class="tile-ico"><svg class="ic"><use href="#i-chart"/></svg></div>
+                <div class="tile-copy">
+                  <div class="tile-name">数据统计</div>
+                  <div class="tile-desc">热力图 · 力量纪录</div>
+                </div>
+              </div>
+              <div class="sp-tile">
+                <div class="tile-ico sky"><svg class="ic"><use href="#i-book"/></svg></div>
+                <div class="tile-copy">
+                  <div class="tile-name">动作库</div>
+                  <div class="tile-desc">1,324 个动作图解</div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab on"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>全屏仅 1 颗实心主按钮</b>：有氧选好类型点右侧浅绿 <code>开始 ›</code> 直接进地图页开跑，既省一步选择，又不和上方力量主按钮抢视线。</li>
+      </ul>
+    </div>
+
+    <!-- ==================== NIGHT A · 70% CARDIO USER + LIVE DRAFT ==================== -->
+    <div class="sp-shot">
+      <div class="shot-label"><b>运动总台 · 夜间 A（无计划有氧态）</b><span>有氧居首 + 自由开练三门 · 跑步也点亮周历</span></div>
+      <div class="phone"><div class="screen night">
+        <div class="sp-scroll">
+          <header class="sp-hero">
+            <div class="status"><span>20:15</span><span class="island"></span><span class="r">5G · 81%</span></div>
+            <div class="sp-nav">
+              <span class="sp-brand">轻身记</span>
+              <div class="wx-capsule">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+            <div class="sp-head-row">
+              <div>
+                <span class="sp-title">运动</span>
+                <span class="sp-meta-sub">本周已跑 3 次 · 累计 12.6 km</span>
+              </div>
+              <span class="sp-steps-pill">今日 9,120 步</span>
+            </div>
+            <svg class="sp-wave" viewBox="0 0 390 34" preserveAspectRatio="none"><path d="M0,16 C82,32 152,2 236,16 C302,28 348,12 390,6 L390,34 L0,34 Z" fill="var(--paper)"/><path d="M0,16 C82,32 152,2 236,16 C302,28 348,12 390,6" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.2"/></svg>
+          </header>
+
+          <div class="sp-body">
+            <!-- Unfinished GPS Run Draft Automatically Takes C-Spot -->
+            <section class="sp-live-resume">
+              <div class="lr-row">
+                <div>
+                  <div class="lr-tag">实时记录暂停中 · 3 分钟前</div>
+                  <div class="lr-title">户外跑步还没结束</div>
+                  <div class="lr-sub">已记 18:24 · 3.12 公里 · 配速 5'54"/km</div>
+                </div>
+                <span class="sh-cta">继续跑 ›</span>
+              </div>
+            </section>
+
+            <!-- Quick Cardio Entry -->
+            <section class="sp-card sp-cardio">
+              <div class="cd-head">
+                <div class="cd-title-wrap">
+                  <span class="cd-title">新记有氧</span>
+                  <span class="cd-sub">游泳 · 跳绳 · 球类 · 补记</span>
+                </div>
+                <span class="cd-manual">+ 手动补记 ›</span>
+              </div>
+              <div class="cd-bar">
+                <div class="cd-pills">
+                  <span class="cd-pill on">跑步</span>
+                  <span class="cd-pill">快走</span>
+                  <span class="cd-pill">骑行</span>
+                  <span class="cd-pill">跑步机</span>
+                </div>
+                <span class="cd-go">重开 ›</span>
+              </div>
+            </section>
+
+            <!-- Gentle Strength Entry (Zero Guilt + Free Workout!) -->
+            <section class="sp-card sp-str-starter">
+              <div class="sw-head" style="margin-bottom:0">
+                <span class="sw-title">力量与塑形</span>
+                <span style="font-size:11px;color:var(--ink3)">不建计划也能随时记一组</span>
+              </div>
+              <div class="st-doors">
+                <div class="st-door">自由开练<small>直接选动作</small></div>
+                <div class="st-door">挑套模板<small>居家/健身房</small></div>
+                <div class="st-door">帮我排课<small>4问自动生成</small></div>
+              </div>
+            </section>
+
+            <!-- Weekly Movement Lights Up Cardio Blue Dots! -->
+            <section class="sp-card sp-week">
+              <div class="sw-head">
+                <span class="sw-title">本周运动</span>
+                <div class="sw-legend">
+                  <span><i class="sw-lg-dot" style="background:var(--sky)"></i>有氧已动 3 天 · 145 分钟</span>
+                </div>
+              </div>
+              <div class="sw-days">
+                <div class="sw-d"><span>一</span><div class="sw-dot car"></div></div>
+                <div class="sw-d"><span>二</span><div class="sw-dot"></div></div>
+                <div class="sw-d"><span>三</span><div class="sw-dot car"></div></div>
+                <div class="sw-d"><span>四</span><div class="sw-dot"></div></div>
+                <div class="sw-d"><span>五</span><div class="sw-dot car"></div></div>
+                <div class="sw-d"><span>六</span><div class="sw-dot"></div></div>
+                <div class="sw-d today"><span>日</span><div class="sw-dot today-ring"></div></div>
+              </div>
+            </section>
+
+            <section class="sp-grid">
+              <div class="sp-tile">
+                <div class="tile-ico sky"><svg class="ic"><use href="#i-history"/></svg></div>
+                <div class="tile-copy"><div class="tile-name">运动历史</div><div class="tile-desc">跑步轨迹 · 消耗明细</div></div>
+              </div>
+              <div class="sp-tile">
+                <div class="tile-ico"><svg class="ic"><use href="#i-plan"/></svg></div>
+                <div class="tile-copy"><div class="tile-name">训练计划</div><div class="tile-desc">居家哑铃 · 健身房</div></div>
+              </div>
+              <div class="sp-tile">
+                <div class="tile-ico"><svg class="ic"><use href="#i-chart"/></svg></div>
+                <div class="tile-copy"><div class="tile-name">数据统计</div><div class="tile-desc">月度里程 · 热力图</div></div>
+              </div>
+              <div class="sp-tile">
+                <div class="tile-ico sky"><svg class="ic"><use href="#i-book"/></svg></div>
+                <div class="tile-copy"><div class="tile-name">动作库</div><div class="tile-desc">徒手塑形 · 拉伸动作</div></div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <span class="tab"><svg class="ic"><use href="#i-home"/></svg>首页</span>
+          <span class="tab"><svg class="ic"><use href="#i-record"/></svg>记录</span>
+          <span class="tab on"><svg class="ic"><use href="#i-train"/></svg>运动</span>
+          <span class="tab"><svg class="ic"><use href="#i-trends"/></svg>趋势</span>
+          <span class="tab"><svg class="ic"><use href="#i-user"/></svg>我的</span>
+        </nav>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>对非撸铁用户彻底友好</b>：没有力量计划时，有氧与未完跑步自动升至第一顺位；力量退为三扇轻门（新增<b>自由开练</b>），本周运动照样为跑步点亮蓝点。</li>
+      </ul>
+    </div>
+
+    <aside class="notes-col">
+      <h2>运动总台重构的 4 个关键调整</h2>
+      <p>把原本杂糅 6 层的长滚动页收拢为一屏 4 层（高 724px &lt; 760px），让「开练」快一拍、「查账」不迷路。</p>
+
+      <h3>1. 补上「自由开练」刚需</h3>
+      <ul>
+        <li>不用先建周计划，点<b>自由开练</b>即可直接挑动作记组数，降低新手第一次用力量模块的门槛。</li>
+      </ul>
+
+      <h3>2. 有氧少跳一步</h3>
+      <ul>
+        <li>选好 <code>[跑步/快走/骑行/跑步机]</code> 点右侧<b>开始</b>直接进实时地图准备开跑，不再进内页重复选一遍类型；游泳/跳绳/忘开补记走右上 <code>+ 手动补记</code> 三步弹层。</li>
+      </ul>
+
+      <h3>3. 本周运动双色共荣 + 提亮肌群恢复</h3>
+      <ul>
+        <li>周历同时认力量（绿）与有氧（蓝），跑者不再面对「还没开张」；底栏透出<b>肌群恢复状态</b>，让原本藏在三层下的好功能天天帮用户做决策。</li>
+      </ul>
+
+      <h3>4. 2×2 宫格终结双胞胎入口</h3>
+      <ul>
+        <li>合并原「运动记录」与「训练记录」为唯一的<b>运动历史</b>，和计划、统计、动作库组成清晰四宫格。</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- ==========================================================
+       BOARD 2: 两大核心执行内页（力量训练中 Workout + 户外 GPS 实时有氧 Live）
+       ========================================================== -->
+  <section class="board-sec" id="board-exec">
+    <div class="board-sec-head">
+      <h2>核心执行内页精修：<br>汗手好按的记组与防眩光跑步表盘</h2>
+      <p>运动中页面只服务一件事：<b>一眼看清当前进度、一指完成打勾或暂停</b>。力量页补齐顶栏全局进度与显式「大字模式」开关；GPS 实时页采用暗色高对比毛玻璃数据卡 + 全屏地图轨迹。</p>
+    </div>
+
+    <div class="sp-board">
+      <!-- ==================== INNER 01: WORKOUT EXECUTION ==================== -->
+      <div class="sp-shot">
+        <div class="shot-label"><b>内页 01 · 力量训练中（workout）</b><span>常驻进度 HUD · 直达大字模式 · 悬浮休息条</span></div>
+        <div class="phone"><div class="screen">
+          <div class="sp-scroll">
+            <header class="sub-top">
+              <div class="status"><span>17:58</span><span class="island"></span><span class="r">5G · 84%</span></div>
+              <div class="sub-nav">
+                <span class="sub-back"><svg class="ic"><use href="#i-chev"/></svg>推日训练</span>
+                <div class="wx-capsule light-cap">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+              <div class="wk-hud">
+                <div class="wk-hud-stats">
+                  <span>用时 <b>26:40</b></span>
+                  <span>进度 <b>8 / 18 组</b></span>
+                  <span>约 <b>135 kcal</b></span>
+                </div>
+                <span class="wk-focus-pill">大字模式</span>
+              </div>
+            </header>
+
+            <div class="wk-body">
+              <!-- Exercise 1 -->
+              <section class="wk-ex-card">
+                <div class="wk-ex-head">
+                  <div>
+                    <div class="wk-ex-name">1. 杠铃平板卧推</div>
+                    <div class="wk-ex-ref">上次 60kg × 10, 10, 9 · 目标 3组 × 8–10次</div>
+                  </div>
+                  <span style="font-size:12px;color:var(--green);font-weight:600">动作图解 · ⋯</span>
+                </div>
+                <div class="wk-ex-plate">杠铃 20kg + 每边挂 20kg × 1 片</div>
+                <div class="wk-warm-bar"><span>热身 2 组（40kg / 50kg）</span><span>已完成 2/2 ▾</span></div>
+
+                <div class="wk-sets">
+                  <div class="wk-srow done">
+                    <span class="wk-chk on">✓</span>
+                    <span class="wk-sno">1</span>
+                    <div class="wk-step-box"><i>−</i><span>10<small>次</small></span><i>+</i></div>
+                    <div class="wk-step-box"><i>−</i><span>60<small>kg</small></span><i>+</i></div>
+                    <span class="wk-rir on">余力 2</span>
+                  </div>
+                  <div class="wk-srow done">
+                    <span class="wk-chk on">✓</span>
+                    <span class="wk-sno">2</span>
+                    <div class="wk-step-box"><i>−</i><span>10<small>次</small></span><i>+</i></div>
+                    <div class="wk-step-box"><i>−</i><span>60<small>kg</small></span><i>+</i></div>
+                    <span class="wk-rir on">余力 1</span>
+                  </div>
+                  <div class="wk-srow">
+                    <span class="wk-chk"></span>
+                    <span class="wk-sno">3</span>
+                    <div class="wk-step-box"><i>−</i><span>10<small>次</small></span><i>+</i></div>
+                    <div class="wk-step-box"><i>−</i><span>60<small>kg</small></span><i>+</i></div>
+                    <span class="wk-rir">记余力</span>
+                  </div>
+                </div>
+                <div class="wk-add-row">+ 加一组</div>
+              </section>
+
+              <!-- Exercise 2 -->
+              <section class="wk-ex-card">
+                <div class="wk-ex-head">
+                  <div>
+                    <div class="wk-ex-name">2. 上斜哑铃卧推</div>
+                    <div class="wk-ex-ref">单只重量 · 上次 20kg × 10, 10, 10（建议今天升 22kg）</div>
+                  </div>
+                  <span style="font-size:12px;color:var(--ink3)">⋯</span>
+                </div>
+                <div class="wk-sets">
+                  <div class="wk-srow">
+                    <span class="wk-chk"></span>
+                    <span class="wk-sno">1</span>
+                    <div class="wk-step-box"><i>−</i><span>8<small>次</small></span><i>+</i></div>
+                    <div class="wk-step-box"><i>−</i><span>22<small>kg</small></span><i>+</i></div>
+                    <span class="wk-rir">记余力</span>
+                  </div>
+                  <div class="wk-srow">
+                    <span class="wk-chk"></span>
+                    <span class="wk-sno">2</span>
+                    <div class="wk-step-box"><i>−</i><span>8<small>次</small></span><i>+</i></div>
+                    <div class="wk-step-box"><i>−</i><span>22<small>kg</small></span><i>+</i></div>
+                    <span class="wk-rir">记余力</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <!-- Floating Rest Pill + Finish CTA -->
+            <div class="wk-dock">
+              <div class="wk-rest-pill">
+                <div class="wr-left">
+                  <span class="wr-lbl">组间休息</span>
+                  <span class="wr-clock">01:14</span>
+                </div>
+                <div class="wr-ops">
+                  <span class="wr-btn">−15s</span>
+                  <span class="wr-btn">+15s</span>
+                  <span class="wr-btn">跳过</span>
+                </div>
+              </div>
+              <div class="wk-fin-btn">完成训练（已练 8 组）</div>
+            </div>
+          </div>
+        </div></div>
+        <ul class="shot-notes">
+          <li><b>三大体验升级</b>：① 顶栏常驻用时、完成组数与实时估算千卡；② <b>大字模式</b>直接提上顶栏右侧一键开启；③ RIR 圆点从看不懂的 <code>—</code> 改为直白的 <code>记余力 / 余力 2</code>。</li>
+        </ul>
+      </div>
+
+      <!-- ==================== INNER 02: LIVE GPS CARDIO ==================== -->
+      <div class="sp-shot">
+        <div class="shot-label"><b>内页 02 · 户外 GPS 实时记（live）</b><span>全屏轨迹地图 + 顶部高对比数据卡 + 底部单主键</span></div>
+        <div class="phone"><div class="screen night">
+          <div class="live-map-stage">
+            <!-- Stylized Full-Bleed Map + GPS Polyline -->
+            <svg class="live-map-svg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
+              <rect width="390" height="844" fill="#0d1714"/>
+              <!-- Park & Water Polygons -->
+              <path d="M-20,340 Q120,300 220,390 T420,360 L420,560 L-20,520 Z" fill="#11231c"/>
+              <path d="M-20,450 Q140,420 260,485 T410,470" fill="none" stroke="#143038" stroke-width="26"/>
+              <!-- Street Grid -->
+              <g stroke="#1a2923" stroke-width="6" fill="none">
+                <path d="M55,0 L115,844"/>
+                <path d="M275,0 L215,844"/>
+                <path d="M0,280 L390,240"/>
+                <path d="M0,590 L390,635"/>
+                <path d="M0,710 L390,690"/>
+              </g>
+              <g stroke="#15211c" stroke-width="2" fill="none">
+                <path d="M165,0 L165,844"/>
+                <path d="M0,390 L390,390"/>
+                <path d="M0,515 L390,515"/>
+              </g>
+              <!-- GPS Running Polyline Glow + Crisp Line -->
+              <path d="M88,585 C96,520 132,495 162,462 C196,424 176,368 218,348 C264,326 296,374 282,428 C268,482 222,506 246,556" fill="none" stroke="#35e0a1" stroke-opacity=".24" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M88,585 C96,520 132,495 162,462 C196,424 176,368 218,348 C264,326 296,374 282,428 C268,482 222,506 246,556" fill="none" stroke="#35e0a1" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Start Marker -->
+              <circle cx="88" cy="585" r="6" fill="#0d1714" stroke="#eaf7f0" stroke-width="3"/>
+              <!-- Km Milestone Badges on Map -->
+              <g transform="translate(162,462)">
+                <rect x="-13" y="-9" width="26" height="18" rx="9" fill="#14241e" stroke="#35e0a1" stroke-width="1.2"/>
+                <text x="0" y="3.5" text-anchor="middle" fill="#eaf7f0" font-size="9.5" font-weight="700">1km</text>
+              </g>
+              <g transform="translate(218,348)">
+                <rect x="-13" y="-9" width="26" height="18" rx="9" fill="#14241e" stroke="#35e0a1" stroke-width="1.2"/>
+                <text x="0" y="3.5" text-anchor="middle" fill="#eaf7f0" font-size="9.5" font-weight="700">2km</text>
+              </g>
+              <g transform="translate(282,428)">
+                <rect x="-13" y="-9" width="26" height="18" rx="9" fill="#14241e" stroke="#35e0a1" stroke-width="1.2"/>
+                <text x="0" y="3.5" text-anchor="middle" fill="#eaf7f0" font-size="9.5" font-weight="700">3km</text>
+              </g>
+              <!-- Current Live Location Beacon -->
+              <circle cx="246" cy="556" r="18" fill="#35e0a1" fill-opacity=".22"/>
+              <circle cx="246" cy="556" r="7.5" fill="#35e0a1" stroke="#0b0f0e" stroke-width="2.5"/>
+            </svg>
+
+            <!-- Top Floating High-Contrast HUD -->
+            <div class="live-top-wrap">
+              <div class="status"><span>20:42</span><span class="island"></span><span class="r">GPS · 79%</span></div>
+              <div class="sp-nav">
+                <span style="font-size:13px;color:rgba(234,247,240,.8);font-weight:600">← 收起</span>
+                <div class="wx-capsule">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+
+              <div class="live-hud-card">
+                <div class="lh-head">
+                  <span style="font-weight:600;color:#eaf7f0">户外跑步 · 屏幕常亮中</span>
+                  <span class="lh-gps"><i></i>GPS 信号强</span>
+                </div>
+                <div class="lh-main">
+                  <span class="lh-clock">24:18</span>
+                  <span class="lh-dist">4.26<small>公里</small></span>
+                </div>
+                <div class="lh-metrics">
+                  <div class="lh-m"><span>当前配速</span><b>5'42"/km</b></div>
+                  <div class="lh-m"><span>估算消耗</span><b>256 kcal</b></div>
+                  <div class="lh-m"><span>最快配速</span><b>5'28"/km</b></div>
+                </div>
+                <div class="lh-splits">
+                  <span class="lh-sp">1km 5'51"</span>
+                  <span class="lh-sp">2km 5'44"</span>
+                  <span class="lh-sp">3km 5'28"</span>
+                  <span class="lh-sp">4km 5'39"</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Thumb Bar -->
+            <div class="live-bot-wrap">
+              <div class="live-btns">
+                <span class="lb-pause">暂停</span>
+                <span class="lb-finish">结束并保存</span>
+              </div>
+              <span class="lb-drop">放弃本次记录</span>
+            </div>
+          </div>
+        </div></div>
+        <ul class="shot-notes">
+          <li><b>视线在上、拇指在下</b>：跑动中低头一瞥即可看清 36px 等宽计时、里程与每公里分段胶囊；底部严格遵守单实心主键（记录中「结束并保存」实心，暂停后切换「继续」为实心）。</li>
+        </ul>
+      </div>
+
+      <aside class="notes-col">
+        <h2>执行内页打磨细节</h2>
+        <ul>
+          <li><b>1. 汗手防误触与直白反馈</b>：组行步进器加宽至独立白底胶囊，杠铃自动算好「每边挂几片」；自感强度（RIR）直接用大白话「余力 2」展示，练完自动联动 MET（3.5 / 4.0 / 4.8）核算出更准的消耗。</li>
+          <li><b>2. 悬浮胶囊倒计时不挡视野</b>：勾完一组立刻浮起深绿休息条，支持一键 ±15s 与跳过，锁屏切后台按墙钟精准续算不丢秒。</li>
+          <li><b>3. 跑步机免地图自适应</b>：若在总台选「跑步机」进入本页，自动切换为大字纯表盘计时，结束时弹出「抄仪表盘公里数」一步入账。</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==========================================================
+       BOARD 3: 两大核心管理内页（统一运动历史 + 训练计划与肌群恢复）
+       ========================================================== -->
+  <section class="board-sec" id="board-hub">
+    <div class="board-sec-head">
+      <h2>核心管理内页整合：<br>救活历史跑步轨迹与提亮肌群恢复</h2>
+      <p>把原先割裂的「运动记录（只看今天有氧）」与「训练记录（只看力量）」合二为一，让每一趟跑步轨迹都能跨天回看；同时在计划页顶部直观展示各肌群恢复进度与器材配片入口。</p>
+    </div>
+
+    <div class="sp-board">
+      <!-- ==================== INNER 03: UNIFIED EXERCISE HISTORY + GPS TRACKS ==================== -->
+      <div class="sp-shot">
+        <div class="shot-label"><b>内页 03 · 运动历史（力量 + 有氧合并）</b><span>修掉过零点断层 · 20条历史轨迹随时回看</span></div>
+        <div class="phone"><div class="screen">
+          <div class="sp-scroll">
+            <header class="sub-top">
+              <div class="status"><span>18:10</span><span class="island"></span><span class="r">5G · 82%</span></div>
+              <div class="sub-nav">
+                <span class="sub-back"><svg class="ic"><use href="#i-chev"/></svg>运动历史</span>
+                <div class="wx-capsule light-cap">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+              <div class="seg-bar">
+                <span class="seg-it on">全部 (12)</span>
+                <span class="seg-it">力量训练 (6)</span>
+                <span class="seg-it">有氧运动 (6)</span>
+              </div>
+            </header>
+
+            <div class="wk-body">
+              <div class="hs-sum">
+                <span>12月累计运动 <b>9 天</b></span>
+                <span>总消耗 <b>2,680 kcal</b> · 跑步 <b>24.6 km</b></span>
+              </div>
+
+              <div class="hs-day-lbl">今天 · 12月6日</div>
+              <section class="hs-item">
+                <div class="hs-row">
+                  <div><span class="hs-tag str">力量</span><span class="hs-name">推日训练</span></div>
+                  <span class="hs-kcal">240 kcal</span>
+                </div>
+                <div class="hs-sub">48 分钟 · 18 组 · 总容量 4,620 kg · 卧推估 1RM 80kg</div>
+              </section>
+
+              <div class="hs-day-lbl">昨天 · 12月5日</div>
+              <section class="hs-item">
+                <div class="hs-row">
+                  <div><span class="hs-tag car">GPS 实时</span><span class="hs-name">户外夜跑 5.12 公里</span></div>
+                  <span class="hs-kcal">312 kcal</span>
+                </div>
+                <div class="hs-sub">29 分 04 秒 · 平均配速 5'40"/km · 最快 5'22"/km</div>
+                <div class="hs-track-box">
+                  <div style="display:flex;align-items:center;gap:9px">
+                    <svg class="hs-mini-map" viewBox="0 0 64 32">
+                      <rect width="64" height="32" fill="#dfece6"/>
+                      <path d="M8,25 C16,14 26,22 36,10 C44,4 54,14 56,22" fill="none" stroke="#0e6b52" stroke-width="2.4" stroke-linecap="round"/>
+                      <circle cx="56" cy="22" r="2.5" fill="#0e6b52"/>
+                    </svg>
+                    <span style="font-size:11.5px;color:var(--ink2)">含全程 GPS 路线与 5 段每公里配速</span>
+                  </div>
+                  <span style="font-size:11.5px;font-weight:700;color:var(--green);flex:none">看轨迹 ›</span>
+                </div>
+              </section>
+
+              <div class="hs-day-lbl">12月3日 · 周四</div>
+              <section class="hs-item">
+                <div class="hs-row">
+                  <div><span class="hs-tag str">力量</span><span class="hs-name">拉日训练</span></div>
+                  <span class="hs-kcal">265 kcal</span>
+                </div>
+                <div class="hs-sub">52 分钟 · 16 组 · 传统硬拉刷新纪录 100kg × 6</div>
+              </section>
+            </div>
+
+            <div class="hs-bot-bar">
+              <span class="hs-bot-btn">+ 补记有氧</span>
+              <span class="hs-bot-btn">+ 补录力量训练</span>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- ==================== INNER 04: PLAN & MUSCLE RECOVERY ==================== -->
+      <div class="sp-shot">
+        <div class="shot-label"><b>内页 04 · 训练计划与恢复（plan-view）</b><span>提亮肌群恢复与器材配片 · 灵活改练请假</span></div>
+        <div class="phone"><div class="screen">
+          <div class="sp-scroll">
+            <header class="sub-top">
+              <div class="status"><span>18:12</span><span class="island"></span><span class="r">5G · 82%</span></div>
+              <div class="sub-nav">
+                <span class="sub-back"><svg class="ic"><use href="#i-chev"/></svg>训练计划</span>
+                <div class="wx-capsule light-cap">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+              <div class="seg-bar" style="grid-template-columns:1fr 1fr">
+                <span class="seg-it on">周课表安排</span>
+                <span class="seg-it">全部训练日 (3)</span>
+              </div>
+            </header>
+
+            <div class="wk-body">
+              <!-- Surfaced Muscle Recovery Card -->
+              <section class="pl-rec-card">
+                <div class="sw-head" style="margin-bottom:0">
+                  <span class="sw-title">各部位恢复状态</span>
+                  <span style="font-size:11.5px;color:var(--green);font-weight:600">人体图详情 ›</span>
+                </div>
+                <div class="pl-rec-grid">
+                  <div class="rc-pill">背部<b>已恢复</b></div>
+                  <div class="rc-pill">腿臀<b>已恢复</b></div>
+                  <div class="rc-pill tired">胸部<b>恢复中</b></div>
+                  <div class="rc-pill tired">肩部<b>恢复中</b></div>
+                </div>
+              </section>
+
+              <!-- 7-day Schedule Strip -->
+              <section class="pl-week-strip">
+                <div class="pw-cell">一<b>推日</b></div>
+                <div class="pw-cell">二<b>休息</b></div>
+                <div class="pw-cell">三<b>拉日</b></div>
+                <div class="pw-cell">四<b>休息</b></div>
+                <div class="pw-cell">五<b>腿日</b></div>
+                <div class="pw-cell">六<b>休息</b></div>
+                <div class="pw-cell on">今日<b>推日</b></div>
+              </section>
+
+              <!-- Today's Scheduled Routine Preview -->
+              <section class="wk-ex-card">
+                <div class="wk-ex-head">
+                  <div>
+                    <div class="wk-ex-name">推日训练（胸 · 肩 · 三头）</div>
+                    <div class="wk-ex-ref">第 3/4 周渐进期 · 6 个动作 · 约 48 分钟</div>
+                  </div>
+                  <span style="font-size:12px;color:var(--green);font-weight:600">编排动作 ›</span>
+                </div>
+                <div style="margin-top:8px;display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums">
+                  <div style="display:flex;justify-content:space-between"><span>1. 杠铃平板卧推</span><b>3 × 8–10 · 60kg</b></div>
+                  <div style="display:flex;justify-content:space-between"><span>2. 上斜哑铃卧推</span><b>3 × 8–12 · 22kg</b></div>
+                  <div style="display:flex;justify-content:space-between"><span>3. 坐姿器械推肩</span><b>3 × 10–12 · 35kg</b></div>
+                  <div style="display:flex;justify-content:space-between"><span>4. 哑铃侧平举 + 绳索下压</span><b>各 3 × 12–15</b></div>
+                </div>
+                <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--divider);display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2)">
+                  <span>今天临时有事？</span>
+                  <div style="display:flex;gap:10px;color:var(--green);font-weight:600">
+                    <span>今天改练拉日</span>
+                    <span>记请假休息</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Surfaced Kit & Settings Strip -->
+              <section class="hs-item" style="display:flex;align-items:center;justify-content:space-between;padding:10px 13px">
+                <div>
+                  <div style="font-size:13px;font-weight:600;color:var(--ink)">器材与计划设置</div>
+                  <div style="font-size:11px;color:var(--ink3);margin-top:1px">我的器材(配片档位) · 训练提醒 · 换套新计划</div>
+                </div>
+                <span style="font-size:12px;font-weight:600;color:var(--green)">配置 ›</span>
+              </section>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+      <aside class="notes-col">
+        <h2>内页信息架构收口亮点</h2>
+        <ul>
+          <li><b>1. 彻底救活历史 GPS 轨迹</b>：后端按日期区间返回有氧记录，本机 <code>gps-track</code> 的 20 条轨迹与历史条目自动匹配，昨晚、上周跑过的路线和每公里配速随时点开回看。</li>
+          <li><b>2. 一个入口管全部汗水账</b>：顶部分栏 <code>[全部 / 力量 / 有氧]</code>，底部并排提供 <code>+ 补记有氧</code> 与 <code>+ 补录力量训练</code>，告别全站两套「记录」打架。</li>
+          <li><b>3. 宝藏子页浮出水面</b>：将原先折叠在底部的「肌群恢复」直接嵌进计划页首卡，将「我的器材（杠铃配片/哑铃档位）」做成计划页显式配置卡，好功能不再吃灰。</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+</main>
+</body>
+</html>

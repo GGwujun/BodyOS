@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻身记 · 运动计划制定与编排重构稿</title>
+<link rel="stylesheet" href="../app-ui.css">
+<style>
+  /* ============================================================
+     轻身记 · Page 25 & 26 合流重构：运动计划制定与编排工作台
+     Board 1 (#board-start)   : 两种零门槛起步（日间 C「30秒按条件定制」/ 夜间 A「可预览动作的现成模版库」）
+     Board 2 (#board-compose) : 统一计划编排工作台（日间 C 四维直调+有氧混排+轮转开关 / 夜间 A 动作库秒选抽屉）
+     ============================================================ */
+  :root {
+    --serif: 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', 'PingFang SC', -apple-system, sans-serif;
+    --mono: ui-monospace, 'SF Pro Text', SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  body { background: var(--paper); }
+  .page-wrap { width: min(1360px, 100%); margin: 0 auto; padding: 52px 48px 76px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .page-head h1 { margin: 10px 0 12px; font-family: var(--serif); font-size: 44px; line-height: 1.14; letter-spacing: -.02em; font-weight: 600; }
+  .page-head h1 em { font-style: normal; color: var(--green); }
+  .page-head p { max-width: 810px; margin: 0; font-size: 13px; line-height: 1.85; color: var(--ink2); }
+  .page-head p b { color: var(--ink); font-weight: 600; }
+  .page-head .legend { flex: none; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--ink3); text-align: right; }
+  .page-head .legend b { color: var(--ink); font-weight: 600; }
+
+  .pb-board { display: grid; grid-template-columns: 410px 410px minmax(0, 1fr); gap: 52px; margin-top: 36px; align-items: start; }
+  .pb-shot { min-width: 0; }
+  .shot-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px 11px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .shot-label b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+  .shot-label span { font-size: 11px; color: var(--ink3); }
+  .shot-notes { margin: 16px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .shot-notes li { position: relative; padding-left: 13px; font-size: 12px; line-height: 1.65; color: var(--ink2); }
+  .shot-notes li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--sage); }
+  .shot-notes b { color: var(--ink); font-weight: 600; }
+
+  .notes-col { padding-top: 36px; }
+  .notes-col h2 { margin: 0 0 12px; font-family: var(--serif); font-size: 22px; font-weight: 600; }
+  .notes-col h3 { margin: 18px 0 7px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--green); font-weight: 700; }
+  .notes-col p { margin: 0; font-size: 12.5px; line-height: 1.8; color: var(--ink2); }
+  .notes-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .notes-col li { position: relative; padding-left: 14px; font-size: 12px; line-height: 1.68; color: var(--ink2); }
+  .notes-col li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--green); }
+  .notes-col li b { color: var(--ink); font-weight: 600; }
+
+  .board-sec { margin-top: 72px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .board-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 48px; }
+  .board-sec-head h2 { margin: 0; font-family: var(--serif); font-size: 32px; line-height: 1.18; font-weight: 600; letter-spacing: -.01em; }
+  .board-sec-head p { max-width: 680px; margin: 0 0 2px; font-size: 12.5px; line-height: 1.8; color: var(--ink3); text-align: right; }
+  .board-sec-head p b { color: var(--ink2); font-weight: 600; }
+
+  /* Common Subpage Header */
+  .wx-capsule {
+    display: inline-flex; align-items: center; width: 87px; height: 32px;
+    border-radius: 999px; background: rgba(255, 255, 255, .8);
+    border: 1px solid var(--line); flex: none;
+  }
+  .wx-cap-btn { flex: 1; height: 100%; display: grid; place-items: center; color: var(--ink); }
+  .wx-cap-div { width: 1px; height: 16px; background: var(--line); }
+  .screen.night .wx-capsule { background: rgba(255, 255, 255, .06); border-color: var(--line); }
+  .screen.night .wx-cap-btn { color: #eaf7f0; }
+
+  .pb-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+  .pb-top { padding: 0 14px 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .pb-top .status { height: 40px; padding: 0 2px; }
+  .pb-nav { height: 34px; display: flex; align-items: center; justify-content: space-between; }
+  .pb-back { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .pb-mode-tabs {
+    margin-top: 8px; padding: 3px; border-radius: 11px; background: var(--soft);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; text-align: center;
+  }
+  .pm-tab { height: 28px; border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--ink2); display: grid; place-items: center; }
+  .pm-tab.on { background: var(--card); color: var(--green); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+
+  .pb-body { padding: 11px 14px; display: flex; flex-direction: column; gap: 9px; flex: 1; font-variant-numeric: tabular-nums; }
+  .pb-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 11px 12px; box-shadow: var(--card-shadow); }
+
+  /* ---------- Board 1 Left: 30s Smart Customizer (Zero AI Buzzwords!) ---------- */
+  .q-lbl { font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 6px; display: flex; align-items: baseline; justify-content: space-between; }
+  .q-lbl small { font-size: 11px; font-weight: 400; color: var(--ink3); }
+  .q-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .q-chip {
+    height: 29px; padding: 0 11px; border-radius: 9px;
+    background: var(--soft); border: 1px solid var(--line);
+    font-size: 12px; font-weight: 500; color: var(--ink2);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .q-chip.on {
+    background: var(--green-soft); border-color: var(--green-border);
+    color: var(--green); font-weight: 700;
+  }
+  .q-chip.warn-on {
+    background: var(--warn-bg); border-color: var(--warn-border);
+    color: var(--warn); font-weight: 700;
+  }
+
+  /* Weekday Picker Row (Missing in Current App!) */
+  .wk-pick-row { margin-top: 7px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .wk-p {
+    height: 30px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line);
+    font-size: 11.5px; font-weight: 600; color: var(--ink3); display: grid; place-items: center;
+  }
+  .wk-p.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .screen.night .wk-p.on { color: #05271a; }
+
+  .pb-foot-dock {
+    margin-top: auto; padding: 10px 14px 22px; background: var(--card); border-top: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .pf-preview { font-size: 11.5px; color: var(--ink2); display: flex; justify-content: space-between; }
+  .pf-preview b { color: var(--ink); font-weight: 600; }
+  .pf-cta {
+    height: 42px; border-radius: 999px; background: var(--green); color: #f7fbf6;
+    font-size: 14px; font-weight: 700; display: grid; place-items: center;
+  }
+  .screen.night .pf-cta { color: #05271a; }
+
+  /* ---------- Board 1 Right: Curated Templates with Expanded Day Preview ---------- */
+  .tpl-filter { display: flex; gap: 6px; overflow: hidden; }
+  .tf-pill {
+    height: 27px; padding: 0 10px; border-radius: 999px; background: var(--card);
+    border: 1px solid var(--line); font-size: 11.5px; color: var(--ink2);
+    display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .tf-pill.on { background: var(--green); border-color: var(--green); color: #05271a; font-weight: 700; }
+
+  .tpl-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px 13px; box-shadow: var(--card-shadow);
+  }
+  .tpl-card.expanded { border-color: var(--green-border); }
+  .tpl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .tpl-badge {
+    display: inline-block; padding: 1.5px 6px; border-radius: 6px;
+    background: var(--green-soft); color: var(--green); font-size: 10.5px; font-weight: 700; margin-right: 5px;
+  }
+  .tpl-badge.mix { background: var(--sky-bg); color: var(--sky); }
+  .tpl-name { font-size: 14.5px; font-weight: 700; color: var(--ink); }
+  .tpl-suit { font-size: 11.5px; color: var(--ink2); margin-top: 3px; }
+  .tpl-meta { margin-top: 6px; display: flex; gap: 6px; font-size: 11px; color: var(--ink3); }
+  .tpl-days-box {
+    margin-top: 9px; padding: 8px 10px; border-radius: 11px; background: var(--soft);
+    display: flex; flex-direction: column; gap: 5px; font-size: 11.5px;
+  }
+  .td-line { display: flex; gap: 6px; color: var(--ink2); }
+  .td-line b { color: var(--ink); font-weight: 600; flex: none; width: 44px; }
+  .td-line span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tpl-act-row {
+    margin-top: 9px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px;
+  }
+  .tpl-use-btn {
+    height: 30px; padding: 0 12px; border-radius: 999px;
+    background: var(--green); color: #05271a; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center;
+  }
+
+  /* ---------- Board 2 Left: Unified Plan Composer Workbench ---------- */
+  .cp-src-bar {
+    padding: 7px 10px; border-radius: 11px; background: var(--green-soft); border: 1px solid var(--green-border);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink2);
+  }
+  .cp-src-bar b { color: var(--green); font-weight: 700; }
+
+  .cp-sched-bar { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; padding: 0 2px; }
+  .cp-mode-pill {
+    padding: 2px 8px; border-radius: 99px; background: var(--card); border: 1px solid var(--line);
+    font-size: 11px; color: var(--ink2); font-weight: 600;
+  }
+  .cp-day-tabs { display: flex; gap: 5px; overflow: hidden; }
+  .cd-tab {
+    padding: 5.5px 9px; border-radius: 10px; background: var(--card); border: 1px solid var(--line);
+    font-size: 11.5px; font-weight: 600; color: var(--ink2); white-space: nowrap;
+  }
+  .cd-tab.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .cd-tab.cardio { background: var(--sky-bg); border-color: var(--sky-border); color: var(--sky-dark); }
+  .cd-tab.add { border-style: dashed; color: var(--green); background: transparent; }
+
+  .cp-item {
+    background: var(--card); border: 1px solid var(--line); border-radius: 15px;
+    padding: 9px 11px; box-shadow: var(--card-shadow);
+  }
+  .cp-item.ss { border-left: 3px solid var(--green); }
+  .ci-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ci-name { font-size: 13.5px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 5px; }
+  .ci-ss-tag { font-size: 10px; padding: 1px 5px; border-radius: 5px; background: var(--green-soft); color: var(--green); font-weight: 700; }
+  .ci-ops { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--ink3); font-weight: 600; }
+  .ci-ops .swap { color: var(--green); }
+
+  /* 4-Dimension Inline Steppers (Sets / Reps / Weight / Rest!) */
+  .ci-steps { margin-top: 7px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .cs-box {
+    height: 27px; padding: 0 5px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--ink);
+  }
+  .cs-box i { font-style: normal; color: var(--ink3); font-weight: 500; }
+
+  .cp-add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .cp-add-btn {
+    height: 34px; border-radius: 11px; border: 1px dashed var(--green-border); background: var(--green-soft);
+    color: var(--green); font-size: 12px; font-weight: 700; display: grid; place-items: center;
+  }
+  .cp-add-btn.sky { border-color: var(--sky-border); background: var(--sky-bg); color: var(--sky-dark); }
+
+  /* ---------- Board 2 Right: Exercise Picker Drawer ---------- */
+  .pk-search {
+    height: 34px; padding: 0 11px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink3);
+  }
+  .pk-row {
+    padding: 9px 11px; border-radius: 13px; background: var(--card); border: 1px solid var(--line);
+    display: flex; align-items: center; gap: 9px;
+  }
+  .pk-thumb {
+    width: 34px; height: 34px; border-radius: 9px; background: var(--soft); border: 1px solid var(--line);
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--green); flex: none;
+  }
+  .pk-add {
+    width: 26px; height: 26px; border-radius: 99px; background: var(--green-soft); border: 1px solid var(--green-border);
+    color: var(--green); font-size: 14px; font-weight: 700; display: grid; place-items: center; flex: none;
+  }
+  .pk-done {
+    padding: 2px 7px; border-radius: 99px; background: var(--soft); color: var(--ink3); font-size: 10.5px; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<main class="page-wrap">
+  <header class="page-head">
+    <div>
+      <p class="kicker">Page 25 &amp; 26 合流重构 · 运动计划制定与编排工作台</p>
+      <h1>30 秒定制或预览套模版，<br><em>力量与有氧一套课表排妥。</em></h1>
+      <p>针对现网「建计划与改计划割裂、模版盲盒覆盖、生成漏画星期选择、排不进有氧日」四大痛点重做：<b>① 起步透明零门槛</b>——按条件定制补齐「星期几选择 + 轮转开关 + 静音/护膝/护腰避雷标签」，现成模版支持<b>先展开看清每天动作再套用</b>；<b>② 合并两套编辑器</b>——在同一工作台直调<b>组数、次数、起始重量、休息时间</b>，并支持插入有氧训练日。</p>
+    </div>
+    <div class="legend">
+      <span><b>起步方式</b> 30秒条件定制 / 9套可预览模版 / 自由挑选</span>
+      <span><b>核心合流</b> plan-build + plan-edit 统一为单工作台</span>
+      <span><b>补齐能力</b> 选周几 · 轮转制 · 避雷标签 · 力量有氧混排</span>
+      <span>390 × 844 · 含微信原生胶囊避让</span>
+    </div>
+  </header>
+
+  <!-- ==========================================================
+       BOARD 1: 制定计划的两条丝滑起点（30秒条件定制 + 可预览模版库）
+       ========================================================== -->
+  <section class="pb-board" id="board-start">
+    <!-- ==================== DAY C · 30s CONDITION CUSTOMIZER ==================== -->
+    <div class="pb-shot">
+      <div class="shot-label"><b>起点 A · 30秒按条件定制</b><span>补齐选星期与静音/护膝标签</span></div>
+      <div class="phone"><div class="screen">
+        <div class="pb-scroll">
+          <header class="pb-top">
+            <div class="status"><span>18:20</span><span class="island"></span><span class="r">5G · 86%</span></div>
+            <div class="pb-nav">
+              <span class="pb-back">‹ 制定运动计划</span>
+              <div class="wx-capsule">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+            <div class="pb-mode-tabs">
+              <span class="pm-tab on">按条件生成</span>
+              <span class="pm-tab">挑现成模版 (9)</span>
+              <span class="pm-tab">自己挑动作</span>
+            </div>
+          </header>
+
+          <div class="pb-body">
+            <!-- Q1 & Q2: Goal + Experience -->
+            <section class="pb-card">
+              <div class="q-lbl"><span>1. 主要目标与训练经验</span><small>决定组次区间与起步重量</small></div>
+              <div class="q-chips">
+                <span class="q-chip on">减脂塑形</span>
+                <span class="q-chip">增肌强壮</span>
+                <span class="q-chip">心肺耐力</span>
+              </div>
+              <div class="q-chips" style="margin-top:6px">
+                <span class="q-chip on">新手入门（稳步加次）</span>
+                <span class="q-chip">有一定基础</span>
+              </div>
+            </section>
+
+            <!-- Q3: Equipment -->
+            <section class="pb-card">
+              <div class="q-lbl"><span>2. 在哪练、有什么器械</span><small>只挑你能做的动作</small></div>
+              <div class="q-chips">
+                <span class="q-chip">在家徒手</span>
+                <span class="q-chip on">一对哑铃</span>
+                <span class="q-chip">居家小器械</span>
+                <span class="q-chip">健身房全套</span>
+              </div>
+            </section>
+
+            <!-- Q4: Weekly Schedule (Fixed Weekdays vs Rotation + Duration) -->
+            <section class="pb-card">
+              <div class="q-lbl">
+                <span>3. 每周怎么排课</span>
+                <span style="color:var(--green);font-size:11px;font-weight:600">固定星期 ⇄ 按顺序轮转</span>
+              </div>
+              <div class="q-chips">
+                <span class="q-chip">单次 30 分</span>
+                <span class="q-chip on">单次 45 分</span>
+                <span class="q-chip">单次 60 分</span>
+              </div>
+              <div class="wk-pick-row">
+                <span class="wk-p on">周一</span>
+                <span class="wk-p">周二</span>
+                <span class="wk-p on">周三</span>
+                <span class="wk-p">周四</span>
+                <span class="wk-p on">周五</span>
+                <span class="wk-p">周六</span>
+                <span class="wk-p">周日</span>
+              </div>
+            </section>
+
+            <!-- Q5: Smart Exclusions (Friendly Tags instead of Raw Text!) -->
+            <section class="pb-card">
+              <div class="q-lbl"><span>4. 想避开的动作（可多选）</span><small>自动替换同部位友好动作</small></div>
+              <div class="q-chips">
+                <span class="q-chip warn-on">静音不跑跳</span>
+                <span class="q-chip">护膝少深蹲</span>
+                <span class="q-chip warn-on">护腰不做硬拉</span>
+                <span class="q-chip">不做引体向上</span>
+              </div>
+            </section>
+          </div>
+
+          <footer class="pb-foot-dock">
+            <div class="pf-preview">
+              <span>将生成：<b>每周 3 练（一/三/五）</b></span>
+              <span>哑铃减脂 · 约 45 分钟/次</span>
+            </div>
+            <div class="pf-cta">生成计划并预览微调 ›</div>
+          </footer>
+        </div>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>零 AI 噱头词、全是真抓手</b>：补齐了原本代码漏画的<b>星期点选条</b>，并把生硬的手打排除框升级为<b>静音不跑跳 / 护膝 / 护腰免硬拉</b>快捷避雷标签。</li>
+      </ul>
+    </div>
+
+    <!-- ==================== NIGHT A · TEMPLATE GALLERY WITH INLINE PREVIEW ==================== -->
+    <div class="pb-shot">
+      <div class="shot-label"><b>起点 B · 现成模版库</b><span>先展开看清每天动作再套用</span></div>
+      <div class="phone"><div class="screen night">
+        <div class="pb-scroll">
+          <header class="pb-top">
+            <div class="status"><span>21:05</span><span class="island"></span><span class="r">5G · 78%</span></div>
+            <div class="pb-nav">
+              <span class="pb-back">‹ 制定运动计划</span>
+              <div class="wx-capsule">
+                <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                <span class="wx-cap-div"></span>
+                <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+              </div>
+            </div>
+            <div class="pb-mode-tabs">
+              <span class="pm-tab">按条件生成</span>
+              <span class="pm-tab on">挑现成模版 (9)</span>
+              <span class="pm-tab">自己挑动作</span>
+            </div>
+          </header>
+
+          <div class="pb-body">
+            <div class="tpl-filter">
+              <span class="tf-pill on">全部 (9)</span>
+              <span class="tf-pill">在家徒手</span>
+              <span class="tf-pill">一对哑铃</span>
+              <span class="tf-pill">健身房</span>
+              <span class="tf-pill">燃脂混合</span>
+            </div>
+
+            <!-- Template 1: Expanded Preview! -->
+            <section class="tpl-card expanded">
+              <div class="tpl-top">
+                <div>
+                  <span class="tpl-badge">一对哑铃</span>
+                  <span class="tpl-name">哑铃全身 3 练</span>
+                  <div class="tpl-suit">适合家里有一对可调哑铃，推拉蹲全覆盖</div>
+                </div>
+                <span style="font-size:11px;color:var(--green);font-weight:600">收起 ▴</span>
+              </div>
+              <div class="tpl-days-box">
+                <div class="td-line"><b>全身 A</b><span>哑铃深蹲 · 平板哑铃卧推 · 俯身划船 · 卷腹</span></div>
+                <div class="td-line"><b>全身 B</b><span>后撤步弓步 · 坐姿推肩 · 上斜划船 · 臂屈伸</span></div>
+                <div class="td-line"><b>全身 C</b><span>臀桥抬膝 · 哑铃卧推 · 哑铃飞鸟 · 弯举</span></div>
+              </div>
+              <div class="tpl-act-row">
+                <span style="color:var(--ink3)">每周 3 练 · 单次约 40 分钟</span>
+                <span class="tpl-use-btn">用这套做底稿 ›</span>
+              </div>
+            </section>
+
+            <!-- Template 2 -->
+            <section class="tpl-card">
+              <div class="tpl-top">
+                <div>
+                  <span class="tpl-badge mix">力量 + 有氧</span>
+                  <span class="tpl-name">健身房减脂 4 练</span>
+                  <div class="tpl-suit">两天全身力量保肌肉 + 两天单车/椭圆机燃脂</div>
+                  <div class="tpl-meta"><span>每周 4 练</span><span>·</span><span>单次约 45 分钟</span><span>·</span><span>16 个动作</span></div>
+                </div>
+                <span style="font-size:11.5px;color:var(--green);font-weight:600;flex:none">看动作 ▾</span>
+              </div>
+            </section>
+
+            <!-- Template 3 -->
+            <section class="tpl-card">
+              <div class="tpl-top">
+                <div>
+                  <span class="tpl-badge">在家徒手</span>
+                  <span class="tpl-name">徒手减脂入门</span>
+                  <div class="tpl-suit">刚起步零器械：分腿蹲、上斜俯卧撑、臀桥</div>
+                  <div class="tpl-meta"><span>每周 2 练</span><span>·</span><span>单次约 30 分钟</span><span>·</span><span>10 个动作</span></div>
+                </div>
+                <span style="font-size:11.5px;color:var(--green);font-weight:600;flex:none">看动作 ▾</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div></div>
+      <ul class="shot-notes">
+        <li><b>看清课表再拍板</b>：点 <code>看动作 ▾</code> 原地摊开每天练哪几个动作，满意后点 <code>用这套做底稿</code> 进入编排台自由增删微调。</li>
+      </ul>
+    </div>
+
+    <aside class="notes-col">
+      <h2>计划制定起点：兼顾「懒人一键」与「掌控感」</h2>
+      <p>绝大多数用户卡在建计划第一步，是因为既怕从 1,324 个动作里大海捞针，又怕模版里有自己做不来的动作。</p>
+
+      <h3>三路同屏切换</h3>
+      <ul>
+        <li><b>按条件生成</b>：默认全有初值，点 3 下选好目标、器械和星期几即可生成完整周计划。</li>
+        <li><b>挑现成模版</b>：9 套人工打磨课表（含徒手入门、居家间歇、哑铃全身、健身房推拉腿、力量+有氧减脂），全部支持先看明细再载入。</li>
+        <li><b>自己挑动作</b>：老手直接切到第 3 栏空白编排台，从零搭课表。</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- ==========================================================
+       BOARD 2: 统一计划编排工作台（合流 plan-build + plan-edit）与动作秒选器
+       ========================================================== -->
+  <section class="board-sec" id="board-compose">
+    <div class="board-sec-head">
+      <h2>统一编排工作台：<br>四维直调重量组次 &amp; 支持穿插有氧日</h2>
+      <p>不论从「条件生成」还是「现成模版」进来，都落到这同一个工作台（合并旧版分裂的 <code style="color:var(--ink)">plan-build</code> 与 <code style="color:var(--ink)">plan-edit</code>）：<b>支持一键换一批动作、直调起始重量、设超级组，还能直接排入慢跑/跳绳有氧日</b>。</p>
+    </div>
+
+    <div class="pb-board">
+      <!-- ==================== DAY C · UNIFIED COMPOSER WORKBENCH ==================== -->
+      <div class="pb-shot">
+        <div class="shot-label"><b>编排工作台 · 日间 C</b><span>组数/次数/重量/休息直调 · 力量+有氧混排</span></div>
+        <div class="phone"><div class="screen">
+          <div class="pb-scroll">
+            <header class="pb-top">
+              <div class="status"><span>18:22</span><span class="island"></span><span class="r">5G · 85%</span></div>
+              <div class="pb-nav">
+                <span class="pb-back">‹ 编排周计划</span>
+                <div class="wx-capsule">
+                  <span class="wx-cap-btn"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="2.3"/><circle cx="18" cy="12" r="1.8"/></svg></span>
+                  <span class="wx-cap-div"></span>
+                  <span class="wx-cap-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></span>
+                </div>
+              </div>
+            </header>
+
+            <div class="pb-body">
+              <!-- Source + Variant Reroll Bar -->
+              <div class="cp-src-bar">
+                <span>底稿：<b>哑铃减脂 · 每周 4 练</b></span>
+                <span style="color:var(--green);font-weight:700">↻ 换一批备选动作</span>
+              </div>
+
+              <!-- Schedule Mode + Day Tabs (with Cardio Day!) -->
+              <div class="cp-sched-bar">
+                <span style="color:var(--ink2);font-weight:600">排课节奏：周一 / 三 / 五 / 六</span>
+                <span class="cp-mode-pill">固定星期 ▾</span>
+              </div>
+              <div class="cp-day-tabs">
+                <span class="cd-tab on">周一·全身A</span>
+                <span class="cd-tab">周三·全身B</span>
+                <span class="cd-tab">周五·全身C</span>
+                <span class="cd-tab cardio">周六·慢跑</span>
+                <span class="cd-tab add">+ 加日</span>
+              </div>
+
+              <!-- Exercise Item 1 -->
+              <section class="cp-item">
+                <div class="ci-top">
+                  <span class="ci-name">1. 哑铃高脚杯深蹲</span>
+                  <div class="ci-ops"><span>↓</span><span class="swap">换动作</span><span>✕</span></div>
+                </div>
+                <div class="ci-steps">
+                  <div class="cs-box"><i>−</i><span>4组</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>10-12次</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>12kg</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>75s休</span><i>+</i></div>
+                </div>
+              </section>
+
+              <!-- Exercise Item 2 & 3 (Superset) -->
+              <section class="cp-item ss">
+                <div class="ci-top">
+                  <span class="ci-name">2. 平板哑铃卧推 <span class="ci-ss-tag">超级组 A1</span></span>
+                  <div class="ci-ops"><span>↑</span><span>↓</span><span class="swap">换动作</span><span>✕</span></div>
+                </div>
+                <div class="ci-steps">
+                  <div class="cs-box"><i>−</i><span>3组</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>10-12次</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>10kg</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>不休</span><i>+</i></div>
+                </div>
+              </section>
+
+              <section class="cp-item ss">
+                <div class="ci-top">
+                  <span class="ci-name">3. 单臂哑铃划船 <span class="ci-ss-tag">超级组 A2</span></span>
+                  <div class="ci-ops"><span>↑</span><span>↓</span><span class="swap">换动作</span><span>✕</span></div>
+                </div>
+                <div class="ci-steps">
+                  <div class="cs-box"><i>−</i><span>3组</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>每侧10次</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>12kg</span><i>+</i></div>
+                  <div class="cs-box"><i>−</i><span>90s休</span><i>+</i></div>
+                </div>
+              </section>
+
+              <!-- Add Strength or Cardio Finishers -->
+              <div class="cp-add-grid">
+                <span class="cp-add-btn">+ 加力量动作</span>
+                <span class="cp-add-btn sky">+ 加有氧收尾</span>
+              </div>
+            </div>
+
+            <footer class="pb-foot-dock">
+              <div class="pf-preview">
+                <span>周一·全身A：<b>3 个动作 · 约 38 分钟</b></span>
+                <span style="color:var(--green);font-weight:600">进阶周期：线性 ▾</span>
+              </div>
+              <div class="pf-cta">保存并启用这套计划</div>
+            </footer>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- ==================== NIGHT A · EXERCISE PICKER DRAWER ==================== -->
+      <div class="pb-shot">
+        <div class="shot-label"><b>动作挑选抽屉 · 夜间 A</b><span>固定顶栏双维秒筛 · 带个人历史重量参考</span></div>
+        <div class="phone"><div class="screen night">
+          <div class="pb-scroll">
+            <header class="pb-top">
+              <div class="status"><span>21:08</span><span class="island"></span><span class="r">5G · 77%</span></div>
+              <div class="pb-nav">
+                <span class="pb-back">加进「周一 · 全身A」</span>
+                <span style="font-size:12px;color:var(--ink3)">✕ 关闭</span>
+              </div>
+            </header>
+
+            <div class="pb-body">
+              <div class="pk-search">
+                <span>搜索动作名，如：推肩 / 划船 / 臀桥</span>
+                <span style="color:var(--green);font-weight:700">128 项</span>
+              </div>
+
+              <!-- Bodypart + Equipment Chips Stay Pinned -->
+              <div class="q-chips">
+                <span class="q-chip">全部</span>
+                <span class="q-chip on">肩部</span>
+                <span class="q-chip">胸部</span>
+                <span class="q-chip">背部</span>
+                <span class="q-chip">腿臀</span>
+                <span class="q-chip">核心</span>
+              </div>
+              <div class="q-chips">
+                <span class="q-chip">全部器械</span>
+                <span class="q-chip on">哑铃</span>
+                <span class="q-chip">徒手</span>
+                <span class="q-chip">弹力带</span>
+                <span style="margin-left:auto;font-size:11.5px;color:var(--green);font-weight:600;align-self:center">+ 自建动作</span>
+              </div>
+
+              <!-- Candidate List (連點即加，不閃退彈層) -->
+              <div class="pk-row">
+                <div class="pk-thumb">肩推</div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:13.5px;font-weight:700;color:var(--ink)">坐姿哑铃推肩</div>
+                  <div style="font-size:11px;color:var(--ink3);margin-top:1px">肩前中束 · 上次练过 10kg × 10</div>
+                </div>
+                <span class="pk-add">+</span>
+              </div>
+
+              <div class="pk-row">
+                <div class="pk-thumb">侧平</div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:13.5px;font-weight:700;color:var(--ink)">站姿哑铃侧平举</div>
+                  <div style="font-size:11px;color:var(--ink3);margin-top:1px">肩中束 · 常练收藏 ★ · 6kg × 15</div>
+                </div>
+                <span class="pk-add">+</span>
+              </div>
+
+              <div class="pk-row">
+                <div class="pk-thumb">后束</div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:13.5px;font-weight:700;color:var(--ink)">俯身哑铃反向飞鸟</div>
+                  <div style="font-size:11px;color:var(--ink3);margin-top:1px">肩后束 · 改善圆肩体态</div>
+                </div>
+                <span class="pk-add">+</span>
+              </div>
+
+              <div class="pk-row" style="opacity:.68">
+                <div class="pk-thumb" style="color:var(--ink3)">卧推</div>
+                <div style="flex:1;min-width:0">
+                  <div style="font-size:13.5px;font-weight:700;color:var(--ink)">平板哑铃卧推</div>
+                  <div style="font-size:11px;color:var(--ink3);margin-top:1px">已在「周一 · 全身A」列表中</div>
+                </div>
+                <span class="pk-done">已加 ✓</span>
+              </div>
+            </div>
+
+            <footer class="pb-foot-dock">
+              <div class="pf-preview">
+                <span>「周一 · 全身A」已选 <b>4 个动作</b></span>
+                <span>预计约 44 分钟</span>
+              </div>
+              <div class="pf-cta">完成挑选，返回工作台</div>
+            </footer>
+          </div>
+        </div></div>
+      </div>
+
+      <aside class="notes-col">
+        <h2>编排工作台合并后的 4 个提升</h2>
+        <ul>
+          <li><b>1. 新建就能直接改起步重量</b>：不再逼用户先存盘再去另一页调重量；每个动作一行摆齐组数、次数、重量、休息四格步进。</li>
+          <li><b>2. 支持「↻ 换一批备选动作」</b>：把底层 <code>propose.ts</code> 的 <code>variant</code> 能力做成显式按钮，同一套条件不满意点一下立刻换一批动作组合。</li>
+          <li><b>3. 力量日 + 有氧日混合排课</b>：支持把周六排成「慢跑 30 分钟」，运动总台到了周六自动推有氧卡，贴合真实减脂节奏。</li>
+          <li><b>4. 连选加动作不关抽屉</b>：挑动作时搜索栏与筛选条钉死在顶部，点 <code>+</code> 连续勾选多个动作，最后点底部完成一次回填。</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+</main>
+</body>
+</html>
