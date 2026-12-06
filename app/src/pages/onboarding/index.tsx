@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Button, Input } from '@tarojs/components';
 import Taro, { useDidShow } from '@tarojs/taro';
-import { Passed, Circle } from '@taroify/icons';
 import Screen from '@/components/Screen';
 import { userApi } from '@/services';
 import { track, trackNow } from '@/services/analytics';
@@ -10,15 +9,15 @@ import { switchTab } from '@/utils/nav';
 import './index.scss';
 
 const GOALS = [
-  { key: 'fat_loss', title: '减脂', desc: '减少体脂，塑造线条' },
-  { key: 'muscle_gain', title: '增肌', desc: '增加肌肉，提升力量' },
-  { key: 'maintain', title: '维持', desc: '保持健康，维持现状' },
-  { key: 'endurance', title: '提升体能', desc: '增强体能，综合提升' }
+  { key: 'fat_loss', title: '减脂', desc: '减少体脂，收紧围度' },
+  { key: 'muscle_gain', title: '增肌', desc: '提升力量与肌肉量' },
+  { key: 'maintain', title: '维持', desc: '稳定体重与体态' },
+  { key: 'endurance', title: '提升体能', desc: '增加每周有氧时长' }
 ] as const;
+
 type GoalKey = (typeof GOALS)[number]['key'];
 const DURATIONS = [4, 8, 12, 16];
 
-/** 目标数值按目标的量纲给一个像样的起点 —— 减脂先按体重 5% 估,不知道体重就从 5kg 起 */
 function defaultTarget(goal: GoalKey, weightKg: number | null): string {
   if (goal === 'endurance') return '150';
   if (goal === 'maintain') return weightKg != null ? String(Math.round(weightKg)) : '';
@@ -26,7 +25,6 @@ function defaultTarget(goal: GoalKey, weightKg: number | null): string {
   return weightKg != null ? String(Math.max(1, Math.round(weightKg * 0.05 * 10) / 10)) : '5';
 }
 
-/** 输入框下面的常选项。打字是这个漏斗最容易掉人的一步,能点就别让人敲 */
 function targetChips(goal: GoalKey, weightKg: number | null): string[] {
   if (goal === 'endurance') return ['120', '150', '210'];
   if (goal === 'muscle_gain') return ['2', '3', '5'];
@@ -38,34 +36,40 @@ function targetChips(goal: GoalKey, weightKg: number | null): string[] {
   return ['3', '5', '8'];
 }
 
+/**
+ * V1.0 一屏目标与实时速率测算器
+ * 合并原 3 步漏斗为 1 屏，实时反馈每周减重/增肌速率与健康节奏提示。
+ */
 export default function Onboarding() {
   const [goal, setGoal] = useState<GoalKey>('fat_loss');
   const [weeks, setWeeks] = useState(8);
   const [saving, setSaving] = useState(false);
-  const [step, setStep] = useState(1);
-  /** 先按减脂给个 5kg 的起点:全新用户进来第 2 步不是空框,愿意改再改 */
   const [target, setTarget] = useState('5');
   const [profileKg, setProfileKg] = useState<number | null>(null);
-  /** 用户自己改过目标值后,资料回填就不再覆盖它 */
   const targetTouched = useRef(false);
-  /** 已有当前目标时回显并记住 id,保存改为更新而非新建 */
   const goalIdRef = useRef<string | null>(null);
+
   const unit = goal === 'endurance' ? '分钟/周' : 'kg';
-  const targetLabel = goal === 'fat_loss' ? '计划减少的体重' : goal === 'muscle_gain' ? '计划增加的体重' : goal === 'maintain' ? '希望维持的体重' : '每周目标运动时长';
+  const targetLabel = goal === 'fat_loss'
+    ? '计划减少体重'
+    : goal === 'muscle_gain'
+      ? '计划增加体重'
+      : goal === 'maintain'
+        ? '希望维持体重'
+        : '每周目标运动时长';
   const chips = targetChips(goal, profileKg);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      // 资料里的体重能让减脂/维持的目标值给出一个更贴身的起点;查不到就用通用值
       let weightKg: number | null = null;
       try {
         const profile = await userApi.getProfile();
         weightKg = profile.weightKg ?? null;
         if (!cancelled) setProfileKg(weightKg);
-      } catch { /* 资料查不到不影响设目标 */ }
+      } catch { /* ignore */ }
       try {
-        const goals = await userApi.listGoals(); // 接口只返回进行中的目标
+        const goals = await userApi.listGoals();
         const active = goals[0];
         if (cancelled) return;
         if (active) {
@@ -77,12 +81,11 @@ export default function Onboarding() {
         } else if (!targetTouched.current) {
           setTarget(defaultTarget('fat_loss', weightKg));
         }
-      } catch { /* 回显失败不阻塞全新流程 */ }
+      } catch { /* ignore */ }
     })();
     return () => { cancelled = true; };
   }, []);
 
-  /** 换目标时目标值的量纲也变了(公斤/分钟、减/增/维持),必须一起换掉 */
   const pickGoal = (next: GoalKey) => {
     if (next === goal) return;
     setGoal(next);
@@ -96,67 +99,158 @@ export default function Onboarding() {
   };
 
   useDidShow(() => { track('onboarding_start', 'activation'); });
-  /**
-   * 步骤切换记一条(前进/后退都记,to=到达的步)。
-   * start/complete 之间 70% 的流失需要知道死在第几步 ——
-   * step2 是填目标数值(要打字,最可能放弃),step1 是选择题。
-   */
-  const goStep = (next: number) => {
-    track('onboarding_step', 'activation', { to: next });
-    setStep(next);
-  };
+
+  const paceNote = useMemo(() => {
+    const val = Number(target);
+    if (!Number.isFinite(val) || val <= 0) return null;
+    if (goal === 'fat_loss') {
+      const perWeek = val / weeks;
+      const dailyDeficit = Math.round((perWeek * 7700) / 7);
+      const tone = perWeek > 1 ? 'warn' : 'ok';
+      const verdict = perWeek > 1
+        ? '节奏偏快，建议拉长周期更易坚持'
+        : perWeek < 0.25
+          ? '节奏温和，适合长期无压力保持'
+          : '健康稳健节奏（建议 0.4~0.8 kg/周）';
+      return {
+        headline: `平均每周减 ${perWeek.toFixed(2)} kg · 日均缺口约 ${dailyDeficit} kcal`,
+        verdict,
+        tone
+      };
+    }
+    if (goal === 'muscle_gain') {
+      const perWeek = val / weeks;
+      const tone = perWeek > 0.5 ? 'warn' : 'ok';
+      return {
+        headline: `平均每周增 ${perWeek.toFixed(2)} kg`,
+        verdict: perWeek > 0.5 ? '增重偏快，易伴随脂肪增加' : '干净增肌节奏，配合力量训练效果更好',
+        tone
+      };
+    }
+    if (goal === 'endurance') {
+      return {
+        headline: `每周 ${Math.round(val)} 分钟 · 约 ${Math.max(1, Math.round(val / 30))} 次 30 分钟有氧`,
+        verdict: '持续 8 周以上可明显提升心肺耐力',
+        tone: 'ok'
+      };
+    }
+    return {
+      headline: `目标维持在 ${val.toFixed(1)} kg 附近（±0.5 kg 属正常波动）`,
+      verdict: '摄入与每日总消耗大致持平即可',
+      tone: 'ok'
+    };
+  }, [goal, target, weeks]);
+
   const submit = async () => {
     if (saving) return;
     const value = Number(target);
-    if (!Number.isFinite(value) || value <= 0) { toast('请输入有效的目标数值', 'none'); return; }
+    if (!Number.isFinite(value) || value <= 0) {
+      toast('请输入有效的目标数值', 'none');
+      return;
+    }
     setSaving(true);
     try {
       const payload = { type: goal, targetValue: value, unit, durationWeeks: weeks, isActive: true } as const;
       const firstGoal = !goalIdRef.current;
       if (goalIdRef.current) {
-        await userApi.updateGoal(goalIdRef.current, payload); // 修改已有目标,保留起始日期
+        await userApi.updateGoal(goalIdRef.current, payload);
         toast('目标已更新');
       } else {
         await userApi.createGoal(payload);
         trackNow('onboarding_complete', 'activation', { goal, weeks, target: value });
       }
-      // 从二级页(我的/方案/体重)进入时返回来源页;其余一律回首页
       const fromNav = Taro.getCurrentInstance().router?.params?.from === 'nav';
       if (fromNav && Taro.getCurrentPages().length > 1) {
         Taro.navigateBack();
       } else {
-        /**
-         * 不再把人塞进资料编辑面板:刚设完目标就被要求填身高体重,是漏斗尽头
-         * 又加一道门(而且他关掉面板后落在「我的」,不是首页)。缺什么首页第一张卡
-         * 会直接说,并给一个「补资料」的按钮。
-         */
         if (firstGoal) toast('目标已设置，回首页开始记录');
         switchTab('/pages/home/index');
       }
-    } catch { toast('保存失败', 'error'); } finally { setSaving(false); }
+    } catch {
+      toast('保存失败', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
-  return <Screen className="onboarding-page">
-    <View className="step-row"><Text>{step} / 3</Text><View className="step-track"><View className="step-bar" style={{width:`${step / 3 * 100}%`}} /></View></View>
-    {step === 1 && <>
-    <View className="onboarding-head"><Text>你的目标是什么？</Text><Text>我们将为你定制专属计划</Text></View>
-    <View className="goal-list">{GOALS.map(item => <View key={item.key} className={`goal-option ${goal===item.key?'active':''}`} onClick={() => pickGoal(item.key)}><View className="goal-copy"><Text>{item.title}</Text><Text>{item.desc}</Text></View>{goal===item.key?<Passed/>:<Circle/>}</View>)}</View>
-    <Text className="duration-title">预计达成时间</Text>
-    <View className="duration-row">{DURATIONS.map(value => <Text key={value} className={weeks===value?'active':''} onClick={() => setWeeks(value)}>{value}周</Text>)}</View>
-    </>}
-    {step === 2 && <>
-      <View className="onboarding-head"><Text>设定具体目标</Text><Text>{targetLabel}（{unit}）</Text><Input className="head-input" type="digit" value={target} placeholder="输入你的目标数值" onInput={e=>{targetTouched.current=true;setTarget(e.detail.value);}} /></View>
-      {chips.length > 0 && <View className="target-chips">{chips.map(value => <Text key={value} className={`target-chip${target===value?' active':''}`} onClick={()=>pickTarget(value)}>{value}</Text>)}</View>}
-    </>}
-    {step === 3 && <>
-      <View className="onboarding-head"><Text>确认你的计划</Text><Text>看一眼没问题，就把它定下来</Text></View>
-      <View className="confirm-card">
-        <View className="confirm-row"><Text>目标</Text><Text className="confirm-val">{GOALS.find(item=>item.key===goal)?.title}</Text></View>
-        <View className="confirm-row"><Text>周期</Text><Text className="confirm-val">{weeks} 周</Text></View>
-        <View className="confirm-row"><Text>{targetLabel}</Text><Text className="confirm-val">{target} {unit}</Text></View>
+
+  return (
+    <Screen className="onboarding-page">
+      <View className="ob-head">
+        <Text className="ob-title">设定你的目标</Text>
+        <Text className="ob-sub">选好方向、数值与周期，实时测算每周节奏</Text>
       </View>
-      <Text className="confirm-hint">确认后可在「我的 → 我的目标」随时调整</Text>
-    </>}
-    {step > 1 && <Button className="btn btn--secondary btn--block" onClick={()=>goStep(step-1)}>上一步</Button>}
-    <Button className="next-btn" disabled={saving} loading={saving} onClick={()=>{if(step===3){submit();return;}if(step===2 && (!Number.isFinite(Number(target)) || Number(target)<=0)){toast('请输入有效的目标数值','none');return;}goStep(step+1);}}>{step===3?'确认并保存':'下一步'}</Button>
-  </Screen>;
+
+      {/* 1. 目标方向 2×2 */}
+      <View className="ob-goal-grid">
+        {GOALS.map((item) => (
+          <View
+            key={item.key}
+            className={`ob-goal-card${goal === item.key ? ' is-on' : ''}`}
+            onClick={() => pickGoal(item.key)}
+          >
+            <Text className="ob-goal-t">{item.title}</Text>
+            <Text className="ob-goal-d">{item.desc}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* 2. 目标数值 + 快捷芯片 */}
+      <View className="card ob-card">
+        <View className="ob-row-head">
+          <Text className="ob-label">{targetLabel}</Text>
+          <Text className="ob-unit-tag">{unit}</Text>
+        </View>
+        <Input
+          className="ob-num-input"
+          type="digit"
+          value={target}
+          placeholder="输入目标数值"
+          onInput={(e) => {
+            targetTouched.current = true;
+            setTarget(e.detail.value);
+          }}
+        />
+        {chips.length > 0 && (
+          <View className="ob-chips">
+            {chips.map((v) => (
+              <Text
+                key={v}
+                className={`ob-chip${target === v ? ' is-on' : ''}`}
+                onClick={() => pickTarget(v)}
+              >
+                {v} {unit}
+              </Text>
+            ))}
+          </View>
+        )}
+
+        {/* 3. 计划周期 */}
+        <Text className="ob-label ob-mt">计划周期</Text>
+        <View className="ob-weeks">
+          {DURATIONS.map((w) => (
+            <Text
+              key={w}
+              className={`ob-week${weeks === w ? ' is-on' : ''}`}
+              onClick={() => setWeeks(w)}
+            >
+              {w} 周
+            </Text>
+          ))}
+        </View>
+      </View>
+
+      {/* 4. 实时节奏评估卡 */}
+      {paceNote && (
+        <View className={`ob-pace is-${paceNote.tone}`}>
+          <Text className="ob-pace-h">{paceNote.headline}</Text>
+          <Text className="ob-pace-v">{paceNote.verdict}</Text>
+        </View>
+      )}
+
+      <Button className="btn btn--primary btn--block ob-submit" disabled={saving} loading={saving} onClick={submit}>
+        保存目标
+      </Button>
+      <Text className="ob-foot-hint">保存后可在「我的 → 调目标」随时修改</Text>
+    </Screen>
+  );
 }

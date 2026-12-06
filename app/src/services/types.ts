@@ -45,6 +45,8 @@ export interface Profile {
   trainingPreference?: string;
   /** 每日步数目标(默认 8000,首页步数条可改) */
   stepGoal?: number;
+  /** 每日饮水目标(毫升，默认 2000) */
+  waterGoalMl?: number;
 }
 
 export interface Goal {
@@ -199,6 +201,8 @@ export interface DailySummary {
   macroTarget?: MacroTarget | null;
   /** 每日步数目标(档案里自己定的,默认 8000)—— 首页步数条的另一半 */
   stepGoal?: number;
+  /** 每日饮水目标(毫升，默认 2000) */
+  waterGoalMl?: number;
 }
 
 /** AI 每日分析(结论 / 依据 / 行动) */

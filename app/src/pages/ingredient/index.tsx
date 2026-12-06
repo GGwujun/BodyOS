@@ -8,6 +8,7 @@ import type { IngredientScanResult } from '@/services/types';
 import { track } from '@/services/analytics';
 import { fileToBase64 } from '@/utils/file';
 import { toast } from '@/utils/ui';
+import { navigate } from '@/utils/nav';
 import { Photograph, BulbOutlined, InfoOutlined } from '@taroify/icons';
 import './index.scss';
 
@@ -126,7 +127,16 @@ export default function Ingredient() {
             </Text>
           </View>
 
-          <Button className="btn btn--primary btn--block" onClick={reset}>识别另一个产品</Button>
+          <Button
+            className="btn btn--primary btn--block"
+            onClick={() => {
+              track('ingredient_to_food', 'record', { count: result.ingredients.length });
+              navigate('/pages/food/index');
+            }}
+          >
+            顺手记入今日饮食 ›
+          </Button>
+          <Button className="btn btn--secondary btn--block mt-2" onClick={reset}>识别另一个产品</Button>
           <Text className="fs-mini text-secondary disclaimer">结果由图像识别生成，可能存在误差，仅供参考。</Text>
         </>
       )}

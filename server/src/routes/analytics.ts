@@ -101,23 +101,43 @@ router.get('/metrics', wrap(async (req, res) => {
   const internalIds = internalUsers.map((u) => u.id);
   const scope = internalIds.length ? { userId: { notIn: internalIds } } : {};
 
-  const [activation, d1Active, d7Active, weekFoodDays, aiParses, aiConfirms, aiAdopts, syncSuccess, syncErrors, homeViews] =
-    await Promise.all([
-      count('onboarding_complete'),
-      prisma.analyticsEvent.count({ where: { name: 'home_view', occurredAt: { gte: day1 }, ...scope } }),
-      prisma.analyticsEvent.count({ where: { name: 'home_view', occurredAt: { gte: day7 }, ...scope } }),
-      prisma.foodLog.groupBy({
-        by: ['date'],
-        where: { deletedAt: null, date: { gte: weekAgo }, ...scope },
-        _count: { _all: true }
-      }),
-      countSince('ai_food_parse_start', weekAgo),
-      countSince('ai_food_parse_confirm', weekAgo),
-      countSince('daily_action_click', weekAgo),
-      countSince('datasource_sync_success', weekAgo),
-      countSince('datasource_sync_error', weekAgo),
-      countSince('home_view', weekAgo)
-    ]);
+  const [
+    activation, d1Active, d7Active, weekFoodDays, aiParses, aiConfirms, aiAdopts, syncSuccess, syncErrors, homeViews,
+    recordViews, trainingViews, trendsViews, profileViews, weeklyReportViews,
+    copyYesterdayMeals, freeWorkouts, liveTrackViews, trendsSwitches,
+    topEventsRaw
+  ] = await Promise.all([
+    count('onboarding_complete'),
+    prisma.analyticsEvent.count({ where: { name: 'home_view', occurredAt: { gte: day1 }, ...scope } }),
+    prisma.analyticsEvent.count({ where: { name: 'home_view', occurredAt: { gte: day7 }, ...scope } }),
+    prisma.foodLog.groupBy({
+      by: ['date'],
+      where: { deletedAt: null, date: { gte: weekAgo }, ...scope },
+      _count: { _all: true }
+    }),
+    countSince('ai_food_parse_start', weekAgo),
+    countSince('ai_food_parse_confirm', weekAgo),
+    countSince('daily_action_click', weekAgo),
+    countSince('datasource_sync_success', weekAgo),
+    countSince('datasource_sync_error', weekAgo),
+    countSince('home_view', weekAgo),
+    countSince('record_view', weekAgo),
+    countSince('training_tab_view', weekAgo),
+    countSince('trends_view', weekAgo),
+    countSince('profile_view', weekAgo),
+    countSince('weekly_report_view', weekAgo),
+    countSince('record_copy_yesterday_meal', weekAgo),
+    countSince('training_free_start', weekAgo),
+    countSince('live_track_view', weekAgo),
+    countSince('trends_window_switch', weekAgo),
+    prisma.analyticsEvent.groupBy({
+      by: ['name'],
+      where: { occurredAt: { gte: weekAgo }, ...scope },
+      _count: { _all: true },
+      orderBy: { _count: { name: 'desc' } },
+      take: 30
+    })
+  ]);
 
   async function count(name: string) {
     return prisma.analyticsEvent.count({ where: { name, ...scope } });
@@ -140,6 +160,21 @@ router.get('/metrics', wrap(async (req, res) => {
     aiAdoptionRate: homeViews > 0 ? +(aiAdopts / homeViews).toFixed(2) : 0,
     syncSuccessRate: syncSuccess + syncErrors > 0 ? +(syncSuccess / (syncSuccess + syncErrors)).toFixed(2) : 0,
     homeViews7dTotal: homeViews,
+    /** V1.0 五大主 Tab 与高频核心功能 7 日漏斗（直接用于产品迭代优先级决策） */
+    v1Funnel7d: {
+      homeViews,
+      recordViews,
+      trainingViews,
+      trendsViews,
+      profileViews,
+      weeklyReportViews,
+      copyYesterdayMeals,
+      freeWorkouts,
+      liveTrackViews,
+      trendsSwitches
+    },
+    /** 近 7 天全站事件 Top 30（含各工具点击、训练、饮食、分享分布） */
+    topEvents7d: topEventsRaw.map((e) => ({ name: e.name, count: e._count._all })),
     /** 这次统计排除了几个内部号 —— 指标突然变了时先看这个数 */
     internalUsersExcluded: internalIds.length
   };

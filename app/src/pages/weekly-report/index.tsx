@@ -5,7 +5,7 @@ import Taro from '@tarojs/taro';
 import { ArrowLeft, ArrowRight, Replay } from '@taroify/icons';
 import { useAsync } from '@/hooks/useAsync';
 import Screen from '@/components/Screen';
-import { summaryApi, weeklyPushApi } from '@/services';
+import { summaryApi, trendsApi, weeklyPushApi } from '@/services';
 import { track } from '@/services/analytics';
 import { onIf } from '@/utils/taro-events';
 import { switchTab } from '@/utils/nav';
@@ -40,6 +40,31 @@ export default function WeeklyReport() {
     [weekStart, forceCount]
   );
 
+  // V1.0 确定性 SQL 实数秒开：本周打开立即展示均重、腰围、热量达标与有氧汇总，绝不因点评慢而白屏
+  const { data: instantTrend } = useAsync(
+    () => (weekOffset === 0 ? trendsApi.getTrends(7).catch(() => null) : Promise.resolve(null)),
+    [weekOffset]
+  );
+  const instantSummary = useMemo(() => {
+    if (!instantTrend) return null;
+    const budget = instantTrend.macroTarget?.calories ?? null;
+    const foodDays = instantTrend.summaries.filter((s) => s.intakeCalories > 0);
+    const hitDays = budget ? foodDays.filter((s) => s.intakeCalories <= budget).length : null;
+    const stepDays = instantTrend.summaries.filter((s) => s.steps > 0);
+    const avgSteps = stepDays.length
+      ? Math.round(stepDays.reduce((a, b) => a + b.steps, 0) / stepDays.length)
+      : null;
+    return {
+      weightChange: instantTrend.stats.weightChange,
+      waistChange: instantTrend.stats.waistChange ?? null,
+      foodDays: foodDays.length,
+      hitDays,
+      cardioCount: instantTrend.cardio?.count ?? 0,
+      cardioMin: instantTrend.cardio?.minutes ?? 0,
+      avgSteps
+    };
+  }, [instantTrend]);
+
   // —— 周报推送(每周一早上把上周摘要发给你)—— 开关和额度都在服务器上,
   // 这里只是照搬提醒页(训练 → 提醒)的同款流程:开关、领额度、如实说明配没配模板。
   const [pushOn, setPushOn] = useState(false);
@@ -47,6 +72,10 @@ export default function WeeklyReport() {
   const [grants, setGrants] = useState(0);
   const [pushOnline, setPushOnline] = useState(true);
   const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    track('weekly_report_view', 'other', { weekOffset, weekStart });
+  }, [weekOffset, weekStart]);
 
   useEffect(() => {
     track('weekly_push_view', 'other');
@@ -148,18 +177,60 @@ export default function WeeklyReport() {
         </View>
       </View>
 
+      {/* 上半部:SQL 确定性实数秒开（本周立刻可见，不等待生成） */}
+      {isCurrentWeek && instantSummary && (
+        <View className="card wr-instant">
+          <Text className="report-title">本周客观汇总</Text>
+          <View className="wr-instant-grid">
+            <View className="wr-instant-cell">
+              <Text className="wr-instant-k">体重变化</Text>
+              <Text className="wr-instant-v">
+                {instantSummary.weightChange == null
+                  ? '—'
+                  : `${instantSummary.weightChange > 0 ? '+' : ''}${instantSummary.weightChange.toFixed(1)} kg`}
+              </Text>
+            </View>
+            <View className="wr-instant-cell">
+              <Text className="wr-instant-k">腰围变化</Text>
+              <Text className="wr-instant-v">
+                {instantSummary.waistChange == null
+                  ? '—'
+                  : `${instantSummary.waistChange > 0 ? '+' : ''}${instantSummary.waistChange.toFixed(1)} cm`}
+              </Text>
+            </View>
+            <View className="wr-instant-cell">
+              <Text className="wr-instant-k">热量未超预算</Text>
+              <Text className="wr-instant-v">
+                {instantSummary.hitDays != null && instantSummary.foodDays > 0
+                  ? `${instantSummary.hitDays}/${instantSummary.foodDays} 天`
+                  : `${instantSummary.foodDays} 天有记`}
+              </Text>
+            </View>
+            <View className="wr-instant-cell">
+              <Text className="wr-instant-k">有氧 / 日均步数</Text>
+              <Text className="wr-instant-v">
+                {instantSummary.cardioCount > 0
+                  ? `${instantSummary.cardioCount}次 · ${instantSummary.cardioMin}分`
+                  : instantSummary.avgSteps != null
+                    ? `${instantSummary.avgSteps.toLocaleString('en-US')}步`
+                    : '—'}
+              </Text>
+            </View>
+          </View>
+        </View>
+      )}
+
       {loading && (
         <View className="card">
-          <Text className="fs-caption text-secondary">正在生成报告…</Text>
+          <Text className="fs-caption text-secondary">正在整理本周亮点与下周建议…</Text>
         </View>
       )}
 
       {!loading && (error || !data) && (
         <View className="error-panel">
           <BulbOutlined />
-          <Text className="error-title">周报暂时无法生成</Text>
-          <Text className="error-copy">{error || '数据不足，暂时无法生成报告。'}</Text>
-          {/* 主路是「再算一次」;去记录是另一条路(数据不够时才是它),所以是次要长相 */}
+          <Text className="error-title">本周点评暂未生成</Text>
+          <Text className="error-copy">{error || '上方已汇总本周实测数据；补充记录后可随时重新生成详细建议。'}</Text>
           <Text className="retry" onClick={() => refresh()}>重新生成</Text>
           <Text className="retry-alt" onClick={() => switchTab('/pages/record/index')}>去记录本周数据 ›</Text>
         </View>
@@ -168,7 +239,13 @@ export default function WeeklyReport() {
       {!loading && data && (
         <>
           {data.cached && (
-            <View className="cache-row" onClick={() => setForceCount((v) => v + 1)}>
+            <View
+              className="cache-row"
+              onClick={() => {
+                track('weekly_report_regen', 'other', { weekStart });
+                setForceCount((v) => v + 1);
+              }}
+            >
               <Text className="fs-mini text-secondary">{isCurrentWeek ? '本周已有缓存报告，新记录后可' : '已生成 · '}</Text>
               <Text className="fs-mini text-secondary regen-link"><Replay /> 重新生成</Text>
             </View>

@@ -26,14 +26,23 @@ const MEALS: { key: Meal; label: string }[] = [
 type ParseState = 'idle' | 'parsing' | 'need_confirm' | 'failed';
 
 export default function Food() {
-  const today = todayStr();
-  const [meal, setMeal] = useState<Meal>('breakfast');
+  const routerParams = Taro.getCurrentInstance().router?.params ?? {};
+  const paramDate = typeof routerParams.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(routerParams.date)
+    ? routerParams.date
+    : '';
+  const today = paramDate || todayStr();
+  const initMeal: Meal = (['breakfast', 'lunch', 'dinner', 'snack'] as const).includes(routerParams.meal as Meal)
+    ? (routerParams.meal as Meal)
+    : 'breakfast';
+  const [meal, setMeal] = useState<Meal>(initMeal);
   /** 食物库/常用食物弹层。以前这两样和「快速识别」并排当页头四格分段,
    *  现在快速识别是页面唯一主体,它们降级成一行小字点开的弹层 */
   const [libOpen, setLibOpen] = useState(false);
   const [freqOpen, setFreqOpen] = useState(false);
   const [source, setSource] = useState<FoodLog['source']>('manual');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => {
+    try { return routerParams.q ? decodeURIComponent(routerParams.q) : ''; } catch { return ''; }
+  });
   const [state, setState] = useState<ParseState>('idle');
   const [saving, setSaving] = useState(false);
   const [items, setItems] = useState<FoodItem[]>([]);
@@ -280,7 +289,12 @@ export default function Food() {
         await foodApi.updateFoodLog(editId, { meal, items: itemsForSave });
         toast('已更新');
       } else {
-        await foodApi.createFoodLog({ meal, items: itemsForSave, source });
+        await foodApi.createFoodLog({
+          meal,
+          items: itemsForSave,
+          source,
+          loggedAt: today !== todayStr() ? `${today}T12:00:00+08:00` : undefined
+        });
         // 手动记录不该算进识别确认率 —— 以前这里不看 source,confirm 率被手动条目抬高
         if (source.startsWith('ai_')) {
           track('ai_food_parse_confirm', 'ai', { items: items.length });

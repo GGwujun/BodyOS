@@ -556,6 +556,18 @@ export default function PlanView() {
           </View>
         ))}
 
+        {/* V1.0 提亮两大高频辅助入口：肌群恢复 + 我的器材配片（不再埋在页尾折叠区） */}
+        <View className="pv-quick-tools">
+          <View className="pv-qtool" onClick={() => navigate('/pkg-exercise/muscles/index')}>
+            <Text className="pv-qtool-t">肌群与恢复 ›</Text>
+            <Text className="pv-qtool-s">看各部位恢复状态与推拉比</Text>
+          </View>
+          <View className="pv-qtool" onClick={() => navigate('/pkg-exercise/kit/index')}>
+            <Text className="pv-qtool-t">器材与配片 ›</Text>
+            <Text className="pv-qtool-s">杠铃片计算 · 哑铃档位</Text>
+          </View>
+        </View>
+
         <View className="pv-sched-head">
           <Text className="pv-sec-title">安排</Text>
           <View className="pv-seg">

@@ -57,6 +57,11 @@ export interface TrendResult {
     avgScore: number | null;
     currentWeight: number | null;
     weightChange: number | null;
+    heightCm?: number | null;
+    waistLatest?: number | null;
+    waistChange?: number | null;
+    bodyFatLatest?: number | null;
+    bodyFatChange?: number | null;
     recordDays: number;
   };
 }

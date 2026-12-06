@@ -29,7 +29,7 @@ function macroOf(raw: unknown): { proteinG: number; carbG: number; fatG: number 
 
 trendsRouter.get('/', async (req, res, next) => {
   try {
-  const range = Math.min(90, Math.max(1, Number(req.query.range) || 7));
+  const range = Math.min(365, Math.max(1, Number(req.query.range) || 7));
   const end = todayStr();
   const start = addDays(end, -(range - 1));
   const days = Array.from({ length: range }, (_, i) => toDate(addDays(start, i)));
@@ -80,6 +80,10 @@ trendsRouter.get('/', async (req, res, next) => {
   const weights = measurements
     .filter((m) => m.weightKg != null)
     .map((m) => ({ date: toDateStr(m.measuredAt), weightKg: m.weightKg as number }));
+  const waistList = measurements.filter((m) => m.waistCm != null).map((m) => m.waistCm as number);
+  const fatList = measurements.filter((m) => m.bodyFatPct != null).map((m) => m.bodyFatPct as number);
+  const deltaOf = (arr: number[]) =>
+    arr.length >= 2 ? Math.round((arr[arr.length - 1] - arr[0]) * 10) / 10 : null;
 
   /**
    * 每日宏量目标(该吃多少蛋白/碳水/脂肪)—— 公式收在 engine/nutrition.macroTargetView,
@@ -146,6 +150,11 @@ trendsRouter.get('/', async (req, res, next) => {
       avgScore: avgScore == null ? null : Math.round(avgScore),
       currentWeight,
       weightChange: observedWeightChange(weights.map(row=>row.weightKg)),
+      heightCm: profile?.heightCm ?? null,
+      waistLatest: waistList.length ? waistList[waistList.length - 1] : null,
+      waistChange: deltaOf(waistList),
+      bodyFatLatest: fatList.length ? fatList[fatList.length - 1] : null,
+      bodyFatChange: deltaOf(fatList),
       recordDays: countRecordedDays(
         foodDates.map(row=>toDateStr(row.date)),
         activityDates.map(row=>toDateStr(row.date)),

@@ -1,156 +1,672 @@
 @import '../../styles/variables.scss';
 
-/* ============ 记录页 ============ */
-.record-page {
+/* ============================================================
+   轻身记 V1.0 记录页样式（一日一账页 · C-Day 森绿 / A-Night 翡翠）
+   ============================================================ */
+
+.record-v1 {
+  --rc-hero-bg: linear-gradient(158deg, #176b55 0%, #0d4537 64%, #0a3a2e 100%);
+  --rc-hero-on: #f7fbf6;
+  --rc-hero-muted: rgba(247, 251, 246, .76);
+
+  min-height: 100vh;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
   background: $color-bg;
-  /* 只写上下:左右那 16px 是 Screen 的 .safe-x 给的 —— 简写 padding 和它是同一个属性,
-     不是叠加而是覆盖,而页面样式在 app.wxss 之后加载,左右会真的变成 0 */
-  padding-top: 4px;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  gap: 16px;
+  color: $color-text-primary;
+  font-variant-numeric: tabular-nums;
+}
 
-  /* 页头:一句标题。原先右边那条「一键记录」去速记页 —— 速记页收掉后它是重复的门,连样式一起删了 */
-  .record-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 2px 2px 4px;
+@media (prefers-color-scheme: dark) {
+  .record-v1 {
+    --rc-hero-bg: linear-gradient(158deg, #0d2b22 0%, #071612 100%);
+    --rc-hero-on: #eaf6f0;
+    --rc-hero-muted: rgba(234, 246, 240, .72);
   }
-  .record-header-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-  .record-title { font-size: $fs-hero; line-height: 1.32; font-weight: $fw-bold; color: $color-text-primary; letter-spacing: $ls-tight; }
-  /* 入口:设计稿是一列整行的卡片 —— 图标、标题/说明、右侧箭头。
-     两列宫格更像工具面板,而这里每一行都是一个「要记的东西」,竖着读更快 */
-  .entry-list { display: flex; flex-direction: column; gap: 9px; }
-  .entry-card {
-    position: relative;
-    width: 100%;
-    box-sizing: border-box;
-    background: $color-bg-card; border: 1px solid $color-border;
-    border-radius: $radius-card; padding: 14px 15px;
-    display: flex; flex-direction: row; align-items: center; gap: 14px;
-    box-shadow: $shadow-card;
-    transition: transform .12s ease, background .12s ease;
-  }
-  /* 一列卡片都长得一样,按下时给一点沉降 —— 不然每一格点下去都没有回音 */
-  .entry-card:active { background: $color-bg-soft; transform: scale(.988); }
-  .entry-icon {
-    width: 50px; height: 50px; border-radius: $radius-md;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-  }
-  .entry-icon__img { width: 27px; height: 27px; display: block; }
-  .entry-icon.mint { background: $color-primary-bg; }
-  .entry-icon.blue { background: $color-info-bg; }
-  .entry-icon.dark { background: $color-amber-bg; }
-  .entry-icon.sky { background: $color-sky-bg; }
-  /* 「暖」= 米色,不是第二块薄荷绿:运动/体重这一列要和白卡有温差,
-     全用主色浅底会让左边那一排图标糊成同一种绿(值住 tokens 的 tile-warm,深色自动切) */
-  .entry-icon.warm { background: $color-tile-warm; }
-  .entry-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
-  .entry-name { font-size: $fs-body; font-weight: $fw-bold; color: $color-text-primary; }
-  .entry-desc {
-    color: $color-text-secondary; font-size: $fs-mini;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  /* 记过之后说明行换绿色 —— 那行字从「劝你记」变成「汇报今天」,颜色跟着换阵营 */
-  .entry-desc.is-done { color: $color-primary; font-weight: $fw-medium; }
+}
 
-  .entry-arrow {
-    flex-shrink: 0;
-    color: $color-text-tertiary; font-size: $fs-medium;
+/* ---------- 顶部深绿头图（动态胶囊安全区 + 7 日翻周条） ---------- */
+.rc-hero {
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-bottom: 24px;
+  background: var(--rc-hero-bg);
+  color: var(--rc-hero-on);
+}
+
+.rc-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rc-title {
+  font-size: $fs-h1;
+  font-weight: $fw-bold;
+  color: var(--rc-hero-on);
+}
+
+.rc-month-pill {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: $radius-pill;
+  background: rgba(247, 251, 246, .14);
+  border: 1px solid rgba(247, 251, 246, .22);
+  display: flex;
+  align-items: center;
+  font-size: $fs-mini;
+  color: var(--rc-hero-on);
+}
+
+.rc-today-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: $radius-pill;
+  background: rgba(53, 224, 161, .22);
+  display: flex;
+  align-items: center;
+  font-size: $fs-nano;
+  font-weight: $fw-bold;
+  color: var(--rc-hero-on);
+}
+
+/* 7 日翻周条 */
+.rc-week-strip {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rc-wk-arrow {
+  width: 24px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--rc-hero-on);
+  opacity: 0.85;
+
+  &.is-disabled {
+    opacity: 0.28;
+  }
+}
+
+.rc-wk-days {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.rc-wk-day {
+  height: 46px;
+  border-radius: $radius-md;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--rc-hero-muted);
+
+  &.is-today {
+    border: 1px solid rgba(247, 251, 246, .28);
   }
 
-  .section-kicker {
-    color: $color-text-tertiary; font-size: $fs-mini;
-    letter-spacing: .08em; margin: 6px 2px -2px;
+  &.is-on {
+    background: #f7fbf6;
+    color: #0d4537;
+    border-color: transparent;
   }
+}
 
-  /* 数据源卡 */
-  .source-card, .recent-card {
-    border: 1px solid $color-border; border-radius: $radius-card;
-    overflow: hidden; background: $color-bg-card;
-    box-shadow: $shadow-card;
-  }
-  .source-row { display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid $color-divider; }
-  .source-row:last-child { border-bottom: 0; }
-  .source-icon {
-    width: 32px; height: 32px; border-radius: $radius-sm;
-    display: flex; align-items: center; justify-content: center;
-    margin-right: 12px; color: $color-primary; background: $color-primary-bg; font-size: $fs-body;
-  }
-  .source-icon.s1 { color: $color-info; background: $color-info-bg; }
-  .source-icon.s2 { color: $color-amber-dark; background: $color-amber-bg; }
-  .source-icon.s3 { color: $color-rose; background: $color-danger-bg; }
-  .source-copy { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: $fs-caption; color: $color-text-primary; }
-  .source-copy text:last-child, .source-copy taro-text-core:last-child { font-size: $fs-mini; color: $color-text-secondary; }
-  .source-ok { color: $color-primary; font-size: $fs-h2; }
-  .source-empty { width: 9px; height: 9px; border: 1.5px solid $color-border-strong; border-radius: 50%; margin-right: 3px; }
+.rc-wd-w {
+  font-size: $fs-nano;
+}
 
-  .record-empty { padding: 20px; text-align: center; color: $color-text-secondary; font-size: $fs-mini; }
+.rc-wd-d {
+  font-size: $fs-caption;
+  font-weight: $fw-bold;
+}
 
-  /* 加载失败 */
-  .record-load-error {
-    padding: 16px; background: $color-bg-card;
-    border: 1px solid $color-border; border-radius: $radius-card;
-    color: $color-danger; font-size: $fs-small;
-    display: flex; flex-direction: column; gap: 10px;
-  }
-  /* 按钮长相交给 .btn--mini —— 这里再写一条会以 0,1,1 压过它,长得和别处不一样 */
+/* 预算决策条 */
+.rc-budget-bar {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: $radius-md;
+  background: rgba(247, 251, 246, .12);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
 
-  /* 今天的记录(明细) */
-  .recent-card { padding: 14px 16px; }
-  .recent-title { display: block; font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; margin-bottom: 6px; }
-  /* 行现在是能点的(去对应页看明细):padding 撑出够 finger 的热区,:active 给回音 */
-  .recent-line {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    margin-top: 2px; padding: 8px 4px;
-    font-size: $fs-small; color: $color-text-secondary;
-    border-radius: $radius-sm;
-    transition: background .12s ease;
-  }
-  .recent-line:active { background: $color-bg-soft; }
-  .recent-line text:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .recent-more { flex-shrink: 0; color: $color-primary; }
+.rc-bb-main {
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+  color: var(--rc-hero-on);
+}
 
-  /* 底部弹层 —— 这一页**只剩喝水那一个**用它:体重弹层换成共用组件了
-     (components/WeightSheet,首页那一份也是它),所以下面只留遮罩和壳 */
-  .mask {
-    position: fixed; inset: 0;
-    background: $color-mask; z-index: 1000;
-    display: flex; align-items: flex-end;
-  }
-  /* 壳是 ScrollView(内容多了要能滚),给它一个高度上限,超了才滚 */
-  .weight-sheet {
-    width: 100%; background: $color-bg-card;
-    border-radius: $radius-lg $radius-lg 0 0;
-    max-height: 72vh;
-    padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
-    box-sizing: border-box;
-    box-shadow: 0 -12px 40px -20px rgba(23, 43, 41, .4);
-  }
-  .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: $color-fill; margin: 0 auto 16px; }
-  .sheet-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
+.rc-bb-sub {
+  font-size: $fs-nano;
+  color: var(--rc-hero-muted);
+}
 
-  /* 补记昨天:入口是轻链接(不占目录),弹层里一行体重 + 一块喝水 */
-  .backfill-link {
-    display: block; padding: 12px 4px 0;
-    color: $color-primary; font-size: $fs-mini;
-  }
-  .backfill-row {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    margin-top: 8px; padding: 14px 4px;
-    border-bottom: 1px solid $color-divider;
-    border-radius: $radius-sm;
-    transition: background .12s ease;
-  }
-  .backfill-row:active { background: $color-bg-soft; }
-  .backfill-name { font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; }
-  .backfill-val { flex-shrink: 0; font-size: $fs-small; color: $color-primary; }
-  .backfill-val.is-done { color: $color-text-tertiary; }
-  .backfill-water { padding: 14px 0 0; }
-  .backfill-water-title { display: block; font-size: $fs-caption; font-weight: $fw-bold; color: $color-text-primary; margin-bottom: 10px; }
+/* ---------- 内容卡片流 ---------- */
+.rc-body {
+  position: relative;
+  z-index: 2;
+  margin-top: -14px;
+  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
-  /* 体重弹层的输入框/历史那一整套样式跟着组件走了 —— 见 components/WeightSheet/index.scss;
-     喝水那一块同理,见 components/WaterQuickAdd/index.scss */
+.rc-card {
+  background: $color-bg-card;
+  border: 1px solid $color-border;
+  border-radius: $radius-card;
+  box-shadow: $shadow-card;
+  overflow: hidden;
+}
+
+.rc-card-head {
+  height: 38px;
+  padding: 0 14px;
+  border-bottom: 1px solid $color-divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rc-card-title {
+  font-size: $fs-caption;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-card-link {
+  font-size: $fs-mini;
+  font-weight: $fw-medium;
+  color: $color-primary;
+}
+
+/* ---------- 主区 1：三餐记录 ---------- */
+.rc-quick-food {
+  padding: 10px 14px;
+  border-bottom: 1px solid $color-divider;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rc-qf-input {
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: $radius-md;
+  background: $color-bg-soft;
+  font-size: $fs-small;
+  color: $color-text-primary;
+}
+
+.rc-qf-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: $radius-md;
+  background: $color-primary-bg;
+  border: 1px solid $color-primary-border;
+  display: flex;
+  align-items: center;
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-primary;
+  flex-shrink: 0;
+
+  &.is-primary {
+    background: $color-primary;
+    border-color: $color-primary;
+    color: $color-text-inverse;
+  }
+}
+
+.rc-meal-list {
+  padding: 2px 14px 4px;
+}
+
+.rc-meal-row {
+  min-height: 54px;
+  padding: 9px 0;
+  border-top: 1px solid $color-divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+.rc-meal-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rc-meal-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.rc-meal-name {
+  font-size: $fs-caption;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-meal-kcal {
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-primary;
+}
+
+.rc-meal-desc {
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rc-meal-edit {
+  font-size: $fs-mini;
+  color: $color-text-tertiary;
+  flex-shrink: 0;
+}
+
+.rc-copy-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: $radius-pill;
+  background: $color-primary-bg;
+  border: 1px solid $color-primary-border;
+  display: flex;
+  align-items: center;
+  font-size: $fs-nano;
+  font-weight: $fw-bold;
+  color: $color-primary;
+  flex-shrink: 0;
+
+  &.is-busy {
+    opacity: 0.6;
+  }
+}
+
+.rc-add-pill {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: $radius-pill;
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
+  display: flex;
+  align-items: center;
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+  flex-shrink: 0;
+}
+
+/* ---------- 主区 2：身体记录 2×2 宫格 ---------- */
+.rc-body-grid {
+  padding: 10px 12px 12px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.rc-bg-cell {
+  padding: 10px 11px;
+  border-radius: $radius-panel;
+  background: $color-bg-soft;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rc-bg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rc-bg-lbl {
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+}
+
+.rc-bg-act {
+  font-size: $fs-nano;
+  font-weight: $fw-bold;
+  color: $color-primary;
+}
+
+.rc-water-plus {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: $radius-pill;
+  background: $color-sky-bg;
+  border: 1px solid $color-sky-border;
+  display: flex;
+  align-items: center;
+  font-size: $fs-nano;
+  font-weight: $fw-bold;
+  color: $color-sky-dark;
+
+  &.is-busy {
+    opacity: 0.6;
+  }
+}
+
+.rc-bg-val {
+  font-size: $fs-body;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-bg-sub {
+  font-size: $fs-nano;
+  color: $color-text-tertiary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 主区 3：运动与步数 ---------- */
+.rc-act-list {
+  padding: 2px 14px 4px;
+}
+
+.rc-act-row {
+  min-height: 50px;
+  padding: 8px 0;
+  border-top: 1px solid $color-divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+.rc-act-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rc-act-name {
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-act-sub {
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+}
+
+.rc-act-kcal {
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-primary;
+  flex-shrink: 0;
+}
+
+.rc-sync-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: $radius-pill;
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
+  display: flex;
+  align-items: center;
+  font-size: $fs-nano;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+  flex-shrink: 0;
+
+  &.is-busy {
+    opacity: 0.6;
+  }
+}
+
+/* ---------- 主区 4：当日状态备注 ---------- */
+.rc-note-card {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rc-note-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.rc-note-title {
+  font-size: $fs-caption;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-note-hint {
+  font-size: $fs-nano;
+  color: $color-text-tertiary;
+}
+
+.rc-note-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rc-ntag {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: $radius-pill;
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
+  display: flex;
+  align-items: center;
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+
+  &.is-on {
+    background: $color-primary-bg;
+    border-color: $color-primary;
+    color: $color-primary;
+    font-weight: $fw-bold;
+  }
+}
+
+.rc-note-input {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: $radius-md;
+  background: $color-bg-soft;
+  font-size: $fs-mini;
+  color: $color-text-primary;
+}
+
+/* ---------- 统一底部弹层 ---------- */
+.rc-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: $color-mask;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.rc-sheet {
+  background: $color-bg-card;
+  border-top-left-radius: $radius-lg;
+  border-top-right-radius: $radius-lg;
+  padding-top: 10px;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+
+.rc-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: $radius-pill;
+  background: $color-border-strong;
+  margin: 0 auto 10px;
+}
+
+.rc-sheet-head {
+  padding: 0 16px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rc-sheet-title {
+  font-size: $fs-body;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-sheet-x {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: $color-bg-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $color-text-secondary;
+}
+
+.rc-sheet-scroll {
+  max-height: 62vh;
+}
+
+.rc-sheet-scroll__inner {
+  padding: 0 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rc-mlog-box {
+  padding: 10px 12px;
+  border-radius: $radius-panel;
+  background: $color-bg-soft;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rc-mlog-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rc-mlog-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rc-mlog-name {
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-mlog-sub {
+  font-size: $fs-nano;
+  color: $color-text-secondary;
+}
+
+.rc-mlog-fav {
+  font-size: $fs-nano;
+  font-weight: $fw-bold;
+  color: $color-primary;
+  flex-shrink: 0;
+}
+
+.rc-mlog-foot {
+  padding-top: 8px;
+  border-top: 1px solid $color-divider;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rc-mlog-sum {
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-mlog-del {
+  font-size: $fs-mini;
+  color: $color-danger;
+}
+
+.rc-sheet-cta {
+  height: 42px;
+  border-radius: $radius-pill;
+  background: $color-primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $fs-caption;
+  font-weight: $fw-bold;
+  color: $color-text-inverse;
+}
+
+.rc-pref-row {
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rc-pref-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rc-pref-name {
+  font-size: $fs-caption;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+
+.rc-pref-sub {
+  font-size: $fs-mini;
+  color: $color-text-secondary;
 }

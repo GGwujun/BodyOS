@@ -1015,3 +1015,26 @@
 
   .wk-rate-foot { display: block; text-align: center; line-height: 1.7; }
 }
+
+/* V1.0 顶栏直达大字模式与自由训练空态 */
+.wk-clock-sub {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.wk-focus-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: $color-primary-bg;
+  border: 1px solid $color-primary-border;
+  font-size: 11px;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+}
+.wk-free-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 16px;
+}

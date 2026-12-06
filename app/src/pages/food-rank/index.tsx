@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import Screen from '@/components/Screen';
+import { track } from '@/services/analytics';
 import { FOOD_LIBRARY } from '@/data/foods';
 import './index.scss';
 
@@ -13,6 +14,10 @@ export default function FoodRank() {
   const initParam = Taro.getCurrentInstance().router?.params?.tab;
   const initTab = initParam === 'tea' || initParam === 'low' || initParam === 'protein' ? initParam : 'high';
   const [tab, setTab] = useState<'high' | 'low' | 'protein' | 'tea'>(initTab);
+
+  useEffect(() => {
+    track('tool_view', 'other', { tool: 'food_rank', tab });
+  }, [tab]);
 
   const high = useMemo(() => [...FOOD_LIBRARY].sort((a, b) => b.calories - a.calories).slice(0, 20), []);
   const low = useMemo(() => [...FOOD_LIBRARY].filter((f) => f.category !== '饮品').sort((a, b) => a.calories - b.calories).slice(0, 20), []);

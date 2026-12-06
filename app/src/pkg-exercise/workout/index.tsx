@@ -280,17 +280,29 @@ export default function Workout() {
    */
   const boot = async () => {
     const p = loadPlan();
-    if (!p) {
+    const isFree = params.free === '1';
+    if (!p && !isFree) {
       navigate('/pkg-exercise/plan-view/index', { replace: true });
       return;
     }
+    const basePlan: TrainingPlan = p ?? {
+      id: 'free-session',
+      createdAt: new Date().toISOString(),
+      goal: 'muscle',
+      level: 'intermediate',
+      access: 'gym',
+      daysPerWeek: 3,
+      sessionMin: 30,
+      days: [{ key: 'free', title: '自由训练', focus: '随心挑选动作', estMin: 30, items: [] }],
+      doneCount: 0,
+      lastNote: ''
+    };
     const prog: ProgressState = loadProgress();
-    // 本周实际要练的样子:开了周期就按波次/减载套一层(不动存下来的计划)
-    const applied = applyCycle(p, loadMaxes());
-    const cycleLbl = cycleSummary(p);
+    const applied = applyCycle(basePlan, loadMaxes());
+    const cycleLbl = p ? cycleSummary(basePlan) : null;
     /** 三条入口的收尾都一样;`at` 是这一场的墙钟起点 */
     const settle = (d: PlanDay, rs: Row[], at: number) => {
-      setPlan(p);
+      setPlan(basePlan);
       setDay(d);
       setRows(rs);
       setCycleLabel(cycleLbl);
@@ -299,6 +311,14 @@ export default function Workout() {
       setNotes(loadNotes());
       startedAt.current = at;
     };
+    if (isFree) {
+      const freeDay: PlanDay = { key: 'free', title: '自由训练', focus: '随心挑选动作', estMin: 30, items: [] };
+      settle(freeDay, [], Date.now());
+      setSwapAdd(true);
+      setSwap(0);
+      setSwapPid('hpush');
+      return;
+    }
     /**
      * 接着练。`startedAt` 是**反推**出来的:`Date.now() - 已经走过的那段`。
      * 不能拿草稿里原始的 startedAt —— 被系统回收后隔一夜再打开,那一场会变成
@@ -330,7 +350,7 @@ export default function Workout() {
       ? params.keys.split(',').map((k) => param(k)).filter(Boolean)
       : params.key
         ? splitDayKey(param(params.key))
-        : splitDayKey(resolveDayKey(p, loadLogs(), loadDayAssigns(), todayStr()));
+        : splitDayKey(resolveDayKey(basePlan, loadLogs(), loadDayAssigns(), todayStr()));
     /**
      * 上一次没结束就被系统回收(或从小程序列表里划掉)的那一场。
      * 首页那张「继续」卡带 `resume=1` 进来;不带参数时只在**今天同一套**上自动续 ——
@@ -571,7 +591,15 @@ export default function Workout() {
    * 所以走 `buildItem` 从零建组行(组数/重量按渐进状态来),不继承任何东西。
    */
   const addTo = (after: number, patternId: string, ex: ExerciseEntry) => {
-    const next = insertWorkoutRow(rows, after, rowsOf(buildItem(patternId, ex, plan?.goal ?? 'muscle'), loadProgress()));
+    const row = rowsOf(buildItem(patternId, ex, plan?.goal ?? 'muscle'), loadProgress());
+    if (rows.length === 0) {
+      setRows([row]);
+      closeSwap();
+      track('training_add_exercise', 'other');
+      Taro.showToast({ title: `已加入「${ex.nameZh}」`, icon: 'none' });
+      return;
+    }
+    const next = insertWorkoutRow(rows, after, row);
     if (!next) return;
     setRows(next.rows);
     remapIndexes(next.order);
@@ -1096,13 +1124,15 @@ export default function Workout() {
        * 训练页自己要动的只有 doneCount 和 lastNote 两格 —— 补丁就该只动这两格。
        * (万一本机的计划已经没了 —— 比如在别处删了 —— 就退回内存这份,别让战绩丢失。)
        */
-      const latest = loadPlan() ?? plan;
-      const nextPlan: TrainingPlan = {
-        ...latest,
-        doneCount: latest.doneCount + 1,
-        lastNote: result.notes.length ? result.notes[0] : latest.lastNote
-      };
-      savePlan(nextPlan);
+      if (plan.id !== 'free-session') {
+        const latest = loadPlan() ?? plan;
+        const nextPlan: TrainingPlan = {
+          ...latest,
+          doneCount: latest.doneCount + 1,
+          lastNote: result.notes.length ? result.notes[0] : latest.lastNote
+        };
+        savePlan(nextPlan);
+      }
       // 今天从「该练」变成「练完了」—— 首页那张卡读的就是这张小抄(见 utils/training-digest.ts)
       saveTrainingDigest({
         state: 'done',
@@ -1227,7 +1257,12 @@ export default function Workout() {
         </View>
         <View className="wk-clock">
           <Text className="wk-clock-time">{fmtDuration(elapsed)}</Text>
-          <Text className="fs-mini text-secondary">{doneSets}/{totalSets} 组</Text>
+          <View className="wk-clock-sub">
+            <Text className="fs-mini text-secondary">{doneSets}/{totalSets} 组</Text>
+            {rows.length > 0 && (
+              <Text className="wk-focus-pill" onClick={() => setFocus(currentRi)}>大字模式</Text>
+            )}
+          </View>
         </View>
       </View>
       {/* 进度条 —— 原先 4px 高,在一屏动作卡里几乎看不见。练到一半最想知道的两件事
@@ -1280,6 +1315,18 @@ export default function Workout() {
       </Text>
 
       {/* 动作卡 */}
+      {rows.length === 0 && (
+        <View className="card wk-free-empty">
+          <Text className="fs-h2">自由训练已准备就绪</Text>
+          <Text className="fs-mini text-secondary">挑一个想练的动作开始记录组数，随时可以继续加动作。</Text>
+          <Button
+            className="btn btn--primary btn--block mt-3"
+            onClick={() => { setSwapAdd(true); setSwap(0); setSwapPid('hpush'); }}
+          >
+            + 挑选第一个动作
+          </Button>
+        </View>
+      )}
       {rows.map((row, ri) => {
         const ex = findExercise(row.exerciseId);
         /* 这一行的每一组都打完了 → 折成一行(它已经没用了,而手机屏是给还在练的动作留的)。
@@ -1881,11 +1928,11 @@ export default function Workout() {
       )}
 
       {/* 选动作(本次训练):换个动作 / 加练一个动作 共用这一份界面 */}
-      {swap != null && plan && rows[swap] && (() => {
+      {swap != null && plan && (swapAdd || rows[swap]) && (() => {
         const r = rows[swap];
         const adding = swapAdd;
-        // patternId 可能为空(「重复上次」补进来的临时动作)→ 默认落到水平推,用户可再选模式
-        const pid = swapPid || r.patternId || 'hpush';
+        // patternId 可能为空(「重复上次」或自由开练)→ 默认落到水平推,用户可再选模式
+        const pid = swapPid || r?.patternId || 'hpush';
         const pool = patternPool(plan.access, plan.level);
         const pidList = Object.keys(PATTERNS).filter((x) => (pool[x]?.length ?? 0) > 0);
         // 收藏优先、常练优先 —— 跟动作库/计划编辑器用同一个排序,三处手感一致
@@ -1897,11 +1944,10 @@ export default function Workout() {
             <View className="wk-panel__inner">
               <View className="wk-panel-head">
                 <View className="wk-panel-title">
-                  <Text className="fs-h1">{adding ? '加练哪个动作?' : '换成哪个动作?'}</Text>
+                  <Text className="fs-h1">{adding ? (rows.length === 0 ? '挑一个动作开练' : '加练哪个动作?') : '换成哪个动作?'}</Text>
                   <Text className="fs-mini text-secondary">
-                    {PATTERNS[pid]?.zhName} · 按你计划里的器械条件筛
-                    {/* 加练是插进去的:说清插在哪,免得以为会顶掉当前这个动作 */}
-                    {adding ? ' · 排在当前这一块之后' : ''}
+                    {PATTERNS[pid]?.zhName} · {plan.id === 'free-session' ? '全器械动作池' : '按你计划里的器械条件筛'}
+                    {adding && rows.length > 0 ? ' · 排在当前这一块之后' : ''}
                   </Text>
                 </View>
                 <Text className="wk-panel-close" onClick={closeSwap}>✕</Text>

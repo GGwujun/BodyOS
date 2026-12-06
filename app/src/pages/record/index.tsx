@@ -1,293 +1,788 @@
-import { useState } from 'react';
-import { View, Text, Button, Image, Picker, ScrollView } from '@tarojs/components';
-import { useDidShow } from '@tarojs/taro';
-import { ArrowRight, Plus, Passed, ClockOutlined } from '@taroify/icons';
-import Screen from '@/components/Screen';
-import foodIcon from '@/assets/icons/food.png';
-import runIcon from '@/assets/icons/run.png';
-import dumbbellIcon from '@/assets/icons/dumbbell.png';
-import scaleIcon from '@/assets/icons/scale.png';
-import rulerIcon from '@/assets/icons/ruler.png';
-import dropIcon from '@/assets/icons/drop.png';
-import timerIcon from '@/assets/icons/timer.png';
-import { RoutePath, TAB_PAGES } from '@/constants/routes';
-import WaterQuickAdd from '@/components/WaterQuickAdd';
-import WeightSheet from '@/components/WeightSheet';
-import { foodApi, activityApi, dataSourceApi, waterApi, sleepApi, bodyApi } from '@/services';
-import { track } from '@/services/analytics';
+import { useMemo, useState } from 'react';
+import { Input, Picker, ScrollView, Switch, Text, View } from '@tarojs/components';
+import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro';
+import { Close } from '@taroify/icons';
 import { useAsync } from '@/hooks/useAsync';
 import { useTabBarMask } from '@/hooks/useTabBarMask';
-import { todayStr, localDayOf, addDays } from '@/utils/date';
-import { loadTrainingDigest } from '@/utils/training-digest';
-import type { TrainingDigest } from '@/utils/training-digest';
-import { SLEEP_HOURS, sleepLabel, fmtHours } from '@/utils/sleep';
-import type { BodyMeasurement } from '@/services/types';
+import { RoutePath } from '@/constants/routes';
+import {
+  activityApi, bodyApi, dataSourceApi, foodApi, sleepApi, summaryApi, waterApi
+} from '@/services';
+import type { BodyMeasurement, FoodItem, FoodLog } from '@/services/types';
+import { track } from '@/services/analytics';
+import { addDays, dayDiff, localDayOf, parseDay, todayStr } from '@/utils/date';
+import { getNavMetrics } from '@/utils/status-bar';
+import { SLEEP_HOURS, fmtHours, sleepLabel } from '@/utils/sleep';
+import {
+  DAILY_NOTE_TAGS, loadDailyNote, loadRecordBodyPrefs, saveDailyNote, saveRecordBodyPrefs,
+  type DailyNote, type RecordBodyPrefs
+} from '@/utils/daily-notes';
+import { confirmDelete, toast } from '@/utils/ui';
+import { navigate } from '@/utils/nav';
+import WeightSheet from '@/components/WeightSheet';
+import WaterQuickAdd from '@/components/WaterQuickAdd';
+import CardioQuickAdd from '@/components/CardioQuickAdd';
 import './index.scss';
-import { sourceStatusLabel } from '@/utils/sourceStatus';
-import { navigate, switchTab } from '@/utils/nav';
-import { toast } from '@/utils/ui';
 
-/** 一次测量里所有算「围度」的字段(含自建部位)——有一个非空就算今天量过 */
+type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+const NAV = getNavMetrics();
+const BASE_MEALS: { key: Meal; label: string }[] = [
+  { key: 'breakfast', label: '早餐' },
+  { key: 'lunch', label: '午餐' },
+  { key: 'dinner', label: '晚餐' }
+];
+const MEAL_LABEL: Record<Meal, string> = {
+  breakfast: '早餐',
+  lunch: '午餐',
+  dinner: '晚餐',
+  snack: '加餐'
+};
+
+interface LocalTrainLog {
+  id?: string;
+  date?: string;
+  title?: string;
+  dayName?: string;
+  setsDone?: number;
+  kcal?: number;
+}
+
 const girthValues = (m: BodyMeasurement) =>
   [m.waistCm, m.chestCm, m.hipCm, m.armCm, m.thighCm, ...Object.values(m.extras ?? {})];
 
-/**
- * 记录页 —— 记这件事的**总枢纽**:目录(要记什么)+ 足迹(今天记了什么)在一页。
- *
- * 每张入口卡的说明行不再说死话,而是**今天的状态**:记过的写数值(✓ 3 笔 · 1,240 千卡),
- * 没记的才是提示语 —— 回来的人第一眼看见的是「今天还空着什么」,而不是一排永远不变的广告词。
- * 判定口径全部抄首页今日习惯那五格(home:356-370),不另起一套。
- */
 export default function Record() {
   const today = todayStr();
-  /* 补记昨天的目标日:忘的是昨天的事,不是「往前 24 小时」—— 跨月/跨年都对 */
-  const yesterday = addDays(today, -1);
-  const go = (p: RoutePath) => TAB_PAGES.includes(p)
-    ? switchTab(`/${p}`)
-    : navigate(`/${p}`);
+  const [activeDate, setActiveDate] = useState(today);
+  const [weekEnd, setWeekEnd] = useState(today);
+  const isToday = activeDate === today;
+  const prevDate = addDays(activeDate, -1);
+
+  /* ---------- 7 日可翻周日历条 ---------- */
+  const weekDates = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => addDays(weekEnd, -6 + i)),
+    [weekEnd]
+  );
+  const canNextWeek = weekEnd < today;
+
+  const shiftWeek = (deltaDays: number) => {
+    const nextEnd = addDays(weekEnd, deltaDays);
+    const clampedEnd = nextEnd > today ? today : nextEnd;
+    setWeekEnd(clampedEnd);
+    const nextActive = addDays(activeDate, deltaDays);
+    setActiveDate(nextActive > today ? today : nextActive);
+  };
+
+  const selectDate = (d: string) => {
+    const clamped = d > today ? today : d;
+    if (clamped !== activeDate) {
+      track('record_date_switch', 'record', { date: clamped, isToday: clamped === today });
+    }
+    setActiveDate(clamped);
+    if (clamped < addDays(weekEnd, -6) || clamped > weekEnd) {
+      setWeekEnd(clamped > today ? today : clamped);
+    }
+    setNoteDraft(loadDailyNote(clamped));
+  };
+
+  /* ---------- 弹层与交互态 ---------- */
+  const [quickText, setQuickText] = useState('');
+  const [copyingMeal, setCopyingMeal] = useState<Meal | null>(null);
+  const [mealModal, setMealModal] = useState<Meal | null>(null);
   const [showWeight, setShowWeight] = useState(false);
   const [showWater, setShowWater] = useState(false);
   const [waterBusy, setWaterBusy] = useState(false);
-  /** 补昨天弹层 / 它里面套的昨天体重弹层(开 WeightSheet 之前先把它关掉,不叠两层遮罩) */
-  const [showBackfill, setShowBackfill] = useState(false);
-  const [showWeightY, setShowWeightY] = useState(false);
-  const [backfillBusy, setBackfillBusy] = useState(false);
-  /** 训练分包留的小抄:练没练、今天练什么,只认它(见 utils/training-digest) */
-  const [digest, setDigest] = useState<TrainingDigest | null>(null);
-  useTabBarMask(showWeight || showWater || showBackfill || showWeightY);
+  const [waterQuickBusy, setWaterQuickBusy] = useState(false);
+  const [waterBonus, setWaterBonus] = useState(0);
+  const [showCardio, setShowCardio] = useState(false);
+  const [syncingWeRun, setSyncingWeRun] = useState(false);
+  const [showPrefs, setShowPrefs] = useState(false);
+  const [bodyPrefs, setBodyPrefs] = useState<RecordBodyPrefs>(() => loadRecordBodyPrefs());
+  const [noteDraft, setNoteDraft] = useState<DailyNote>(() => loadDailyNote(today));
+  const [localTrains, setLocalTrains] = useState<LocalTrainLog[]>([]);
 
-  /* 六路各自降级:数据源挂了不该连「今天记了什么」一起陪葬 —— 各自 catch 成 null,
-     只有六路全空才当整页失败。个别一路没读到时按「还没记」展示(网络通常是整批挂的,
-     单路失败极少见,不值得为它再铺一层三态)。
-     末尾那一路是昨天的水 —— 补记入口靠它知道「昨天缺什么」,同样降级 */
-  const { data, loading, refresh: load } = useAsync(async () => {
-    const date = todayStr();
-    const yst = addDays(date, -1);
-    const [food, acts, sources, water, sleep, body, waterY] = await Promise.all([
-      foodApi.listFoodLogs(date).catch(() => null),
-      activityApi.listActivities(date).catch(() => null),
-      dataSourceApi.listDataSources().catch(() => null),
-      waterApi.getWater(date).catch(() => null),
-      sleepApi.getSleep(date).catch(() => null),
-      bodyApi.listBodyMeasurements({ pageSize: 10 }).catch(() => null),
-      waterApi.getWater(yst).catch(() => null),
+  useTabBarMask(showWeight || showWater || showCardio || mealModal != null || showPrefs);
+
+  /* ---------- 按 activeDate 拉取当日 + 昨日三餐 + 身体测量 ---------- */
+  const { data, loading, refresh } = useAsync(async () => {
+    const [summary, food, foodPrev, acts, water, sleep, body] = await Promise.all([
+      summaryApi.getDailySummary(activeDate).catch(() => null),
+      foodApi.listFoodLogs(activeDate).catch(() => null),
+      foodApi.listFoodLogs(prevDate).catch(() => null),
+      activityApi.listActivities(activeDate).catch(() => null),
+      waterApi.getWater(activeDate).catch(() => null),
+      sleepApi.getSleep(activeDate).catch(() => null),
+      bodyApi.listBodyMeasurements({ pageSize: 30 }).catch(() => null)
     ]);
-    return { food, acts, sources, water, sleep, body, waterY };
-  }, []);
+    return { summary, food, foodPrev, acts, water, sleep, body };
+  }, [activeDate]);
+
+  const loadLocalTrains = () => {
+    try {
+      const raw = Taro.getStorageSync('bodyos.training.logs');
+      setLocalTrains(Array.isArray(raw) ? (raw as LocalTrainLog[]) : []);
+    } catch {
+      setLocalTrains([]);
+    }
+  };
+
+  const refreshAll = () => {
+    setWaterBonus(0);
+    loadLocalTrains();
+    setNoteDraft(loadDailyNote(activeDate));
+    void refresh();
+  };
 
   useDidShow(() => {
     track('record_view', 'record');
-    /* 小抄每次 show 都重读 —— 从训练页/计划页回来时它已经改过口了(和首页同一姿势) */
-    setDigest(loadTrainingDigest());
-    load();
+    refreshAll();
   });
 
-  const foodItems = data?.food?.items ?? [];
-  const actItems = data?.acts?.items ?? [];
-  const water = data?.water ?? null;
-  const sleepMinutes = data?.sleep?.minutes ?? null;
-  /* 比「本地那一天」(localDayOf),不然早上八点前称的重会算到昨天 */
-  const todayWeight = (data?.body?.items ?? []).find(
-    (m) => m.weightKg != null && localDayOf(m.measuredAt) === today,
-  ) ?? null;
-  const todayGirth = (data?.body?.items ?? []).find(
-    (m) => localDayOf(m.measuredAt) === today && girthValues(m).some((v) => v != null),
-  ) ?? null;
-  /* 昨天的缺口(补记入口的口径):体重 + 喝水。**睡眠不进** —— 它的 key 天然滞后一天,
-     「昨晚睡了多久」记在**今天**的格子里,今天那格空着本身就是它的补记口,
-     搬进「昨天」的弹层反而补错一晚。力量训练也不补:逐组重量次数补不回来,那是假账 */
-  const yWeight = (data?.body?.items ?? []).find(
-    (m) => m.weightKg != null && localDayOf(m.measuredAt) === yesterday,
-  ) ?? null;
-  const yWaterMl = data?.waterY?.amountMl ?? null;
-  /* 昨天的数读到了才说「缺什么」;没读到就不吭声 —— 不能拿猜的缺口劝人补 */
-  const yKnown = !loading && data != null && data.waterY != null && data.body != null;
-  const yGaps = yKnown ? [
-    ...(yWeight == null ? ['体重'] : []),
-    ...((yWaterMl ?? 0) > 0 ? [] : ['喝水']),
-  ] : [];
+  usePullDownRefresh(async () => {
+    setWaterBonus(0);
+    loadLocalTrains();
+    await refresh();
+    Taro.stopPullDownRefresh();
+  });
 
-  const foodKcal = Math.round(foodItems.reduce((sum, f) => sum + f.totalCalories, 0));
-  const actKcal = Math.round(actItems.reduce((sum, a) => sum + (a.calories ?? 0), 0));
-  const trainDone = digest?.state === 'done';
-  /* 训练那格说的是小抄里「今天」那一句话:练完写成绩,没练写安排,没计划劝一句 */
-  const trainingDesc = digest == null || digest.state === 'none'
-    ? '先加一个训练计划'
-    : digest.state === 'done' ? `今天练完 · ${digest.title}`
-      : digest.state === 'rest' ? '今天排的是休息日'
-        : digest.state === 'off' ? '今天请假了'
-          : `今天 · ${digest.title}`;
+  /* ---------- 饮食与预算口径 ---------- */
+  const foodLogs = data?.food?.items ?? [];
+  const prevFoodLogs = data?.foodPrev?.items ?? [];
+  const intakeKcal = Math.round(
+    foodLogs.reduce((sum, l) => sum + l.totalCalories, 0) || (data?.summary?.intakeCalories ?? 0)
+  );
+  const proteinG = Math.round(
+    foodLogs.reduce((sum, l) => sum + (l.proteinG ?? 0), 0) || (data?.summary?.nutrition?.proteinG ?? 0)
+  );
+  const macroTarget = data?.summary?.macroTarget ?? null;
+  const budgetKcal = macroTarget?.calories ?? null;
+  const remainKcal = budgetKcal != null ? Math.round(budgetKcal - intakeKcal) : null;
 
-  /**
-   * 入口即足迹。kind 是右边的承诺:page 带箭头(点了去另一页),sheet/sleep 不带
-   * (当场记完,弹层/选择器就在本页)—— 箭头不许骗人。
-   * 力量训练**不是**「运动记录」的一种:那边记的是一次运动 + 消耗(有氧那种记法),
-   * 这里是按计划练、逐组记重量次数、下次自动渐进。它的门只有运动 tab 一个
-   * (开练台),不再直落分包 plan-view —— 免得同一个动作两个第一屏。
-   */
-  const entries: {
-    key: string; label: string; desc: string; done: boolean;
-    kind: 'page' | 'sheet' | 'sleep';
-    path?: RoutePath; href?: string; sheet?: 'weight' | 'water';
-    icon: string; tone: string;
-  }[] = [
-    { key: 'food', label: '饮食记录', desc: foodItems.length ? `${foodItems.length} 笔 · ${foodKcal} 千卡` : '搜索或拍照,记一餐', done: foodItems.length > 0, kind: 'page', path: RoutePath.Food, icon: foodIcon, tone: 'mint' },
-    { key: 'exercise', label: '运动记录', desc: actItems.length ? `${actItems.length} 笔 · ${actKcal} 千卡` : '三步记一笔有氧', done: actItems.length > 0, kind: 'page', path: RoutePath.Exercise, icon: runIcon, tone: 'warm' },
-    { key: 'training', label: '力量训练', desc: trainingDesc, done: trainDone, kind: 'page', path: RoutePath.Training, icon: dumbbellIcon, tone: 'mint' },
-    { key: 'weight', label: '体重记录', desc: todayWeight ? `${todayWeight.weightKg} kg · 今天记过` : '早起空腹称,最准', done: todayWeight != null, kind: 'sheet', sheet: 'weight', icon: scaleIcon, tone: 'warm' },
-    { key: 'measure', label: '围度记录', desc: todayGirth ? (todayGirth.waistCm != null ? `腰围 ${todayGirth.waistCm} cm · 今天量过` : '今天量过') : '量腰胸臀臂腿的变化', done: todayGirth != null, kind: 'page', path: RoutePath.Measure, icon: rulerIcon, tone: 'mint' },
-    /* 进度照片整个功能 2026-11-29 删了:不是「每天记一笔」的东西,也不进任何反馈回路
-       (连 owner 都问它是干啥的)。历史数据留在本机 storage(bodyos.photos),不再读写。 */
-    { key: 'water', label: '喝水打卡', desc: water ? `${water.amountMl} / ${water.goalMl} ml` : '点一下 +250 ml', done: (water?.amountMl ?? 0) > 0, kind: 'sheet', sheet: 'water', icon: dropIcon, tone: 'sky' },
-    /* 睡眠原先只在速记页(藏二级页 4 步)—— 它和喝水一样是「选一下就记完」的事,
-       该在目录里有一格。Picker 半小时一格,和速记页同一份档位(utils/sleep) */
-    { key: 'sleep', label: '睡眠记录', desc: sleepMinutes ? `昨晚睡了 ${fmtHours(sleepMinutes)} 小时` : '记一下昨晚睡了多久', done: (sleepMinutes ?? 0) > 0, kind: 'sleep', icon: timerIcon, tone: 'blue' },
-    /* 推荐食谱不在这儿了:它是「照着吃」的浏览页,不是记录。入口留在
-       工具箱(三餐照着吃)和饮食计划页(每餐推荐位 + 查看全部食谱) */
-  ];
+  const logsByMeal = (m: Meal) => foodLogs.filter((l) => l.meal === m);
+  const prevByMeal = (m: Meal) => prevFoodLogs.filter((l) => l.meal === m);
+  const hasSnack = logsByMeal('snack').length > 0;
+  const visibleMeals: { key: Meal; label: string }[] = hasSnack
+    ? [...BASE_MEALS, { key: 'snack', label: '加餐' }]
+    : BASE_MEALS;
 
-  const openEntry = (item: typeof entries[number]) => {
-    track('record_entry_tap', 'record', { entry: item.key });
-    if (item.href) return navigate(item.href);
-    if (item.path) return go(item.path);
-    if (item.sheet === 'weight') return setShowWeight(true);
-    if (item.sheet === 'water') return setShowWater(true);
-    /* sleep 那一格的点击由外层 Picker 接管,这里没有它的事 */
+  const goFood = (meal?: Meal, query?: string) => {
+    const m = meal ?? defaultMealByHour();
+    const qs = [`date=${activeDate}`, `meal=${m}`];
+    if (query && query.trim()) qs.push(`q=${encodeURIComponent(query.trim())}`);
+    navigate(`/${RoutePath.Food}?${qs.join('&')}`);
+  };
+
+  const handleQuickInputGo = () => {
+    const q = quickText.trim();
+    setQuickText('');
+    goFood(defaultMealByHour(), q);
+  };
+
+  /** 照昨天记：一键复制前一天同餐次到 activeDate */
+  const copyFromPrevDay = async (meal: Meal) => {
+    if (copyingMeal) return;
+    const prevList = prevByMeal(meal);
+    if (!prevList.length) return;
+    const items: FoodItem[] = prevList.flatMap((l) => l.items);
+    if (!items.length) return;
+    setCopyingMeal(meal);
+    try {
+      await foodApi.createFoodLog({
+        meal,
+        items,
+        source: 'manual',
+        loggedAt: isToday ? undefined : `${activeDate}T12:00:00+08:00`
+      });
+      track('record_copy_yesterday_meal', 'record', { meal });
+      toast(`已照昨天记入${MEAL_LABEL[meal]}`);
+      refreshAll();
+    } catch {
+      toast('复制失败，请重试', 'error');
+    } finally {
+      setCopyingMeal(null);
+    }
+  };
+
+  const handleSaveCustomFood = async (it: FoodItem) => {
+    try {
+      await foodApi.saveCustomFood({
+        name: it.name,
+        amount: it.amount || '1 份',
+        calories: it.calories,
+        proteinG: it.proteinG,
+        carbG: it.carbG,
+        fatG: it.fatG
+      });
+      toast(`已将「${it.name}」存为常吃`);
+    } catch {
+      toast('保存失败，请重试', 'error');
+    }
+  };
+
+  const handleDeleteFoodLog = async (id: string) => {
+    const ok = await confirmDelete('删除这条饮食记录？', '删除后会同步重算当日热量与营养。');
+    if (!ok) return;
+    try {
+      await foodApi.deleteFoodLog(id);
+      toast('已删除');
+      refreshAll();
+    } catch {
+      toast('删除失败，请重试', 'error');
+    }
+  };
+
+  /* ---------- 身体指标 2×2 口径 ---------- */
+  const bodyItems = data?.body?.items ?? [];
+  const dayWeight = bodyItems.find((m) => m.weightKg != null && localDayOf(m.measuredAt) === activeDate) ?? null;
+  const latestWeight = bodyItems.find((m) => m.weightKg != null) ?? null;
+  const latestGirth = bodyItems.find((m) => girthValues(m).some((v) => v != null)) ?? null;
+  const latestFat = bodyItems.find((m) => m.bodyFatPct != null) ?? null;
+  const girthDaysAgo = latestGirth ? Math.max(0, dayDiff(localDayOf(latestGirth.measuredAt), today)) : null;
+
+  const waterMl = (data?.water?.amountMl ?? data?.summary?.waterMl ?? 0) + waterBonus;
+  const waterGoal = data?.water?.goalMl ?? data?.summary?.waterGoalMl ?? 2000;
+  const sleepMinutes = data?.sleep?.minutes ?? data?.summary?.sleepMinutes ?? 0;
+
+  const quickAddWater = () => {
+    if (waterQuickBusy) return;
+    setWaterQuickBusy(true);
+    setWaterBonus((b) => b + 250);
+    waterApi.addWater(250, activeDate)
+      .then(() => {
+        track('record_water_quick', 'record', { amountMl: 250, date: activeDate });
+        toast('+250 ml');
+        void refresh();
+      })
+      .catch(() => {
+        setWaterBonus((b) => Math.max(0, b - 250));
+        toast('打卡失败，请重试', 'error');
+      })
+      .finally(() => setWaterQuickBusy(false));
   };
 
   const pickSleep = (idx: number) => {
     const hours = SLEEP_HOURS[idx] ?? 7.5;
-    sleepApi.setSleep(Math.round(hours * 60), today)
+    sleepApi.setSleep(Math.round(hours * 60), activeDate)
       .then(() => {
-        track('record_sleep_save', 'record', { hours });
-        toast('已记上');
-        load();
+        track('record_sleep_save', 'record', { hours, date: activeDate });
+        toast(`已记 ${hours} 小时`);
+        refreshAll();
       })
       .catch(() => toast('没记上，请重试', 'error'));
   };
 
-  const availableSources = (data?.sources ?? []).filter((s) => s.available);
-  const allFailed = !loading && data != null
-    && [data.food, data.acts, data.water, data.sleep, data.body].every((x) => x == null);
+  const toggleBodyFatPref = (show: boolean) => {
+    const next = { ...bodyPrefs, showBodyFat: show };
+    setBodyPrefs(next);
+    saveRecordBodyPrefs(next);
+  };
 
-  return <Screen className="record-page">
-    {/* 顶上那条「一键记录」收掉了:速记页的三件事(喝水/体重/睡眠)这一页目录里全有,
-        那扇门成了重复的门 —— 一个概念一个名字一个门(原 pages/quick-record 已删) */}
-    <View className="record-header">
-      <View className="record-header-copy">
-        <Text className="record-title">今天要记录什么？</Text>
-      </View>
-    </View>
-    <View className="entry-list">
-      {entries.map((item) => {
-        const card = (
-          <View key={item.key} className={`entry-card${item.done ? ' is-done' : ''}`} onClick={() => openEntry(item)}>
-            <View className={`entry-icon ${item.tone}`}><Image className="entry-icon__img" src={item.icon} mode="aspectFit" /></View>
-            <View className="entry-copy"><Text className="entry-name">{item.label}</Text><Text className={`entry-desc${item.done ? ' is-done' : ''}`}>{item.done ? `✓ ${item.desc}` : item.desc}</Text></View>
-            {item.kind === 'page' ? <ArrowRight className="entry-arrow" /> : <Plus className="entry-arrow" />}
+  /* ---------- 运动与步数实况 ---------- */
+  const actItems = data?.acts?.items ?? [];
+  const dayLocalTrains = localTrains.filter((l) => l.date === activeDate);
+  const steps = data?.summary?.steps ?? 0;
+  const stepGoal = data?.summary?.stepGoal ?? 8000;
+  const activeKcal = Math.round(data?.summary?.activeCalories ?? 0);
+
+  const handleSyncWeRun = async () => {
+    if (syncingWeRun) return;
+    setSyncingWeRun(true);
+    try {
+      await dataSourceApi.syncWechatRun();
+      toast('微信步数已同步');
+      refreshAll();
+    } catch (e) {
+      toast((e as { message?: string })?.message || '同步失败，请到数据源页检查授权', 'none');
+    } finally {
+      setSyncingWeRun(false);
+    }
+  };
+
+  /* ---------- 当日备注标签 ---------- */
+  const toggleNoteTag = (tag: string) => {
+    const exists = noteDraft.tags.includes(tag);
+    const nextTags = exists ? noteDraft.tags.filter((t) => t !== tag) : [...noteDraft.tags, tag];
+    const next = { ...noteDraft, tags: nextTags };
+    setNoteDraft(next);
+    saveDailyNote(activeDate, next);
+    track('record_note_tag', 'record', { tag, on: !exists, date: activeDate });
+  };
+
+  const updateNoteText = (val: string) => {
+    const next = { ...noteDraft, note: val };
+    setNoteDraft(next);
+    saveDailyNote(activeDate, next);
+  };
+
+  const modalLogs: FoodLog[] = mealModal ? logsByMeal(mealModal) : [];
+
+  return (
+    <View className="record-v1">
+      {/* ---------- 顶部深绿头图（动态胶囊避让 + 7 日翻周条 + 预算决策条） ---------- */}
+      <View className="rc-hero" style={{ paddingTop: `${NAV.menuTop}px` }}>
+        <View
+          className="rc-nav"
+          style={{ height: `${NAV.menuHeight}px`, paddingRight: `${NAV.rightInset}px` }}
+        >
+          <Text className="rc-title">记录</Text>
+          <Picker mode="date" end={today} value={activeDate} onChange={(e) => selectDate(String(e.detail.value))}>
+            <View className="rc-month-pill">
+              <Text>{formatMonthDay(activeDate)} ▾</Text>
+            </View>
+          </Picker>
+          {!isToday && (
+            <View className="rc-today-btn" onClick={() => selectDate(today)}>
+              <Text>回今天</Text>
+            </View>
+          )}
+        </View>
+
+        {/* 可左右翻周的 7 日日历滑轨 */}
+        <View className="rc-week-strip">
+          <View className="rc-wk-arrow" onClick={() => shiftWeek(-7)}>
+            <Text>‹</Text>
           </View>
-        );
-        return item.kind === 'sleep'
-          ? <Picker key={item.key} mode="selector" range={SLEEP_HOURS.map(sleepLabel)} value={Math.min(24, Math.round((sleepMinutes ?? 450) / 30))} onChange={(e) => pickSleep(Number(e.detail.value))}>{card}</Picker>
-          : card;
-      })}
-    </View>
-    {/* 补昨天:昨天欠的账在脚底下摆一行轻链接,不进上面的目录 —— 它不是「要记什么」的
-        常驻项,是临时提醒,补齐了这行自己消失(轻的事轻的放) */}
-    {yGaps.length > 0 && (
-      <Text
-        className="backfill-link"
-        onClick={() => { setShowBackfill(true); track('record_backfill_open', 'record', { gaps: yGaps.join(',') }); }}
-      >
-        昨天还空着:{yGaps.join('、')} · 补一下 ›
-      </Text>
-    )}
-    {/* 今天的明细:入口说「记了几个、共多少」,这里说「具体是什么」。行可点,溢出有出口。
-        体重/水/睡眠是单值,入口行已经说了,不在这里再画一遍 */}
-    {!loading && (foodItems.length > 0 || actItems.length > 0 || trainDone) && <View className="recent-card">
-      <Text className="recent-title">今天的记录</Text>
-      {foodItems.slice(0, 3).map((f) => <View className="recent-line" key={f.id} onClick={() => go(RoutePath.Food)}>
-        <Text>{mealLabel(f.meal)}{f.items.length ? ` · ${f.items.length} 样` : ''}</Text>
-        <Text>{Math.round(f.totalCalories)} 千卡</Text>
-      </View>)}
-      {foodItems.length > 3 && <View className="recent-line" onClick={() => go(RoutePath.Food)}>
-        <Text>今天共 {foodItems.length} 笔</Text><Text className="recent-more">去饮食页看 ›</Text>
-      </View>}
-      {actItems.slice(0, 2).map((a) => <View className="recent-line" key={a.id} onClick={() => go(RoutePath.Exercise)}>
-        <Text>{a.type}</Text>
-        <Text>{Math.round(a.calories ?? 0)} 千卡</Text>
-      </View>)}
-      {actItems.length > 2 && <View className="recent-line" onClick={() => go(RoutePath.Exercise)}>
-        <Text>今天共 {actItems.length} 笔</Text><Text className="recent-more">去运动页看 ›</Text>
-      </View>}
-      {trainDone && digest && <View className="recent-line" onClick={() => go(RoutePath.Training)}>
-        <Text>力量训练 · {digest.title}</Text>
-        <Text className="recent-more">练完 ›</Text>
-      </View>}
-    </View>}
-    {/* 数据源沉到页底:它是「顺手连一下」的设置项,不该压在「今天记了什么」上面 */}
-    <Text className="section-kicker">自动采集数据</Text>
-    {loading && <Text className="record-empty">正在加载记录和数据源…</Text>}
-    {allFailed && <View className="record-load-error"><Text>今天的记录没读到，请检查网络后重试</Text><Button className="btn btn--mini btn--secondary" onClick={() => load()}>重新加载</Button></View>}
-    {!loading && !allFailed && availableSources.length > 0 && <View className="source-card">{availableSources.map((source, index) => {
-      const connected = source.status === 'synced' || source.status === 'connected';
-      return <View className="source-row" key={source.provider} onClick={() => go(RoutePath.DataSources)}><View className={`source-icon s${index % 4}`}><ClockOutlined /></View><View className="source-copy"><Text>{source.name}</Text><Text>{sourceStatusLabel(source.status, source.lastSyncAt)}</Text></View>{connected ? <Passed className="source-ok" /> : <View className="source-empty" />}</View>;
-    })}</View>}
-    {!loading && !allFailed && availableSources.length === 0 && <Text className="record-empty" onClick={() => go(RoutePath.DataSources)}>暂无数据源，点击前往连接</Text>}
-    {/* 体重弹层走共用组件(首页/体重页那一份也是它)—— 以前这一页自己写了一套,
-        于是「记体重」在三个地方三种长相,而且只有这一处能删掉记错的那一笔 */}
-    <WeightSheet
-      open={showWeight}
-      onClose={() => setShowWeight(false)}
-      onSaved={() => { track('record_weight_save', 'record'); load(); }}
-    />
-
-    {/* 喝水弹层:壳必须是 ScrollView —— 14 处弹层统一过的口径,View 当宿主内容多了不滚 */}
-    {showWater && <View className="mask" onClick={() => !waterBusy && setShowWater(false)}>
-      <ScrollView scrollY className="weight-sheet" onClick={(e) => e.stopPropagation()}>
-        <View className="sheet-handle" />
-        <Text className="sheet-title">喝水打卡</Text>
-        <WaterQuickAdd onBusy={setWaterBusy} onSaved={() => load()} />
-      </ScrollView>
-    </View>}
-
-    {/* 补昨天弹层:体重一行 + 喝水一块(喝水那套档位/自定义/清零是完整控件,直接铺开,
-        不再折一行)。壳同样用 ScrollView */}
-    {showBackfill && (
-      <View className="mask" onClick={() => !backfillBusy && setShowBackfill(false)}>
-        <ScrollView scrollY className="weight-sheet" onClick={(e) => e.stopPropagation()}>
-          <View className="sheet-handle" />
-          <Text className="sheet-title">补记昨天</Text>
+          <View className="rc-wk-days">
+            {weekDates.map((d) => {
+              const selected = d === activeDate;
+              const isCurToday = d === today;
+              return (
+                <View
+                  key={d}
+                  className={`rc-wk-day${selected ? ' is-on' : ''}${isCurToday ? ' is-today' : ''}`}
+                  onClick={() => selectDate(d)}
+                >
+                  <Text className="rc-wd-w">{weekdayChar(d)}</Text>
+                  <Text className="rc-wd-d">{Number(d.slice(8, 10))}</Text>
+                </View>
+              );
+            })}
+          </View>
           <View
-            className="backfill-row"
-            onClick={() => { setShowBackfill(false); setShowWeightY(true); }}
+            className={`rc-wk-arrow${canNextWeek ? '' : ' is-disabled'}`}
+            onClick={() => (canNextWeek ? shiftWeek(7) : undefined)}
           >
-            <Text className="backfill-name">昨天体重</Text>
-            <Text className={`backfill-val${yWeight ? ' is-done' : ''}`}>
-              {yWeight?.weightKg != null ? `✓ ${yWeight.weightKg} kg` : '去记 ›'}
-            </Text>
+            <Text>›</Text>
           </View>
-          <View className="backfill-water">
-            <Text className="backfill-water-title">昨天喝水</Text>
-            <WaterQuickAdd
-              date={yesterday}
-              dayName="昨天"
-              onBusy={setBackfillBusy}
-              onSaved={() => { track('record_backfill_save', 'record', { kind: 'water' }); load(); }}
-            />
-          </View>
-        </ScrollView>
-      </View>
-    )}
+        </View>
 
-    {/* 昨天体重:还是那个共用弹层,只把日期换到昨天 —— 单位切换/超范围确认/删错的门
-        都跟平时记体重是同一套,不为「补」再造一个变体 */}
-    <WeightSheet
-      open={showWeightY}
-      date={yesterday}
-      onClose={() => setShowWeightY(false)}
-      onSaved={() => { track('record_backfill_save', 'record', { kind: 'weight' }); load(); }}
-    />
-  </Screen>;
+        {/* 当日热量与蛋白决策条 */}
+        <View className="rc-budget-bar">
+          {remainKcal != null ? (
+            <Text className="rc-bb-main">
+              {remainKcal >= 0 ? `还可吃 ${format(remainKcal)} kcal` : `已超出 ${format(Math.abs(remainKcal))} kcal`}
+            </Text>
+          ) : (
+            <Text className="rc-bb-main">已吃 {format(intakeKcal)} kcal</Text>
+          )}
+          <Text className="rc-bb-sub">
+            已吃 {format(intakeKcal)}{budgetKcal ? `/${format(budgetKcal)}` : ''} · 蛋白 {proteinG}{macroTarget ? `/${macroTarget.proteinG}g` : 'g'}
+          </Text>
+        </View>
+      </View>
+
+      <View className="rc-body">
+        {/* ---------- 主区 1：三餐记录（内嵌快记 + 展开明细 + 照昨天记） ---------- */}
+        <View className="rc-card">
+          <View className="rc-card-head">
+            <Text className="rc-card-title">三餐记录</Text>
+            <Text className="rc-card-link" onClick={() => goFood('snack')}>+ 加餐 · 食物库 ›</Text>
+          </View>
+
+          {/* 卡内一句话 / 拍照直记栏 */}
+          <View className="rc-quick-food">
+            <Input
+              className="rc-qf-input"
+              value={quickText}
+              confirmType="done"
+              placeholder="一句话记餐，如：牛肉面加卤蛋"
+              onInput={(e) => setQuickText(e.detail.value)}
+              onConfirm={handleQuickInputGo}
+            />
+            {quickText.trim() ? (
+              <View className="rc-qf-btn is-primary" onClick={handleQuickInputGo}>
+                <Text>识别</Text>
+              </View>
+            ) : (
+              <View className="rc-qf-btn" onClick={() => goFood()}>
+                <Text>拍照记餐</Text>
+              </View>
+            )}
+          </View>
+
+          {/* 早 / 午 / 晚（+ 有记录时自动长出加餐行） */}
+          <View className="rc-meal-list">
+            {visibleMeals.map((m) => {
+              const list = logsByMeal(m.key);
+              const kcal = Math.round(list.reduce((s, l) => s + l.totalCalories, 0));
+              const names = list.flatMap((l) => l.items.map((it) => it.name));
+              const prevList = prevByMeal(m.key);
+              const prevKcal = Math.round(prevList.reduce((s, l) => s + l.totalCalories, 0));
+              const hasLogged = list.length > 0;
+
+              return (
+                <View
+                  key={m.key}
+                  className="rc-meal-row"
+                  onClick={() => (hasLogged ? setMealModal(m.key) : goFood(m.key))}
+                >
+                  <View className="rc-meal-copy">
+                    <View className="rc-meal-top">
+                      <Text className="rc-meal-name">{m.label}</Text>
+                      {hasLogged && <Text className="rc-meal-kcal">{format(kcal)} kcal</Text>}
+                    </View>
+                    <Text className="rc-meal-desc">
+                      {hasLogged
+                        ? names.slice(0, 3).join(' · ') + (names.length > 3 ? ` 等 ${names.length} 样` : '')
+                        : loading
+                          ? '读取中…'
+                          : '还没有记录'}
+                    </Text>
+                  </View>
+
+                  {hasLogged ? (
+                    <Text className="rc-meal-edit">明细 ›</Text>
+                  ) : prevList.length > 0 ? (
+                    <View
+                      className={`rc-copy-pill${copyingMeal === m.key ? ' is-busy' : ''}`}
+                      onClick={(e) => { e.stopPropagation(); void copyFromPrevDay(m.key); }}
+                    >
+                      <Text>照昨天记 · {prevKcal}</Text>
+                    </View>
+                  ) : (
+                    <View
+                      className="rc-add-pill"
+                      onClick={(e) => { e.stopPropagation(); goFood(m.key); }}
+                    >
+                      <Text>+ 记</Text>
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* ---------- 主区 2：身体记录 2×2 直操宫格（按生理周期诚实显示） ---------- */}
+        <View className="rc-card">
+          <View className="rc-card-head">
+            <Text className="rc-card-title">身体记录</Text>
+            <Text className="rc-card-link" onClick={() => setShowPrefs(true)}>显示项 ⚙</Text>
+          </View>
+
+          <View className="rc-body-grid">
+            {/* 1. 体重 */}
+            <View className="rc-bg-cell" onClick={() => setShowWeight(true)}>
+              <View className="rc-bg-top">
+                <Text className="rc-bg-lbl">体重</Text>
+                <Text className="rc-bg-act">{dayWeight ? '改' : '+ 记'}</Text>
+              </View>
+              <Text className="rc-bg-val">
+                {dayWeight?.weightKg != null
+                  ? `${dayWeight.weightKg.toFixed(1)} kg`
+                  : latestWeight?.weightKg != null
+                    ? `${latestWeight.weightKg.toFixed(1)} kg`
+                    : '未记录'}
+              </Text>
+              <Text className="rc-bg-sub">
+                {dayWeight ? `${isToday ? '今天' : formatMonthDay(activeDate)}已称` : latestWeight ? '最近一次 · 点此记今天' : '早起空腹称最准'}
+              </Text>
+            </View>
+
+            {/* 2. 饮水（角落独立 +250 胶囊，0 弹层加一杯） */}
+            <View className="rc-bg-cell" onClick={() => setShowWater(true)}>
+              <View className="rc-bg-top">
+                <Text className="rc-bg-lbl">饮水</Text>
+                <View
+                  className={`rc-water-plus${waterQuickBusy ? ' is-busy' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); quickAddWater(); }}
+                >
+                  <Text>+250</Text>
+                </View>
+              </View>
+              <Text className="rc-bg-val">{format(waterMl)} ml</Text>
+              <Text className="rc-bg-sub">目标 {format(waterGoal)} ml{waterMl >= waterGoal ? ' · 已达标' : ''}</Text>
+            </View>
+
+            {/* 3. 睡眠（Picker 半小时步进） */}
+            <Picker
+              mode="selector"
+              range={SLEEP_HOURS.map(sleepLabel)}
+              value={Math.min(24, Math.round((sleepMinutes || 450) / 30))}
+              onChange={(e) => pickSleep(Number(e.detail.value))}
+            >
+              <View className="rc-bg-cell">
+                <View className="rc-bg-top">
+                  <Text className="rc-bg-lbl">睡眠</Text>
+                  <Text className="rc-bg-act">{sleepMinutes > 0 ? '改' : '+ 记'}</Text>
+                </View>
+                <Text className="rc-bg-val">{sleepMinutes > 0 ? `${fmtHours(sleepMinutes)} 小时` : '未记录'}</Text>
+                <Text className="rc-bg-sub">{sleepMinutes > 0 ? '昨晚睡眠时长' : '点选昨晚睡了多久'}</Text>
+              </View>
+            </Picker>
+
+            {/* 4. 围度（周频去焦虑：显示最近真实读数与距今天数） */}
+            <View className="rc-bg-cell" onClick={() => navigate(`/${RoutePath.Measure}`)}>
+              <View className="rc-bg-top">
+                <Text className="rc-bg-lbl">腰围 / 围度</Text>
+                <Text className="rc-bg-act">更新 ›</Text>
+              </View>
+              <Text className="rc-bg-val">
+                {latestGirth?.waistCm != null ? `${latestGirth.waistCm} cm` : latestGirth ? '已量围度' : '未量过'}
+              </Text>
+              <Text className="rc-bg-sub">
+                {girthDaysAgo == null
+                  ? '每周量一次就够了'
+                  : girthDaysAgo === 0
+                    ? '今天刚更新'
+                    : girthDaysAgo >= 7
+                      ? `${girthDaysAgo} 天前 · 满一周可复测`
+                      : `${girthDaysAgo} 天前 · 按周记录即可`}
+              </Text>
+            </View>
+
+            {/* 可选扩展格：体脂率 */}
+            {bodyPrefs.showBodyFat && (
+              <View className="rc-bg-cell" onClick={() => navigate(`/${RoutePath.Measure}`)}>
+                <View className="rc-bg-top">
+                  <Text className="rc-bg-lbl">体脂率</Text>
+                  <Text className="rc-bg-act">更新 ›</Text>
+                </View>
+                <Text className="rc-bg-val">{latestFat?.bodyFatPct != null ? `${latestFat.bodyFatPct}%` : '未记录'}</Text>
+                <Text className="rc-bg-sub">{latestFat ? `${localDayOf(latestFat.measuredAt)} 测得` : '体脂秤或围度估算'}</Text>
+              </View>
+            )}
+          </View>
+        </View>
+
+        {/* ---------- 主区 3：运动与步数实况（不重复摆催练按钮） ---------- */}
+        <View className="rc-card">
+          <View className="rc-card-head">
+            <Text className="rc-card-title">运动与步数</Text>
+            <Text className="rc-card-link" onClick={() => setShowCardio(true)}>+ 记运动</Text>
+          </View>
+
+          <View className="rc-act-list">
+            {dayLocalTrains.map((t, idx) => (
+              <View
+                key={t.id || `tr-${idx}`}
+                className="rc-act-row"
+                onClick={() => navigate('/pkg-exercise/log-history/index')}
+              >
+                <View className="rc-act-copy">
+                  <Text className="rc-act-name">力量训练 · {t.title || t.dayName || '完成训练'}</Text>
+                  <Text className="rc-act-sub">{t.setsDone ? `完成 ${t.setsDone} 组` : '已计入当日消耗'}</Text>
+                </View>
+                <Text className="rc-act-kcal">{t.kcal ? `${Math.round(t.kcal)} kcal` : '详情 ›'}</Text>
+              </View>
+            ))}
+
+            {actItems.map((a) => (
+              <View key={a.id} className="rc-act-row" onClick={() => navigate(`/${RoutePath.Exercise}`)}>
+                <View className="rc-act-copy">
+                  <Text className="rc-act-name">{a.type}</Text>
+                  <Text className="rc-act-sub">
+                    {[
+                      a.durationMin ? `${a.durationMin} 分钟` : '',
+                      a.distanceM ? `${(a.distanceM / 1000).toFixed(2)} km` : ''
+                    ].filter(Boolean).join(' · ') || '手动或自动同步'}
+                  </Text>
+                </View>
+                <Text className="rc-act-kcal">{Math.round(a.calories ?? 0)} kcal</Text>
+              </View>
+            ))}
+
+            <View className="rc-act-row" onClick={() => navigate(`/${RoutePath.DataSources}`)}>
+              <View className="rc-act-copy">
+                <Text className="rc-act-name">日常步数</Text>
+                <Text className="rc-act-sub">
+                  {steps > 0 ? `${format(steps)} / ${format(stepGoal)} 步 · 约 ${activeKcal} kcal` : '暂未同步微信运动步数'}
+                </Text>
+              </View>
+              {isToday ? (
+                <View
+                  className={`rc-sync-pill${syncingWeRun ? ' is-busy' : ''}`}
+                  onClick={(e) => { e.stopPropagation(); void handleSyncWeRun(); }}
+                >
+                  <Text>{syncingWeRun ? '同步中' : '↻ 同步'}</Text>
+                </View>
+              ) : (
+                <Text className="rc-meal-edit">数据源 ›</Text>
+              )}
+            </View>
+          </View>
+        </View>
+
+        {/* ---------- 主区 4：当日状态备注（同步至趋势页解释次日体重波动） ---------- */}
+        <View className="rc-card rc-note-card">
+          <View className="rc-note-head">
+            <Text className="rc-note-title">状态备注</Text>
+            <Text className="rc-note-hint">标记后趋势图会自动标注波动原因</Text>
+          </View>
+          <View className="rc-note-tags">
+            {DAILY_NOTE_TAGS.map((tag) => {
+              const on = noteDraft.tags.includes(tag);
+              return (
+                <View
+                  key={tag}
+                  className={`rc-ntag${on ? ' is-on' : ''}`}
+                  onClick={() => toggleNoteTag(tag)}
+                >
+                  <Text>{tag}</Text>
+                </View>
+              );
+            })}
+          </View>
+          <Input
+            className="rc-note-input"
+            value={noteDraft.note}
+            maxlength={80}
+            placeholder="顺手记一句，如：中午在外面吃咸了"
+            onInput={(e) => updateNoteText(e.detail.value)}
+          />
+        </View>
+      </View>
+
+      {/* ---------- 弹层 1：本餐明细（查看、存为常吃、删除、补加） ---------- */}
+      {mealModal && (
+        <View className="rc-mask" onClick={() => setMealModal(null)}>
+          <View
+            className="rc-sheet"
+            style={{ maxHeight: `calc(100vh - ${NAV.menuBottom + 12}px)` }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <View className="rc-sheet-handle" />
+            <View className="rc-sheet-head">
+              <Text className="rc-sheet-title">{formatMonthDay(activeDate)} · {MEAL_LABEL[mealModal]}明细</Text>
+              <View className="rc-sheet-x" onClick={() => setMealModal(null)}><Close size={14} /></View>
+            </View>
+            <ScrollView scrollY className="rc-sheet-scroll">
+              <View className="rc-sheet-scroll__inner">
+                {modalLogs.map((log) => (
+                  <View key={log.id} className="rc-mlog-box">
+                    {log.items.map((it, idx) => (
+                      <View key={`${log.id}-${idx}`} className="rc-mlog-item">
+                        <View className="rc-mlog-copy">
+                          <Text className="rc-mlog-name">{it.name} {it.amount ? `· ${it.amount}` : ''}</Text>
+                          <Text className="rc-mlog-sub">
+                            {Math.round(it.calories)} kcal · 蛋{Math.round(it.proteinG)}g 碳{Math.round(it.carbG)}g 脂{Math.round(it.fatG)}g
+                          </Text>
+                        </View>
+                        <Text className="rc-mlog-fav" onClick={() => void handleSaveCustomFood(it)}>存为常吃</Text>
+                      </View>
+                    ))}
+                    <View className="rc-mlog-foot">
+                      <Text className="rc-mlog-sum">本笔合计 {Math.round(log.totalCalories)} kcal</Text>
+                      <Text className="rc-mlog-del" onClick={() => void handleDeleteFoodLog(log.id)}>删除本笔</Text>
+                    </View>
+                  </View>
+                ))}
+                <View className="rc-sheet-cta" onClick={() => { const m = mealModal; setMealModal(null); goFood(m); }}>
+                  <Text>+ 继续补加{MEAL_LABEL[mealModal]}</Text>
+                </View>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      )}
+
+      {/* ---------- 弹层 2：显示项管理 ---------- */}
+      {showPrefs && (
+        <View className="rc-mask" onClick={() => setShowPrefs(false)}>
+          <View
+            className="rc-sheet"
+            style={{ maxHeight: `calc(100vh - ${NAV.menuBottom + 12}px)` }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <View className="rc-sheet-handle" />
+            <View className="rc-sheet-head">
+              <Text className="rc-sheet-title">身体记录显示项</Text>
+              <View className="rc-sheet-x" onClick={() => setShowPrefs(false)}><Close size={14} /></View>
+            </View>
+            <ScrollView scrollY className="rc-sheet-scroll">
+              <View className="rc-sheet-scroll__inner">
+                <View className="rc-pref-row">
+                  <View className="rc-pref-copy">
+                    <Text className="rc-pref-name">显示「体脂率」格</Text>
+                    <Text className="rc-pref-sub">关闭仅隐藏入口，不会删除已记录的历史体脂数据</Text>
+                  </View>
+                  <Switch
+                    checked={bodyPrefs.showBodyFat}
+                    color="#0e7a5d"
+                    onChange={(e) => toggleBodyFatPref(Boolean(e.detail.value))}
+                  />
+                </View>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      )}
+
+      {/* ---------- 弹层 3：体重弹层（支持历史 activeDate 补记） ---------- */}
+      <WeightSheet
+        open={showWeight}
+        date={activeDate}
+        onClose={() => setShowWeight(false)}
+        onSaved={() => { track('record_weight_save', 'record'); refreshAll(); }}
+      />
+
+      {/* ---------- 弹层 4：饮水自定义与清零 ---------- */}
+      {showWater && (
+        <View className="rc-mask" onClick={() => !waterBusy && setShowWater(false)}>
+          <View
+            className="rc-sheet"
+            style={{ maxHeight: `calc(100vh - ${NAV.menuBottom + 12}px)` }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <View className="rc-sheet-handle" />
+            <View className="rc-sheet-head">
+              <Text className="rc-sheet-title">{isToday ? '今天' : formatMonthDay(activeDate)}饮水打卡</Text>
+              <View className="rc-sheet-x" onClick={() => !waterBusy && setShowWater(false)}><Close size={14} /></View>
+            </View>
+            <ScrollView scrollY className="rc-sheet-scroll">
+              <View className="rc-sheet-scroll__inner">
+                <WaterQuickAdd
+                  date={activeDate}
+                  dayName={isToday ? '今天' : formatMonthDay(activeDate)}
+                  onBusy={setWaterBusy}
+                  onSaved={() => refreshAll()}
+                />
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      )}
+
+      {/* ---------- 弹层 5：补记有氧运动 ---------- */}
+      <CardioQuickAdd
+        open={showCardio}
+        from="record"
+        onClose={() => setShowCardio(false)}
+        onSaved={() => { track('quick_done', 'record', { kind: 'cardio' }); refreshAll(); }}
+      />
+    </View>
+  );
 }
-function mealLabel(meal: string): string { return ({ breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '加餐' } as Record<string, string>)[meal] ?? meal; }
+
+/* ---------- 小工具 ---------- */
+
+function format(v?: number | null): string {
+  return v == null ? '—' : Math.round(v).toLocaleString();
+}
+
+function formatMonthDay(date: string): string {
+  const [, m, d] = date.split('-').map(Number);
+  return `${m}月${d}日`;
+}
+
+function weekdayChar(date: string): string {
+  return '日一二三四五六'[parseDay(date).getDay()];
+}
+
+function defaultMealByHour(): Meal {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 10) return 'breakfast';
+  if (h >= 10 && h < 15) return 'lunch';
+  if (h >= 15 && h < 20) return 'dinner';
+  return 'snack';
+}

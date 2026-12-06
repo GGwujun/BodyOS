@@ -847,3 +847,39 @@
     color: $color-text-secondary;
   }
 }
+
+/* V1.0 双模式顶栏切换 */
+.exlib-page {
+  .ex-head-left { display: flex; align-items: baseline; gap: 8px; }
+  .ex-head-new {
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    background: $color-primary-bg;
+    border: 1px solid $color-primary-border;
+    font-size: 12px;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
+  .ex-mode-seg {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: $radius-md;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+  }
+  .ex-mode-item {
+    padding: 8px 0;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &.is-on {
+      background: $color-bg-card;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+  }
+  .ex-mode-t { font-size: 13px; color: $color-text-secondary; }
+  .ex-mode-item.is-on .ex-mode-t { color: $color-primary-dark; font-weight: $fw-bold; }
+}

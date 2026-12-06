@@ -1,40 +1,177 @@
 @import '../../styles/variables.scss';
 
-/* ============ 运动记录页 ============ */
+/* ============ 统一运动历史页 (V1.0) ============ */
 .exercise-page {
   background: $color-bg;
-  /* 只写上下 —— 用 padding 简写会把左右写成 0,盖掉 Screen 那层 .safe-x 的 16px */
-  padding-top: 4px;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  padding-top: 10px;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
   gap: 12px;
 
-  .section-title { display: block; font-size: $fs-small; font-weight: $fw-bold; color: $color-slate-600; padding: 2px 2px 0; }
-
-  /* 记一笔 —— 页面的主入口:浅绿底胶囊行,当场记完(弹层)所以是 + 不是 › */
+  /* 顶部双快捷按钮 */
+  .ex-top-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
   .ex-add {
-    display: flex; flex-direction: column; gap: 2px;
-    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 13px 14px;
     background: $color-primary-bg;
-    border: 1px solid $color-primary;
+    border: 1px solid $color-primary-border;
     border-radius: $radius-md;
-    transition: opacity .12s ease;
   }
-  .ex-add:active { opacity: .8; }
-  .ex-add-t { font-size: $fs-caption; font-weight: $fw-bold; color: $color-primary-dark; }
-  .ex-add-s { font-size: $fs-mini; color: $color-text-secondary; }
-  /* 手动那行 —— 次一级:软底细边,绿色留给「实时记录」那扇正门(docs/10) */
+  .ex-add-t { font-size: 14px; font-weight: $fw-bold; color: $color-primary-dark; }
+  .ex-add-s { font-size: 11px; color: $color-text-secondary; }
   .ex-add--manual {
-    background: $color-bg-soft;
+    background: $color-bg-card;
     border-color: $color-border;
-
-    .ex-add-t { color: $color-text-primary; font-weight: $fw-medium; }
+    .ex-add-t { color: $color-text-primary; }
   }
 
-  /* 微信运动同步:降级后的一行轻入口(「拉数据」不是「记一笔」,不配整卡) */
+  .ex-sub-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
   .ex-sync-link {
-    align-self: center; padding: 2px 0;
-    font-size: $fs-small; color: $color-primary-dark;
+    font-size: 12px;
+    font-weight: $fw-medium;
+    color: $color-primary-dark;
   }
+
+  /* 分栏与时间范围筛选卡 */
+  .ex-filter-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .ex-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: $radius-md;
+    background: $color-bg-soft;
+  }
+  .ex-seg-item {
+    padding: 7px 0;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &.is-on {
+      background: $color-bg-card;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    }
+  }
+  .ex-seg-t {
+    font-size: 13px;
+    color: $color-text-secondary;
+  }
+  .ex-seg-item.is-on .ex-seg-t {
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
+  }
+  .ex-range-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ex-ranges {
+    display: flex;
+    gap: 6px;
+  }
+  .ex-range-chip {
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    font-size: 11px;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    &.is-on {
+      background: $color-primary-bg;
+      color: $color-primary-dark;
+      font-weight: $fw-bold;
+    }
+  }
+  .ex-sum-stat {
+    font-size: 11px;
+    color: $color-text-secondary;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ex-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 28px 16px;
+  }
+
+  /* 按日分组卡 */
+  .ex-day-card {
+    padding: 14px 16px;
+  }
+  .ex-day-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid $color-divider;
+  }
+  .ex-day-title {
+    font-size: 14px;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+  .ex-day-meta {
+    font-size: 11px;
+    color: $color-text-secondary;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ex-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid $color-divider;
+    gap: 12px;
+  }
+  .ex-item:last-child { border-bottom: 0; padding-bottom: 2px; }
+  .ex-item-title { font-weight: $fw-medium; color: $color-text-primary; }
+  .ex-cardio { display: block; color: $color-primary-dark; margin-top: 2px; }
+  .ex-item-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .ex-kcal {
+    font-size: 14px;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+    font-variant-numeric: tabular-nums;
+  }
+  .ex-item-acts {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ex-trk-pill {
+    padding: 2px 8px;
+    border-radius: $radius-pill;
+    font-size: 11px;
+    font-weight: $fw-medium;
+    background: $color-primary-bg;
+    color: $color-primary-dark;
+  }
+  .ex-del { color: $color-text-secondary; font-size: $fs-mini; white-space: nowrap; }
 
   /* 一句话描述 */
   .ai-entry { position: relative; padding-left: 52px; }
@@ -45,29 +182,12 @@
     border-radius: $radius-md; font-size: $fs-caption; box-sizing: border-box;
   }
 
-  /* 折叠表单时代的样式(form-field/form-input/ex-req/ex-pace/ex-guess)随表单一起
-     走了 —— 快记弹层自己带一套(components/CardioQuickAdd/index.scss),别处没引用 */
-
-  /* 运动列表 */
-  .ex-item {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 0; border-bottom: 1px solid $color-divider; gap: 12px;
-  }
-  .ex-item:last-child { border-bottom: 0; }
-  /* 有氧那行:距离 · 配速 · 坡度,比「来源:手动」先看到 */
-  .ex-cardio { display: block; color: $color-primary-dark; }
-  /* 删除:行内动作,tertiary 3.1:1 不过 AA —— 动作字给 secondary,克制靠它缩在行尾 */
-  .ex-del { color: $color-text-secondary; font-size: $fs-mini; white-space: nowrap; }
-
-  .btn--primary { background: $color-primary !important; border-color: $color-primary !important; }
-
-  /* ---- 轨迹弹层(底部弹起,和快记弹层同一个姿态/同一个 z 层) ---- */
+  /* 轨迹弹层 */
   .trk-mask {
     position: fixed; inset: 0; z-index: 1000;
     display: flex; align-items: flex-end;
     background: $color-mask;
   }
-
   .trk-card {
     width: 100%; box-sizing: border-box;
     display: flex; flex-direction: column; gap: 10px;
@@ -75,20 +195,17 @@
     background: $color-bg-card;
     border-radius: $radius-lg $radius-lg 0 0;
   }
-
   .trk-close { font-size: $fs-caption; color: $color-text-secondary; }
-
   .trk-map { width: 100%; height: 220px; border-radius: $radius-md; }
-
   .trk-stats {
     font-size: $fs-caption; color: $color-text-primary;
     font-variant-numeric: tabular-nums;
   }
-
-  /* 分段列表:长跑能攒几十行,滚动交给 scroll-view(弹层滚动的老坑),
-     高度掐住让地图+首行分段同屏 */
   .trk-splits { max-height: 180px; }
-
+  .trk-splits__inner {
+    display: flex;
+    flex-direction: column;
+  }
   .trk-split {
     display: flex; justify-content: space-between;
     padding: 8px 0; border-bottom: 1px solid $color-divider;

@@ -49,6 +49,13 @@ const GOAL_CHIP: Record<Goal, string> = { fatloss: '减脂', muscle: '增肌', e
 const ACCESS_CHIP: Record<EquipAccess, string> = { body: '徒手', dumbbell: '有哑铃', home: '居家', gym: '健身房' };
 const TUNE_DAYS = [2, 3, 4, 5, 6];
 const TUNE_TIMES = [30, 45, 60];
+const DOW_CHIPS = ['一', '二', '三', '四', '五', '六', '日'];
+const AVOID_PRESETS: { label: string; words: string }[] = [
+  { label: '静音不跑跳', words: '跳,波比,开合跳' },
+  { label: '护膝', words: '深蹲,弓步,跳跃' },
+  { label: '护腰免硬拉', words: '硬拉,早安' },
+  { label: '不做引体', words: '引体向上' }
+];
 
 /** 模版按「在哪练」分组 —— 比三排筛选更接近用户找课时的想法 */
 const TPL_GROUPS: { access: EquipAccess; label: string }[] = [
@@ -177,6 +184,11 @@ export default function PlanBuild() {
   /** 起点:空态先露两条起步路,有动作后收成一行「从哪来」 */
   const [startLabel, setStartLabel] = useState('');
   const [preferredDays, setPreferredDays] = useState<number[]>([]);
+  const [schedMode, setSchedMode] = useState<'week' | 'rotation'>(() => {
+    const old = loadPlan();
+    return old && scheduleOf(old).mode === 'rotation' ? 'rotation' : 'week';
+  });
+  const [previewTplId, setPreviewTplId] = useState<string | null>(null);
 
   /** swap / tpl 模式进来先开模版弹层 —— 用户点的是「换一套」或「挑一个模版」,不是「从空白搭」 */
   const [tplOpen, setTplOpen] = useState(isSwap || isTpl);
@@ -295,6 +307,13 @@ export default function PlanBuild() {
   const stepRest = (ii: number, d: number) => {
     const it = day.items[ii];
     setPlan(E.patchItem(plan, cur, ii, { restSec: clamp(it.restSec + d * 15, 15, 180) }));
+  };
+  const stepWeight = (ii: number, d: number) => {
+    const it = day.items[ii];
+    const step = it.weightStepKg || 2.5;
+    const base = it.weightKg ?? 0;
+    const next = Math.round((base + d * step) * 2) / 2;
+    setPlan(E.patchItem(plan, cur, ii, { weightKg: next <= 0 ? null : clamp(next, 0.5, 400) }));
   };
 
   const removeItem = (ii: number) => {
@@ -433,6 +452,45 @@ export default function PlanBuild() {
     toast('已生成', 'none');
   };
 
+  const rerollTune = () => {
+    const next = makeDraft(tune, variant);
+    if (!next.days.length) {
+      toast('没有更多备选动作', 'none');
+      return;
+    }
+    setPlan(next);
+    setCur(0);
+    setPreferredDays(weekdaysOfPlan(next));
+    setVariant((v) => v + 1);
+    toast('已换一批同部位动作', 'none');
+  };
+
+  const toggleTuneDow = (dow: number) => {
+    setTune((x) => {
+      const has = x.preferredDays.includes(dow);
+      const nextDays = has
+        ? x.preferredDays.filter((d) => d !== dow)
+        : [...x.preferredDays, dow].sort((a, b) => a - b);
+      return {
+        ...x,
+        preferredDays: nextDays,
+        daysPerWeek: nextDays.length >= 2 && nextDays.length <= 6 ? nextDays.length : x.daysPerWeek
+      };
+    });
+  };
+
+  const toggleAvoidPreset = (words: string) => {
+    setTune((x) => {
+      const curList = x.limitations.split(/[，,、\s]+/).map((s) => s.trim()).filter(Boolean);
+      const targets = words.split(',');
+      const allOn = targets.every((w) => curList.includes(w));
+      const nextList = allOn
+        ? curList.filter((w) => !targets.includes(w))
+        : [...new Set([...curList, ...targets])];
+      return { ...x, limitations: nextList.join('、') };
+    });
+  };
+
   const openTpl = () => {
     setTuneOpen(false);
     setTplOpen(true);
@@ -504,11 +562,10 @@ export default function PlanBuild() {
      * 旧日子指向的训练日已经换掉了,所以只沿用「模式」和固定周偏好,
      * 具体哪几天在新计划里重新铺一遍。
      */
-    const oldSched = old ? scheduleOf(old) : null;
     const oldPref = old ? weekdaysOfPlan(old) : [];
-    const schedule = oldSched?.mode === 'rotation'
+    const schedule = schedMode === 'rotation'
       ? { mode: 'rotation' as const, week: Array.from({ length: 7 }, () => [] as string[]), rotation: keys }
-      : { mode: 'week' as const, week: buildWeek(keys, oldPref.length ? oldPref : preferredDays), rotation: keys };
+      : { mode: 'week' as const, week: buildWeek(keys, preferredDays.length ? preferredDays : oldPref), rotation: keys };
     const final: TrainingPlan = {
       ...plan,
       days,
@@ -575,6 +632,12 @@ export default function PlanBuild() {
       ) : (
         <View className="pb-source">
           <Text className="pb-source-t">{startLabel ? `起点 · ${startLabel}` : ''}</Text>
+          {startLabel === '按你的情况排的' && (
+            <Text className="pb-source-op" onClick={rerollTune}>↻ 换一批</Text>
+          )}
+          <Text className="pb-source-op" onClick={() => setSchedMode((m) => (m === 'week' ? 'rotation' : 'week'))}>
+            {schedMode === 'week' ? '固定星期' : '顺序轮转'}
+          </Text>
           <Text className="pb-source-op" onClick={openTpl}>换模版</Text>
           <Text className="pb-source-op" onClick={openTune}>重新生成</Text>
         </View>
@@ -658,6 +721,10 @@ export default function PlanBuild() {
                   text={it.holdSec ? `${it.holdSec.min}-${it.holdSec.max} 秒` : `${it.repsMin}-${it.repsMax} 次`}
                   onStep={(d) => stepReps(ii, d)}
                 />
+                <Step
+                  text={it.weightKg != null ? `${it.weightKg}kg` : '自重'}
+                  onStep={(d) => stepWeight(ii, d)}
+                />
                 <Step text={`${it.restSec} 秒休`} onStep={(d) => stepRest(ii, d)} />
               </View>
             </View>
@@ -726,21 +793,46 @@ export default function PlanBuild() {
                     <Text className="pb-tpl-group-t">{g.label}</Text>
                     {list.map((t) => {
                       const exCount = t.days.reduce((a, d) => a + d.slots.length, 0);
+                      const isOpen = previewTplId === t.id;
+                      const previewPlan = isOpen ? templateToPlan(t) : null;
                       return (
-                        <View className="pb-tpl" key={t.id} onClick={() => { void applyTemplate(t); }}>
-                          <View className={`pb-tpl-tile t-${t.type}`}>
-                            <Text className="pb-tpl-tile-t">{TPL_TYPE_ZH[t.type]}</Text>
-                          </View>
-                          <View className="pb-tpl-copy">
-                            <Text className="pb-tpl-name">{t.name}</Text>
-                            <Text className="pb-tpl-line">{t.oneLine}</Text>
-                            <View className="pb-tpl-badges">
-                              <Text className="pb-tpl-badge">每周 {t.days.length} 练</Text>
-                              <Text className="pb-tpl-badge">{exCount} 个动作</Text>
-                              <Text className="pb-tpl-badge">约 {t.sessionMin} 分</Text>
+                        <View className={`pb-tpl-wrap${isOpen ? ' is-open' : ''}`} key={t.id}>
+                          <View
+                            className="pb-tpl"
+                            onClick={() => setPreviewTplId(isOpen ? null : t.id)}
+                          >
+                            <View className={`pb-tpl-tile t-${t.type}`}>
+                              <Text className="pb-tpl-tile-t">{TPL_TYPE_ZH[t.type]}</Text>
                             </View>
+                            <View className="pb-tpl-copy">
+                              <Text className="pb-tpl-name">{t.name}</Text>
+                              <Text className="pb-tpl-line">{t.oneLine}</Text>
+                              <View className="pb-tpl-badges">
+                                <Text className="pb-tpl-badge">每周 {t.days.length} 练</Text>
+                                <Text className="pb-tpl-badge">{exCount} 个动作</Text>
+                                <Text className="pb-tpl-badge">约 {t.sessionMin} 分</Text>
+                              </View>
+                            </View>
+                            <Text className="pb-tpl-arrow">{isOpen ? '▴' : '▾'}</Text>
                           </View>
-                          <Text className="pb-tpl-arrow">›</Text>
+                          {isOpen && previewPlan && (
+                            <View className="pb-tpl-preview">
+                              {previewPlan.days.map((pd) => (
+                                <View key={pd.key} className="pb-tpl-pday">
+                                  <Text className="pb-tpl-pday-t">{pd.title}</Text>
+                                  <Text className="pb-tpl-pday-ex">
+                                    {pd.items.map((it) => it.nameZh).join(' · ') || '空'}
+                                  </Text>
+                                </View>
+                              ))}
+                              <Button
+                                className="btn btn--primary btn--block pb-tpl-use"
+                                onClick={() => { void applyTemplate(t); }}
+                              >
+                                用这套做底稿
+                              </Button>
+                            </View>
+                          )}
                         </View>
                       );
                     })}
@@ -819,17 +911,64 @@ export default function PlanBuild() {
                 </View>
               </View>
               <View className="pb-tune-row">
+                <Text className="pb-tune-label">排程</Text>
+                <View className="pb-tune-chips">
+                  <Text
+                    className={`pb-tune-chip${schedMode === 'week' ? ' active' : ''}`}
+                    onClick={() => setSchedMode('week')}
+                  >
+                    固定星期
+                  </Text>
+                  <Text
+                    className={`pb-tune-chip${schedMode === 'rotation' ? ' active' : ''}`}
+                    onClick={() => setSchedMode('rotation')}
+                  >
+                    按顺序轮转
+                  </Text>
+                </View>
+              </View>
+              {schedMode === 'week' && (
+                <View className="pb-tune-row">
+                  <Text className="pb-tune-label">练哪天</Text>
+                  <View className="pb-tune-chips">
+                    {DOW_CHIPS.map((lbl, idx) => (
+                      <Text
+                        key={lbl}
+                        className={`pb-tune-chip pb-tune-dow${tune.preferredDays.includes(idx) ? ' active' : ''}`}
+                        onClick={() => toggleTuneDow(idx)}
+                      >
+                        周{lbl}
+                      </Text>
+                    ))}
+                  </View>
+                </View>
+              )}
+              <View className="pb-tune-row">
                 <Text className="pb-tune-label">避开动作</Text>
+                <View className="pb-tune-chips pb-avoid-chips">
+                  {AVOID_PRESETS.map((p) => {
+                    const curList = tune.limitations.split(/[，,、\s]+/).map((s) => s.trim()).filter(Boolean);
+                    const on = p.words.split(',').every((w) => curList.includes(w));
+                    return (
+                      <Text
+                        key={p.label}
+                        className={`pb-tune-chip${on ? ' active' : ''}`}
+                        onClick={() => toggleAvoidPreset(p.words)}
+                      >
+                        {p.label}
+                      </Text>
+                    );
+                  })}
+                </View>
                 <View className="pb-tune-inputwrap">
                   <Input
                     className="pb-tune-input"
                     value={tune.limitations}
-                    placeholder="动作名,逗号隔开,比如:引体向上、硬拉"
+                    placeholder="还可手动补充，如：引体向上、硬拉"
                     maxlength={120}
                     onInput={(e) => setTune((x) => ({ ...x, limitations: e.detail.value }))}
                   />
                 </View>
-                <Text className="fs-nano text-secondary">只按动作名排除。</Text>
               </View>
 
               <Button className="btn btn--primary btn--block pb-tune-cta" onClick={() => { void applyTune(); }}>

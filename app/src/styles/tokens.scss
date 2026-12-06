@@ -17,15 +17,15 @@
  */
 
 page {
-  /* 品牌主色 */
-  --color-primary: #176b55;
-  --color-primary-dark: #11503f;
-  --color-primary-light: #a9c3b0;
-  --color-primary-bg: #edf2ea;
-  --color-primary-border: #dfe9dc;
-  --color-primary-gradient: linear-gradient(135deg, #1c735c 0%, #176b55 100%);
-  --color-primary-a10: rgba(23, 107, 85, .08);
-  --color-primary-a20: rgba(23, 107, 85, .16);
+  /* 品牌主色（V1.0 C-Day 自然森绿） */
+  --color-primary: #0e7a5d;
+  --color-primary-dark: #0a5a44;
+  --color-primary-light: #9cc4b4;
+  --color-primary-bg: #e8f3ee;
+  --color-primary-border: #cde4da;
+  --color-primary-gradient: linear-gradient(135deg, #158264 0%, #0e7a5d 100%);
+  --color-primary-a10: rgba(14, 122, 93, .09);
+  --color-primary-a20: rgba(14, 122, 93, .18);
 
   --color-sage: #8dae91;
 
@@ -56,22 +56,22 @@ page {
   --color-danger-border: #e6c9c2;
   --color-danger-a10: rgba(176, 74, 63, .10);
 
-  /* 中性暖灰阶 */
-  --color-bg: #f7f4eb;
-  --color-bg-card: #fffefa;
-  --color-bg-soft: #f4f1e8;
-  --color-fill: #ece8dd;
-  /* 暖调图标底:记录页运动/体重那一列要和白卡有温差,全用主色浅底会让图标糊成一片绿 */
-  --color-tile-warm: #f3eee1;
-  --color-border: #e8e4d9;
-  --color-divider: #efebe0;
-  --color-border-dashed: #d9d4c7;
-  --color-border-strong: #c4beb0;
-  --color-text-primary: #172b29;
-  --color-text-secondary: #66756e;
-  --color-text-tertiary: #8a958f;
-  --color-text-inverse: #fffdf7;
-  --color-text-disabled: #c9c4b8;
+  /* 中性薄荷灰阶（V1.0 C-Day） */
+  --color-bg: #f4f7f4;
+  --color-bg-card: #ffffff;
+  --color-bg-soft: #eef3ef;
+  --color-fill: #e4ebe6;
+  /* 暖调图标底:记录页运动/体重那一列要和白卡有温差 */
+  --color-tile-warm: #f3efe4;
+  --color-border: #e1e8e3;
+  --color-divider: #edf2ee;
+  --color-border-dashed: #cdd9d2;
+  --color-border-strong: #b6c6bd;
+  --color-text-primary: #10241c;
+  --color-text-secondary: #486157;
+  --color-text-tertiary: #7b9288;
+  --color-text-inverse: #f7fbf6;
+  --color-text-disabled: #bcc9c2;
 
   /* 专题色 */
   --color-sky: #5a8ca0;
@@ -101,15 +101,15 @@ page {
 
 @media (prefers-color-scheme: dark) {
   page {
-    /* 品牌主色:提亮成苔绿;主色上的反色文字翻成近黑(见文件头) */
-    --color-primary: #3fa584;
-    --color-primary-dark: #8fd2b6;
-    --color-primary-light: #43604f;
-    --color-primary-bg: #1d2f27;
-    --color-primary-border: #2e4a3c;
-    --color-primary-gradient: linear-gradient(135deg, #3fa584 0%, #2f8a6c 100%);
-    --color-primary-a10: rgba(63, 165, 132, .12);
-    --color-primary-a20: rgba(63, 165, 132, .20);
+    /* 品牌主色（V1.0 A-Night 荧光翡翠） */
+    --color-primary: #35e0a1;
+    --color-primary-dark: #8cecc7;
+    --color-primary-light: #2a5443;
+    --color-primary-bg: #10261d;
+    --color-primary-border: #1f4a38;
+    --color-primary-gradient: linear-gradient(135deg, #35e0a1 0%, #1fb883 100%);
+    --color-primary-a10: rgba(53, 224, 161, .12);
+    --color-primary-a20: rgba(53, 224, 161, .22);
 
     --color-sage: #8dae91;
 
@@ -138,21 +138,21 @@ page {
     --color-danger-border: #47302b;
     --color-danger-a10: rgba(217, 130, 117, .14);
 
-    /* 暖绿黑阶 */
-    --color-bg: #131714;
-    --color-bg-card: #1c211d;
-    --color-bg-soft: #232925;
-    --color-fill: #2a312b;
-    --color-tile-warm: #2b2820;
-    --color-border: #343c35;
-    --color-divider: #272e29;
-    --color-border-dashed: #3d453e;
-    --color-border-strong: #4b544c;
-    --color-text-primary: #ece9dd;
-    --color-text-secondary: #a8b2a9;
-    --color-text-tertiary: #838d85;
-    --color-text-inverse: #0d211a;
-    --color-text-disabled: #5f675f;
+    /* 深石墨绿黑阶（V1.0 A-Night） */
+    --color-bg: #0b120f;
+    --color-bg-card: #131d19;
+    --color-bg-soft: #1a2722;
+    --color-fill: #21302a;
+    --color-tile-warm: #25241c;
+    --color-border: #25342d;
+    --color-divider: #1c2823;
+    --color-border-dashed: #34473e;
+    --color-border-strong: #435a50;
+    --color-text-primary: #eaf6f0;
+    --color-text-secondary: #9cb5aa;
+    --color-text-tertiary: #6b857a;
+    --color-text-inverse: #05271a;
+    --color-text-disabled: #4e635a;
 
     /* 专题色 */
     --color-sky: #7fb0c2;

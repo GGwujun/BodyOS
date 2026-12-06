@@ -139,6 +139,18 @@ export default function MuscleExplore() {
 
   return (
     <Screen className="me-page">
+      <View className="me-mode-seg">
+        <View
+          className="me-mode-item"
+          onClick={() => navigate('/pkg-exercise/library/index', { replace: true })}
+        >
+          <Text className="me-mode-t">搜名称与筛选</Text>
+        </View>
+        <View className="me-mode-item is-on">
+          <Text className="me-mode-t">点选肌肉找动作</Text>
+        </View>
+      </View>
+
       <View className="card me-intro">
         <Text className="fs-h1">探索肌肉</Text>
         <Text className="fs-mini text-secondary">

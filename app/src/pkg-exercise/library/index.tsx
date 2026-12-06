@@ -455,8 +455,24 @@ export default function ExerciseLibrary() {
         再给「能搜什么」。标题沿用站内的「动作库」(「我的」里那个入口也叫这个名),
         数据从分包现算,不写死条数 —— 自定义动作也会加进来。 */}
     <View className="ex-head">
-      <Text className="ex-head-title">动作库</Text>
-      <Text className="ex-head-n">共 {all.length} 个动作</Text>
+      <View className="ex-head-left">
+        <Text className="ex-head-title">动作库</Text>
+        <Text className="ex-head-n">共 {all.length} 个动作</Text>
+      </View>
+      <Text className="ex-head-new" onClick={() => navigate('/pkg-exercise/ex-new/index')}>+ 自建</Text>
+    </View>
+
+    {/* V1.0 双模式切换:搜名称与筛选 | 点选肌肉找动作(保留全部 1324 动图与 BodyMap 解剖图) */}
+    <View className="ex-mode-seg">
+      <View className="ex-mode-item is-on">
+        <Text className="ex-mode-t">搜名称与筛选</Text>
+      </View>
+      <View
+        className="ex-mode-item"
+        onClick={() => navigate('/pkg-exercise/muscle-explore/index', { replace: true })}
+      >
+        <Text className="ex-mode-t">点选肌肉找动作</Text>
+      </View>
     </View>
 
     {/* 搜索 + 一条筛选栏。

@@ -1,1 +1,6 @@
-export default definePageConfig({ navigationBarTitleText: '运动' });
+export default definePageConfig({
+  navigationStyle: 'custom',
+  navigationBarTitleText: '运动',
+  navigationBarTextStyle: 'white',
+  enablePullDownRefresh: true
+});

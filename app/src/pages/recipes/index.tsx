@@ -1,5 +1,5 @@
 import { themedColor } from '@/utils/theme';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, Button, ScrollView } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import Screen from '@/components/Screen';
@@ -7,6 +7,7 @@ import { THEME } from '@/constants/theme';
 import { RECIPES, RECIPE_MEALS } from '@/data/recipes';
 import type { Recipe, RecipeMeal } from '@/data/recipes';
 import { foodApi } from '@/services';
+import { track } from '@/services/analytics';
 import { toast } from '@/utils/ui';
 import './index.scss';
 
@@ -18,6 +19,10 @@ export default function Recipes() {
   const [detail, setDetail] = useState<Recipe | null>(null);
   const [meal, setMeal] = useState<RecipeMeal>('lunch');
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    track('tool_view', 'other', { tool: 'recipes' });
+  }, []);
 
   const list = useMemo(() => (filter === 'all' ? RECIPES : RECIPES.filter((r) => r.mealType === filter)), [filter]);
 
@@ -35,6 +40,7 @@ export default function Recipes() {
         items: [{ name: detail.name, amount: '1 份', calories: detail.calories, proteinG: detail.proteinG, carbG: detail.carbG, fatG: detail.fatG }],
         source: 'manual',
       });
+      track('recipe_log_food', 'record', { id: detail.id, name: detail.name, meal });
       toast(`已记入${mealLabel(meal)}`);
       setDetail(null);
     } catch (e) {

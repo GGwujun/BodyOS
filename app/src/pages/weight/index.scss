@@ -98,3 +98,23 @@
   }
   .chart-note { line-height: 1.6; }
 }
+
+/* V1.0 体重/BMI 合并单卡切换 */
+.wc-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: $color-bg-soft;
+  gap: 2px;
+}
+.wc-seg-item {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: $color-text-secondary;
+  &.is-on {
+    background: $color-bg-card;
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
+  }
+}

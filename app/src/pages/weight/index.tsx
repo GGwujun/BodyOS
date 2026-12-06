@@ -37,6 +37,7 @@ export default function WeightPage() {
 
   // 曲线画区间里的记录(默认「全部」= 一条不藏;以前固定截最近 30 条,现在把远近交给用户)。
   // 周均值、目标进度这些数字看的仍是全程
+  const [chartTab, setChartTab] = useState<'weight' | 'bmi'>('weight');
   const today = todayStr();
   const spanLabel = BODY_SPANS.find((s) => s.k === span)?.label ?? '全部';
   const windowed = spanFilter(plan?.records ?? [], span, today);
@@ -164,56 +165,23 @@ export default function WeightPage() {
         </View>
       )}
 
+      {/* V1.0 合并同构双图为单卡切换（[体重 kg | BMI 指数]） */}
       <View className="card chart-card">
-        {/* 区间只管两张曲线图,摆卡片头上 —— 和围度页、动作历史页同一摆法 */}
         <View className="wc-head">
-          <Text className="fs-h1">体重变化曲线</Text>
-          <Picker
-            mode="selector"
-            range={BODY_SPANS.map((s) => s.label)}
-            value={BODY_SPANS.findIndex((s) => s.k === span)}
-            onChange={(e) => setSpan(BODY_SPANS[Number(e.detail.value)]?.k ?? 'all')}
-          >
-            <Text className="wc-span">{spanLabel} ⌄</Text>
-          </Picker>
-        </View>
-        {weightPoints.length
-          ? (
-            <LineChart
-              canvasId="weight-curve"
-              height={180}
-              color={themedColor(THEME.primary)}
-              points={weightPoints}
-              unit="公斤"
-              target={plan?.targetWeight != null ? { value: plan.targetWeight, label: '目标' } : null}
-            />
-          )
-          /* 空窗 / 有目标 / 没目标合成**同一个** Text:同标签分支一个有 onClick 一个没有,
-             React 会当成同一个节点改 props,把 onClick 摘掉那一步会让整棵子树崩掉
-             (见 utils/taro-events)。外层那支(<LineChart> 对 <Text>)标签不同,是卸载+挂载,不受影响 */
-          : (
+          <View className="wc-seg">
             <Text
-              className="chart-empty"
-              onClick={onIf(!goal, () => navigate('/pages/onboarding/index?from=nav'))}
+              className={`wc-seg-item${chartTab === 'weight' ? ' is-on' : ''}`}
+              onClick={() => setChartTab('weight')}
             >
-              {hasAnyRecord && !windowed.length
-                ? '这段时间没有体重记录，换长一点的区间能看到之前的。'
-                : goal
-                  ? '暂无体重记录，点上方「更新最新体重」开始记录'
-                  : '设置目标后开始记录体重，去设置目标 ›'}
+              体重 (kg)
             </Text>
-          )}
-        {!!weightPoints.length && (
-          <Text className="chart-note fs-mini">
-            ▲ 体重 (kg) · {spanLabel} · {weightPoints.length} 次记录{head ? '(单日数字,含水分波动;看趋势请用上面的周均值)' : ''}
-          </Text>
-        )}
-      </View>
-
-      <View className="card chart-card">
-        <View className="wc-head">
-          <Text className="fs-h1">BMI 变化曲线</Text>
-          {/* 和体重曲线同一个区间、同一个选择器 —— 两张图一起缩放,不用各调一遍 */}
+            <Text
+              className={`wc-seg-item${chartTab === 'bmi' ? ' is-on' : ''}`}
+              onClick={() => setChartTab('bmi')}
+            >
+              BMI 指数
+            </Text>
+          </View>
           <Picker
             mode="selector"
             range={BODY_SPANS.map((s) => s.label)}
@@ -223,20 +191,55 @@ export default function WeightPage() {
             <Text className="wc-span">{spanLabel} ⌄</Text>
           </Picker>
         </View>
-        {!heightCm
-          ? <Text className="chart-empty">完善身高资料后可查看 BMI 曲线（我的 → 编辑身体信息）</Text>
-          : bmiPoints.length
-            ? (
-              <LineChart
-                canvasId="bmi-curve"
-                height={180}
-                color={themedColor(THEME.warning)}
-                points={bmiPoints}
-                target={{ value: BMI_NORMAL_MAX, label: '正常上限' }}
-              />
-            )
-            : <Text className="chart-empty">{hasAnyRecord && !windowed.length ? '这段时间没有体重记录，换个区间能看到之前的。' : '暂无体重记录，记录后即可查看 BMI 变化'}</Text>}
-        {!!heightCm && <Text className="chart-note fs-mini">按当前身高计算；BMI 正常范围 {BMI_NORMAL_RANGE}（中国成人标准）</Text>}
+        {chartTab === 'weight' ? (
+          <>
+            {weightPoints.length
+              ? (
+                <LineChart
+                  canvasId="weight-curve"
+                  height={180}
+                  color={themedColor(THEME.primary)}
+                  points={weightPoints}
+                  unit="公斤"
+                  target={plan?.targetWeight != null ? { value: plan.targetWeight, label: '目标' } : null}
+                />
+              )
+              : (
+                <Text
+                  className="chart-empty"
+                  onClick={onIf(!goal, () => navigate('/pages/onboarding/index?from=nav'))}
+                >
+                  {hasAnyRecord && !windowed.length
+                    ? '这段时间没有体重记录，换长一点的区间能看到之前的。'
+                    : goal
+                      ? '暂无体重记录，点上方「更新最新体重」开始记录'
+                      : '设置目标后开始记录体重，去设置目标 ›'}
+                </Text>
+              )}
+            {!!weightPoints.length && (
+              <Text className="chart-note fs-mini">
+                ▲ 体重 (kg) · {spanLabel} · {weightPoints.length} 次记录{head ? '（看真实变化请优先看上方周均重）' : ''}
+              </Text>
+            )}
+          </>
+        ) : (
+          <>
+            {!heightCm
+              ? <Text className="chart-empty">完善身高资料后可查看 BMI 曲线（我的 → 身体资料）</Text>
+              : bmiPoints.length
+                ? (
+                  <LineChart
+                    canvasId="bmi-curve"
+                    height={180}
+                    color={themedColor(THEME.warning)}
+                    points={bmiPoints}
+                    target={{ value: BMI_NORMAL_MAX, label: '正常上限' }}
+                  />
+                )
+                : <Text className="chart-empty">{hasAnyRecord && !windowed.length ? '这段时间没有体重记录，换个区间能看到之前的。' : '暂无体重记录，记录后即可查看 BMI 变化'}</Text>}
+            {!!heightCm && <Text className="chart-note fs-mini">按当前身高计算；BMI 正常范围 {BMI_NORMAL_RANGE}（中国成人标准）</Text>}
+          </>
+        )}
       </View>
 
       <View className="card chart-card">

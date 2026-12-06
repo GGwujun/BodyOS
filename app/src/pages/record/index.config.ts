@@ -1,1 +1,5 @@
-export default definePageConfig({ navigationBarTitleText: '记录' });
+export default definePageConfig({
+  navigationStyle: 'custom',
+  navigationBarTitleText: '记录',
+  enablePullDownRefresh: true
+});

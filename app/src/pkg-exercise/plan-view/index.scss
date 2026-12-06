@@ -750,3 +750,28 @@
   .pv-tool__desc { font-size: $fs-nano; color: $color-text-secondary; }
   .pv-tool__arrow { flex-shrink: 0; font-size: $fs-body; color: $color-text-tertiary; }
 }
+
+/* V1.0 提亮肌群恢复与器材配片双入口 */
+.pv-quick-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pv-qtool {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: $color-bg-card;
+  border: 1px solid $color-border;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pv-qtool-t {
+  font-size: 13px;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+}
+.pv-qtool-s {
+  font-size: 11px;
+  color: $color-text-secondary;
+}

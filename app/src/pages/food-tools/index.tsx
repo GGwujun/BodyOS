@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View, Text, Input } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import Screen from '@/components/Screen';
+import { track } from '@/services/analytics';
 import { FOOD_LIBRARY } from '@/data/foods';
 import type { FoodEntry } from '@/data/foods';
 import './index.scss';
@@ -15,6 +16,10 @@ export default function FoodTools() {
   const [tab, setTab] = useState<'compare' | 'estimate' | 'list'>(
     initial === 'estimate' || initial === 'list' ? initial : 'compare'
   );
+
+  useEffect(() => {
+    track('tool_view', 'other', { tool: 'food_tools', tab });
+  }, [tab]);
 
   return <Screen className="ft-page">
     <View className="seg">

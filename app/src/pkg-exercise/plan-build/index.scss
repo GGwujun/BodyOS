@@ -800,3 +800,58 @@
 }
 .pb-rename-cancel { background: $color-bg-soft; color: $color-text-secondary; }
 .pb-rename-ok { background: $color-primary; color: $color-text-inverse; }
+
+/* V1.0 模版原地预览与快捷避开/星期芯片 */
+.pb-tpl-wrap {
+  border-radius: $radius-md;
+  border: 1px solid $color-border;
+  background: $color-bg-card;
+  overflow: hidden;
+  &.is-open {
+    border-color: $color-primary-border;
+  }
+  .pb-tpl {
+    border: 0;
+    border-radius: 0;
+  }
+}
+.pb-tpl-preview {
+  padding: 10px 14px 14px;
+  border-top: 1px solid $color-divider;
+  background: $color-bg-soft;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pb-tpl-pday {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pb-tpl-pday-t {
+  font-size: 12px;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.pb-tpl-pday-ex {
+  font-size: 11px;
+  color: $color-text-secondary;
+  line-height: 1.45;
+}
+.pb-tpl-use {
+  margin-top: 4px;
+  height: 38px;
+  font-size: 13px;
+  border-radius: $radius-pill;
+}
+.pb-tune-dow {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.pb-avoid-chips {
+  margin-bottom: 8px;
+}
+
+.pbuild-page .pb-item-steps {
+  flex-wrap: wrap;
+}

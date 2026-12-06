@@ -42,7 +42,7 @@ router.get('/', wrap(async (req, res) => {
   const isToday = dateStr === todayStr();
   const profile = await prisma.userProfile.findUnique({
     where: { userId },
-    select: { updatedAt: true, birthDate: true, heightCm: true, weightKg: true, gender: true, activityLevel: true, stepGoal: true }
+    select: { updatedAt: true, birthDate: true, heightCm: true, weightKg: true, gender: true, activityLevel: true, stepGoal: true, waterGoalMl: true }
   });
   // 无汇总 → 必须重算;今日且超过 TTL → 重算保持新鲜;其余直接用缓存值
   if (summaryNeedsRefresh(summary?.recalculatedAt ?? null, profile?.updatedAt ?? null, isToday, recentlyRecomputed(userId, dateStr))) {
@@ -85,7 +85,7 @@ router.get('/', wrap(async (req, res) => {
       )
     : null;
 
-  return ok(res, { ...summary, goal, profileReady: missingProfile.length === 0, missingProfile, macroTarget, stepGoal: profile?.stepGoal ?? 8000 });
+  return ok(res, { ...summary, goal, profileReady: missingProfile.length === 0, missingProfile, macroTarget, stepGoal: profile?.stepGoal ?? 8000, waterGoalMl: profile?.waterGoalMl ?? 2000 });
 }));
 
 export default router;

@@ -8,6 +8,12 @@ export const listActivities = (date: string, page = 1, pageSize = 100) =>
     url: `/activities?date=${encodeURIComponent(date)}&page=${page}&pageSize=${pageSize}`
   });
 
+/** GET /activities?from=YYYY-MM-DD&to=YYYY-MM-DD(日期区间查询:用于本周有氧打卡点与跨日运动历史) */
+export const listActivitiesRange = (from: string, to: string, page = 1, pageSize = 100) =>
+  request<PageResult<Activity>>({
+    url: `/activities?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&page=${page}&pageSize=${pageSize}`
+  });
+
 /** POST /ai/activity/parse — 自然语言解析运动 */
 export const parseActivity = (text: string) =>
   request<ActivityParseResult>({

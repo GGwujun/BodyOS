@@ -30,12 +30,23 @@ export const CreateActivitySchema = z.object({
   confidence: z.number().min(0).max(1).nullable().optional()
 });
 
-/** GET /activities?date=YYYY-MM-DD */
+/** GET /activities?date=YYYY-MM-DD 或 ?from=YYYY-MM-DD&to=YYYY-MM-DD */
 router.get('/', wrap(async (req, res) => {
-  const dateStr = (req.query.date as string) || todayStr();
-  if (!isValidDateStr(dateStr)) return err(res, 400, 'date 格式应为 YYYY-MM-DD');
+  const fromStr = req.query.from as string | undefined;
+  const toStr = req.query.to as string | undefined;
   const q = parsePage(req);
-  const where = { userId: getUserId(res), date: toDate(dateStr), deletedAt: null };
+  let dateFilter: Date | { gte: Date; lte: Date };
+  if (fromStr || toStr) {
+    const f = fromStr || toStr!;
+    const t = toStr || fromStr!;
+    if (!isValidDateStr(f) || !isValidDateStr(t)) return err(res, 400, 'from/to 格式应为 YYYY-MM-DD');
+    dateFilter = { gte: toDate(f), lte: toDate(t) };
+  } else {
+    const dateStr = (req.query.date as string) || todayStr();
+    if (!isValidDateStr(dateStr)) return err(res, 400, 'date 格式应为 YYYY-MM-DD');
+    dateFilter = toDate(dateStr);
+  }
+  const where = { userId: getUserId(res), date: dateFilter, deletedAt: null };
   const [items, total] = await Promise.all([
     prisma.activityRecord.findMany({ where, orderBy: { startedAt: 'desc' }, skip: q.skip, take: q.take }),
     prisma.activityRecord.count({ where })

@@ -141,13 +141,13 @@ export default function MeasurePage() {
   return (
     <Screen className="measure-page">
       <View className="card mc-intro">
-        <Text className="fs-h1">围度 · 体脂记录</Text>
-        <Text className="fs-caption">
-          体重只说明重了多少,围度才说明变在哪。腰围细了、臀围没动,是减脂;
-          腰围没动、上臂粗了,是增肌。围度一天能浮动一厘米上下,固定同一时间、同一位置量才有可比性。
-          体脂率不同仪器能差出好几个百分点,固定用同一台、只和自己的历史比。
+        <View className="between">
+          <Text className="fs-h1">围度与体脂</Text>
+          <Text className="mc-manage" onClick={() => setManageOpen(true)}>管理部位 ›</Text>
+        </View>
+        <Text className="fs-mini text-secondary">
+          固定同一时间与位置测量，用腰围与围度变化看清减脂或增肌进度。
         </Text>
-        <Text className="mc-manage" onClick={() => setManageOpen(true)}>不量哪个可以藏 · 想要「左上臂」自己加 ›</Text>
       </View>
 
       {failed && (

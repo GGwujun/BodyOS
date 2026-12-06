@@ -1,202 +1,344 @@
 @import '../../styles/variables.scss';
 
-/* ============ 我的页 ============ */
+/* ============ 我的主 Tab (V1.0 v2 全功能分区目录 · C-Day / A-Night) ============ */
 .profile-page {
   background: $color-bg;
-  /* 自定义导航:状态栏那一块交给页头自己铺绿 */
-  padding-top: 0;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  gap: 16px;
+  padding: 0 0 36px;
+  gap: 0;
 
-  /* 品牌 hero:深林绿渐变 + 叶子 + 一圈极淡的光晕。
-     左右/顶部超出安全边距,铺到屏幕边缘 —— 这一页的第一屏该是「你的空间」,
-     而不是一张漂在纸上的卡片 */
-  .profile-hero {
-    position: relative;
-    overflow: hidden;
-    margin: 0 (-$safe-margin);
-    padding: 0 20px 60px;
-    background: $color-hero-profile;
-    border-radius: 0 0 $radius-lg $radius-lg;
+  /* ---- 深绿胶囊安全顶栏（零顶部留白） ---- */
+  .pf-hero {
+    background: linear-gradient(158deg, #176b55 0%, #0d4537 64%, #0a3a2e 100%);
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: 34px;
+    color: #f7fbf6;
   }
-  .hero-leaves {
-    position: absolute; left: 0; top: 0;
-    width: 100%; height: auto;
-    pointer-events: none;
-  }
-  .hero-glow {
-    position: absolute;
-    right: -70px; top: -110px;
-    width: 260px; height: 260px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(169, 195, 176, .34) 0%, rgba(169, 195, 176, 0) 68%);
-    pointer-events: none;
-  }
-  .hero-glow::after {
-    content: '';
-    position: absolute;
-    left: -190px; top: 190px;
-    width: 220px; height: 220px; border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 253, 247, .10) 0%, rgba(255, 253, 247, 0) 70%);
-  }
-  /* 往下让一截:右上角还有微信胶囊,头像那一行不能从状态栏正下方起 */
-  .hero-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; margin-top: 16px; }
-  .avatar {
-    width: 64px; height: 64px; border-radius: 50%;
-    background: rgba(255, 253, 247, .94); color: $color-primary-dark;
-    display: flex; align-items: center; justify-content: center;
-    font-size: $fs-display; flex-shrink: 0;
-    box-shadow: 0 8px 20px -10px rgba(8, 34, 27, .55);
-  }
-  .hero-copy { display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; }
-  .hero-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .hero-name-row:active { opacity: .82; }
-  .user-name {
-    font-size: $fs-num; font-weight: $fw-bold; color: $color-text-inverse;
-    letter-spacing: $ls-tight;
-  }
-  .goal-pill {
-    font-size: $fs-nano; background: rgba(255, 253, 247, .18);
-    border: 1px solid rgba(255, 253, 247, .26);
-    color: $color-text-inverse; padding: 3px 9px; border-radius: $radius-pill;
-    line-height: 1.4;
-  }
-  .user-id { font-size: $fs-mini; color: rgba(255, 253, 247, .72); }
-  /* 齿轮:裸图标压在右上角,不抢名字那一行的注意力(44 的热区,别比菜单行还难点) */
-  .hero-edit {
-    flex-shrink: 0;
-    width: 44px; height: 44px;
-    display: flex; align-items: center; justify-content: center;
-    color: $color-text-inverse; font-size: 21px;
-  }
-
-  /* 悬浮统计卡(压在 hero 下沿,上半截在绿底上、下半截落在纸面上) */
-  .stat-card {
-    position: relative; z-index: 2;
-    margin: -50px 0 0;
-    background: $color-bg-card;
-    border: 1px solid $color-border;
-    border-radius: $radius-card;
+  .pf-nav {
     display: flex;
-    box-shadow: $shadow-elevated;
+    align-items: center;
   }
-  .stat {
-    flex: 1; display: flex; flex-direction: column; align-items: center;
-    padding: 17px 0 16px; gap: 7px; border-right: 1px solid $color-divider;
+  .pf-brand {
+    font-size: 15px;
+    font-weight: $fw-bold;
+    color: rgba(247, 251, 246, 0.9);
   }
-  .stat:last-child { border-right: 0; }
-  .stat-label { font-size: $fs-mini; color: $color-text-secondary; }
-  .stat-pair { display: flex; align-items: baseline; gap: 3px; }
-  .stat-value {
-    font-size: $fs-num; line-height: 1.15; font-weight: $fw-bold; color: $color-text-primary;
-    font-variant-numeric: tabular-nums; letter-spacing: $ls-tight;
+  .pf-user-row {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
-  .stat-unit { font-size: $fs-nano; color: $color-text-secondary; }
-  /* 没填的那一格不该和读数一样大 —— 「未填写」是一个状态,不是一个数 */
-  .stat-value.is-empty { font-size: $fs-caption; font-weight: $fw-regular; color: $color-text-tertiary; letter-spacing: 0; }
+  .pf-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .pf-user-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .pf-name-line {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pf-user-name {
+    font-size: 18px;
+    font-weight: $fw-bold;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pf-edit-mark {
+    font-size: 12px;
+    color: rgba(247, 251, 246, 0.72);
+  }
+  .pf-user-sub {
+    font-size: 12px;
+    color: rgba(247, 251, 246, 0.8);
+  }
+  .pf-body-pill {
+    flex-shrink: 0;
+    padding: 5px 11px;
+    border-radius: $radius-pill;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    font-size: 12px;
+    font-weight: $fw-medium;
+    color: #ffffff;
+  }
 
-  /* 菜单组:几个白卡直接摞,不再有分组标题 —— 卡与卡之间的缝就是分组 */
-  .menu-group { display: flex; flex-direction: column; gap: 8px; }
-  .menu-card {
-    background: $color-bg-card; border: 1px solid $color-border;
-    border-radius: $radius-card; overflow: hidden;
-    box-shadow: $shadow-card;
+  .pf-body {
+    margin-top: -20px;
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
-  .menu-row {
-    min-height: 58px; display: flex; align-items: center;
-    gap: 14px;
-    padding: 9px 16px;
+
+  /* ---- 压边三格身体基础白卡 ---- */
+  .pf-stat-card {
+    display: flex;
+    align-items: center;
+    padding: 14px 10px;
+    margin-bottom: 0;
+  }
+  .pf-stat-cell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .pf-stat-k { font-size: 11px; color: $color-text-secondary; }
+  .pf-stat-v {
+    font-size: 18px;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    font-variant-numeric: tabular-nums;
+  }
+  .pf-stat-u { font-size: 11px; font-weight: $fw-regular; color: $color-text-tertiary; }
+  .pf-stat-div { width: 1px; height: 26px; background: $color-divider; }
+
+  /* ---- 卡片通用头 ---- */
+  .pf-card {
+    padding: 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+  .pf-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pf-card-title { font-size: 14px; font-weight: $fw-bold; color: $color-text-primary; }
+  .pf-card-links { display: flex; align-items: center; gap: 12px; }
+  .pf-head-link { font-size: 12px; font-weight: $fw-bold; color: $color-primary-dark; }
+
+  /* ---- 目标与三定额 ---- */
+  .pf-quota-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pf-quota-cell {
+    padding: 10px 8px;
+    border-radius: 12px;
+    background: $color-bg-soft;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .pf-quota-k { font-size: 11px; color: $color-text-secondary; }
+  .pf-quota-v {
+    font-size: 13px;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---- 双强入口卡（周报 + 打卡海报） ---- */
+  .pf-dual-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .pf-dual-card {
+    padding: 13px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 0;
+  }
+  .pf-dual-t { font-size: 14px; font-weight: $fw-bold; color: $color-text-primary; }
+  .pf-dual-s { font-size: 11px; color: $color-primary-dark; }
+
+  /* ---- 4×2 工具箱直达宫格 ---- */
+  .pf-tools-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pf-tool-cell {
+    padding: 10px 4px;
+    border-radius: 12px;
+    background: $color-bg-soft;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    text-align: center;
+  }
+  .pf-tool-name { font-size: 12px; font-weight: $fw-bold; color: $color-text-primary; }
+  .pf-tool-sub { font-size: 10px; color: $color-text-tertiary; }
+
+  /* ---- 分区列表卡 ---- */
+  .pf-menu-card {
+    padding: 12px 14px 4px;
+    margin-bottom: 0;
+  }
+  .pf-sec-label {
+    display: block;
+    font-size: 12px;
+    font-weight: $fw-bold;
+    color: $color-text-secondary;
+    margin-bottom: 4px;
+  }
+  .pf-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
     border-bottom: 1px solid $color-divider;
-    transition: background .12s ease;
+    gap: 10px;
+    &.is-last { border-bottom: 0; }
   }
-  /* 客服那一行是原生 button(open-type=contact 只能由按钮触发),但长相必须是
-     同一行菜单:清掉微信按钮的灰底、圆角、行高和 ::after 描边,尺寸交给 .menu-row */
-  .menu-row--btn {
+  .pf-row--btn {
     width: 100%;
-    margin: 0;
     background: transparent;
     border: 0;
-    /* border:0 会连菜单行底下的分隔线一起清掉 —— 客服那行后面还有「关于」,
-       没有这条线,它看起来像和上一行粘成了一格 */
     border-bottom: 1px solid $color-divider;
     border-radius: 0;
-    line-height: normal;
+    line-height: 1.4;
     text-align: left;
-    font-size: inherit;
-    font-weight: inherit;
-    padding: 9px 16px;
-
+    margin: 0;
+    padding: 12px 0;
     &::after { border: 0; }
   }
-  .menu-row:active { background: $color-bg-soft; }
-  .menu-row:last-child { border-bottom: 0; }
-  .menu-icon {
-    width: 26px; height: 26px; flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    color: $color-text-primary;
-    font-size: 21px;
-  }
-  .menu-label { flex: 1; min-width: 0; color: $color-text-primary; font-size: $fs-body; font-weight: $fw-bold; }
-  .menu-value {
-    flex-shrink: 0;
-    max-width: 156px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: $fs-small; color: $color-text-secondary;
-  }
-  .menu-arrow { flex-shrink: 0; color: $color-text-tertiary; font-size: $fs-medium; }
+  .pf-row-label { flex: 1; font-size: 14px; font-weight: $fw-medium; color: $color-text-primary; }
+  .pf-row-val { font-size: 12px; color: $color-text-secondary; }
+  .pf-row-arrow { font-size: 16px; color: $color-text-tertiary; }
 
-  /* 底部弹层 */
-  .mask {
-    position: fixed; inset: 0;
-    background: $color-mask; z-index: 1000;
-    display: flex; align-items: flex-end;
+  /* ---- 底部弹层 ---- */
+  .pf-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: $color-mask;
+    display: flex;
+    align-items: flex-end;
   }
-  .edit-sheet {
-    width: 100%; background: $color-bg-card;
-    border-radius: $radius-lg $radius-lg 0 0;
-    padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
+  .pf-sheet {
+    width: 100%;
     box-sizing: border-box;
-    box-shadow: 0 -12px 40px -20px rgba(23, 43, 41, .4);
+    background: $color-bg-card;
+    border-radius: $radius-lg $radius-lg 0 0;
+    padding: 12px 18px calc(20px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
-  .sheet-handle { width: 36px; height: 4px; border-radius: $radius-pill; background: $color-fill; margin: 0 auto 16px; }
-  .sheet-title { display: block; font-size: $fs-h2; font-weight: $fw-bold; color: $color-text-primary; }
-  .body-sheet { max-height: 88vh; overflow-y: auto; }
-  .diet-help { display: block; margin: 10px 0 14px; font-size: $fs-mini; line-height: 1.6; color: $color-text-secondary; }
-  .field-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 14px 0; border-bottom: 1px solid $color-divider; font-size: $fs-caption;
+  .pf-body-sheet {
+    display: block;
+    padding: 0;
   }
-  .form-input { text-align: right; width: 150px; font-size: $fs-caption; }
-  .picker-value { color: $color-primary-dark; font-size: $fs-caption; }
-  .diet-input {
-    width: 100%; height: 120px; padding: 12px;
-    border: 1px solid $color-border; border-radius: $radius-panel;
-    background: $color-bg-soft; box-sizing: border-box; font-size: $fs-caption;
+  .pf-body-sheet__inner {
+    padding: 12px 18px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
-  .nick-input {
-    width: 100%; height: 48px; padding: 0 14px;
-    border: 1px solid $color-border; border-radius: $radius-panel;
-    background: $color-bg-soft; box-sizing: border-box; font-size: $fs-caption;
+  .pf-sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 99px;
+    background: $color-border-strong;
+    align-self: center;
+    margin-bottom: 2px;
   }
-  .diet-count { display: block; text-align: right; font-size: $fs-nano; color: $color-text-secondary; margin: 6px 0 4px; }
-  .diet-error { display: block; color: $color-danger; font-size: $fs-mini; margin-bottom: 6px; }
-  .sheet-save {
-    margin-top: 14px; height: 48px;
-    background: $color-primary !important; color: $color-text-inverse !important;
-    border-radius: $radius-md !important; font-size: $fs-medium !important; font-weight: $fw-bold !important;
+  .pf-sheet-title { font-size: 17px; font-weight: $fw-bold; color: $color-text-primary; }
+  .pf-sheet-help { font-size: 12px; color: $color-text-secondary; line-height: 1.45; }
+
+  .pf-meta-preview {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: $color-primary-bg;
+    border: 1px solid $color-primary-border;
   }
-  .edit-sheet taro-button-core.sheet-cancel, .edit-sheet button.sheet-cancel {
-    margin-top: 10px; height: 46px;
-    color: $color-text-secondary; background: $color-bg-soft;
-    border-radius: $radius-md !important; font-size: $fs-medium !important;
+  .pf-meta-cell { display: flex; flex-direction: column; gap: 2px; }
+  .pf-meta-k { font-size: 11px; color: $color-text-secondary; }
+  .pf-meta-v { font-size: 15px; font-weight: $fw-bold; color: $color-primary-dark; font-variant-numeric: tabular-nums; }
+
+  .pf-field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid $color-divider;
+    gap: 10px;
   }
+  .pf-field-lbl { font-size: 13px; color: $color-text-primary; flex-shrink: 0; }
+  .pf-field-ctrl { display: flex; align-items: center; gap: 8px; }
+  .pf-picker-val {
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: $color-bg-soft;
+    font-size: 13px;
+    color: $color-text-primary;
+  }
+  .pf-form-input {
+    width: 120px;
+    text-align: right;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: $color-bg-soft;
+    font-size: 14px;
+    color: $color-text-primary;
+  }
+  .pf-clear-link { font-size: 12px; color: $color-text-secondary; }
+  .pf-diet-input {
+    width: 100%;
+    min-height: 88px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+    color: $color-text-primary;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .pf-diet-count { align-self: flex-end; font-size: 11px; color: $color-text-tertiary; }
+  .pf-nick-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+    color: $color-text-primary;
+    font-size: 15px;
+    box-sizing: border-box;
+  }
+  .pf-error { font-size: 12px; color: $color-danger; }
+  .pf-sheet-btn { height: 44px; border-radius: $radius-pill; margin-top: 4px; }
+  .pf-sheet-cancel { height: 40px; border-radius: $radius-pill; }
 }
 
-@media (min-width: 600px) { .profile-page { max-width: 430px; margin: 0 auto; } }
-
-/* ---- 深色模式:hero 渐变换成亮苔绿后,上面的米白胶囊/小字翻成近墨 ---- */
 @media (prefers-color-scheme: dark) {
-  .profile-page .goal-pill {
-    background: rgba(13, 33, 26, .14);
-    border-color: rgba(13, 33, 26, .24);
+  .profile-page {
+    .pf-hero {
+      background: linear-gradient(158deg, #0d2b22 0%, #071612 100%);
+    }
   }
-  .profile-page .user-id { color: rgba(13, 33, 26, .72); }
 }
