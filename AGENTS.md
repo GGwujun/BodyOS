@@ -34,9 +34,12 @@
 1. **双轨主题 Token（禁止裸色值）**：
    - 日间 **C-Day**（薄荷灰白底 `#F4F7F4` + 纯白卡 `#FFFFFF` + 深林绿 `#0E7A5D`）与夜间 **A-Night**（石墨底 `#0B120F` + 深墨卡 `#131D19` + 荧光翡翠 `#35E0A1`）。
    - 页面样式必须取自 `app/src/styles/variables.scss` 与 `tokens.scss`；原生导航与 `tabBar` 必须同步维护 `app/src/theme.json`。
-2. **胶囊安全区与底栏避让**：
-   - 自定义导航页（`navigationStyle: 'custom'`）右上角必须预留 `87×32px` 微信原生胶囊避让区，严禁放置右上角图标。
-   - 吸底栏与弹层必须抬高 `env(safe-area-inset-bottom)`；主 Tab 页弹层须配合 `useTabBarMask`。
+2. **微信右上角胶囊安全区与底栏避让（绝对红线）**：
+   - 微信小程序右上角永远固定悬浮官方胶囊按钮（转发/关闭），**全站任何页面、全屏抽屉或吸顶条严禁在顶栏右上角放置任何功能按钮、关闭叉号或图标**（所有页面级次要操作一律下沉至标题下一行或卡片头部）。
+   - 自定义导航页（`navigationStyle: 'custom'`）必须通过 `Taro.getMenuButtonBoundingClientRect()` 动态读取胶囊真实 `top / height / left`（严禁写死固定像素，以兼容各款 iPhone 灵动岛与安卓异形屏），确保左侧标题/返回区右边界 `<= menuRect.left - 12px`。
+   - 原生导航页（默认 `navigationStyle: 'default'`）直接复用微信原生返回箭头与标题，不在页面顶部重画一套假顶栏。
+   - 吸底栏与弹层必须抬高 `env(safe-area-inset-bottom)`；若底部弹层高度接近全屏，其顶部最高不得超过胶囊下沿（`menuRect.bottom + 8px`）；主 Tab 页弹层须配合 `useTabBarMask`。
+   - **保留运动核心视觉资产**：施工动作库（`library`）、点选肌肉（`muscle-explore`）与肌群恢复（`muscles`）时，必须 100% 保留现网 1,324 张真实动作 GIF 动图（含版权署名）与 `BodyMap.tsx` 正背面精细解剖多边形 Canvas 图，严禁简化为文字块或示意小人。
 3. **Taro / 小程序高频避坑规则**：
    - **弹层滚动**：底部弹层根滚动节点必须用 `<ScrollView scrollY>`，且 `flex / gap` 布局必须写在内部 `__inner` 容器上。
    - **条件事件**：严禁写 `onClick={cond ? fn : undefined}`，必须使用 `@/utils/taro-events` 的 `onIf(cond, fn)`，防止触发 Taro 子树事件丢失 Bug。
