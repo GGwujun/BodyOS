@@ -3,16 +3,28 @@ import { Button, Canvas, Text, View } from '@tarojs/components';
 import Taro, { useShareAppMessage, useShareTimeline } from '@tarojs/taro';
 import { Replay } from '@taroify/icons';
 import Screen from '@/components/Screen';
-import { todayStr } from '@/utils/date';
+import { todayStr, addDays } from '@/utils/date';
 import { mediaUrl } from '@/utils/media';
 import { toast } from '@/utils/ui';
 import { track } from '@/services/analytics';
 import { getDailySummary } from '@/services/summary';
+import { getTrends, type TrendResult } from '@/services/trends';
 import { getDailyQuote, getWxacode } from '@/services/dailyQuote';
 import { pickFallbackQuote } from '@/constants/dailyQuotes';
 import { dailyVerdict, type DailyVerdict, type VerdictTraining } from '@/engine/dailyVerdict';
 import { loadLogs } from '../engine/store';
-import { drawQuote, drawReport, DAILY_H, DAILY_W, CARD_STYLES, CARD_STYLE_KEYS, type CardImages, type Ctx2D } from '../engine/daily-card';
+import {
+  drawQuote,
+  drawReport,
+  drawStage30,
+  DAILY_H,
+  DAILY_W,
+  CARD_STYLES,
+  CARD_STYLE_KEYS,
+  type CardImages,
+  type Ctx2D,
+  type Stage30CardData
+} from '../engine/daily-card';
 import forestBg from '../engine/assets/daily-bg-forest.jpg';
 import paperBg from '../engine/assets/daily-bg-paper.jpg';
 import type { DailySummary } from '@/services/types';
@@ -72,6 +84,53 @@ function verdictOf(today: string, s: DailySummary | null): DailyVerdict {
   });
 }
 
+function buildStage30Data(today: string, t: TrendResult | null, recordDays: number): Stage30CardData {
+  const since = addDays(today, -29);
+  const strengthCount = loadLogs().filter((l) => l.date >= since && l.date <= today).length;
+  const cardioCount = t?.cardio?.count ?? 0;
+  const totalWorkouts = strengthCount + cardioCount;
+
+  const targetKcal = t?.macroTarget?.calories ?? 0;
+  const foodDays = (t?.summaries ?? []).filter((d) => d.intakeCalories > 0);
+  const okKcalDays = targetKcal > 0
+    ? foodDays.filter((d) => Math.abs(d.intakeCalories - targetKcal) / targetKcal <= 0.15).length
+    : 0;
+
+  const wc = t?.stats?.weightChange;
+  const weightVal = wc != null ? `${wc > 0 ? '+' : ''}${wc.toFixed(1)} kg` : '记录中';
+  const waistC = t?.stats?.waistChange;
+  const waistVal = waistC != null ? `${waistC > 0 ? '+' : ''}${waistC.toFixed(1)} cm` : '待测量';
+
+  const days30 = t?.stats?.recordDays ?? foodDays.length;
+  const headline = wc != null && wc <= -0.5
+    ? '30 天稳步减重'
+    : totalWorkouts >= 8
+      ? '30 天持续运动'
+      : '30 天数据阶段小结';
+
+  const summaryLine = days30 > 0
+    ? `近 30 天累计记录 ${days30} 天，完成 ${totalWorkouts} 次运动，用真实数据看见自己的变化。`
+    : '开始记录近 30 天的饮食、体重与运动，让每一次坚持都有迹可循。';
+
+  return {
+    dateLabel: `${since.slice(5).replace('-', '.')} – ${today.slice(5).replace('-', '.')}`,
+    headline,
+    cells: [
+      { label: '30 天体重变化', value: weightVal, unit: wc != null ? '首末两次称重对比' : '记满 2 次即可对比', tone: wc != null ? 'ok' : 'neutral' },
+      { label: '30 天腰围变化', value: waistVal, unit: waistC != null ? '围度记录对比' : '去记围度自动统计', tone: waistC != null ? 'ok' : 'neutral' },
+      { label: '累计运动次数', value: `${totalWorkouts} 次`, unit: `力量 ${strengthCount} · 有氧 ${cardioCount}`, tone: totalWorkouts > 0 ? 'sky' : 'neutral' },
+      {
+        label: '热量达标天数',
+        value: targetKcal > 0 && foodDays.length > 0 ? `${okKcalDays}/${foodDays.length} 天` : `${days30} 天`,
+        unit: targetKcal > 0 ? '±15% 目标区间内' : '累计有效记录天数',
+        tone: days30 > 0 ? 'ok' : 'neutral'
+      }
+    ],
+    summaryLine,
+    recordDays
+  };
+}
+
 /**
  * 每日分享卡 —— 发到朋友圈/群里的那张图。不挑模版:进来随机开一张
  *   (内容:成绩单 = 今天目的达到没有 / 金句 = 圈外人看得懂的扎心一句 × 板式:墨绿刊/暖纸手账/极简白),
@@ -80,32 +139,39 @@ function verdictOf(today: string, s: DailySummary | null): DailyVerdict {
  */
 export default function DailySharePage() {
   const today = useRef(todayStr()).current;
-  /* 这页本身就挂着「发给朋友」的大按钮(发图);右上角菜单的口子给的是**链接**转发,
-     两条路都通,人从哪儿分享都行 */
-  useShareAppMessage(() => ({ title: '轻身记 · 记录，是改变的开始', path: '/pages/home/index' }));
-  useShareTimeline(() => ({ title: '轻身记 · 记录，是改变的开始' }));
+  const [tab, setTab] = useState<'daily' | 'stage30'>('daily');
+  useShareAppMessage(() => ({
+    title: tab === 'stage30' ? '轻身记 · 我的近 30 天身体变化记录' : '轻身记 · 记录，是改变的开始',
+    path: `/pages/home/index?ref=${tab === 'stage30' ? 'stage_share' : 'daily_share'}`
+  }));
+  useShareTimeline(() => ({
+    title: tab === 'stage30' ? '轻身记 · 我的近 30 天身体变化记录' : '轻身记 · 记录，是改变的开始'
+  }));
   const [pick, setPick] = useState<CardPick>(() => randomPick());
   const [tmp, setTmp] = useState('');
   const [ready, setReady] = useState(false);
-  const [spin, setSpin] = useState(false); // 「换一换」点一下图标转半圈,200ms 转回来
-  // 数据只拼一次,模板切换只重画;图片对象也缓存住,切模板不再重新下载
+  const [spin, setSpin] = useState(false);
   const pack = useRef<{
     verdict: DailyVerdict;
     quote: { text: string; sub: string };
     recordDays: number;
+    stage30: Stage30CardData | null;
   } | null>(null);
   const imgs = useRef<CardImages>({});
   const qrUrl = useRef('');
+  const stageQrUrl = useRef('');
+  const stageQrImg = useRef<unknown>(undefined);
 
   useEffect(() => {
     track('daily_share_view', 'other');
     let alive = true;
     (async () => {
-      // 三路数据各败各的:接口挂了卡也要出得来(金句走本地兜底,码画圆章)
-      const [summaryR, quoteR, qrR] = await Promise.allSettled([
+      const [summaryR, quoteR, qrR, trendsR, stageQrR] = await Promise.allSettled([
         getDailySummary(today),
         getDailyQuote(today),
-        getWxacode('daily')
+        getWxacode('daily'),
+        getTrends(30),
+        getWxacode('ref_stage')
       ]);
       if (!alive) return;
       const summary = summaryR.status === 'fulfilled' ? summaryR.value : null;
@@ -114,13 +180,19 @@ export default function DailySharePage() {
         quoteR.status === 'fulfilled' && quoteR.value?.quote?.text
           ? { text: quoteR.value.quote.text, sub: quoteR.value.quote.sub }
           : { text: fallback.text, sub: fallback.sub };
+      const recordDays = quoteR.status === 'fulfilled' ? quoteR.value.recordDays : 0;
+      const trends30 = trendsR.status === 'fulfilled' ? trendsR.value : null;
       pack.current = {
         verdict: verdictOf(today, summary),
         quote,
-        recordDays: quoteR.status === 'fulfilled' ? quoteR.value.recordDays : 0
+        recordDays,
+        stage30: buildStage30Data(today, trends30, recordDays)
       };
       if (qrR.status === 'fulfilled' && qrR.value?.url) {
         qrUrl.current = mediaUrl(qrR.value.url);
+      }
+      if (stageQrR.status === 'fulfilled' && stageQrR.value?.url) {
+        stageQrUrl.current = mediaUrl(stageQrR.value.url);
       }
       setReady(true);
     })();
@@ -129,10 +201,9 @@ export default function DailySharePage() {
 
   useEffect(() => {
     if (!ready || !pack.current) return;
-    // 等画布节点就绪再画:首帧 query 拿不到 node 是常见坑
     const timer = setTimeout(paint, 60);
     return () => clearTimeout(timer);
-  }, [ready, pick]);
+  }, [ready, pick, tab]);
 
   /** canvas 的 Image 是异步加载的;失败返回 null,让绘制层走兜底 */
   const loadImg = (canvas: CanvasNode, src: string): Promise<unknown> =>
@@ -160,13 +231,22 @@ export default function DailySharePage() {
       if (qrUrl.current && imgs.current.qr === undefined) {
         imgs.current.qr = await loadImg(canvas, qrUrl.current);
       }
+      if (stageQrUrl.current && stageQrImg.current === undefined) {
+        stageQrImg.current = await loadImg(canvas, stageQrUrl.current);
+      }
       // AI 背景同样只加载一次;哪张失败哪张不传,引擎自己退回纯代码画
       if (imgs.current.bg === undefined) imgs.current.bg = {};
       if (imgs.current.bg.forest === undefined) imgs.current.bg.forest = await loadImg(canvas, forestBg);
       if (imgs.current.bg.paper === undefined) imgs.current.bg.paper = await loadImg(canvas, paperBg);
 
       const style = CARD_STYLES[pick.style];
-      if (pick.mode === 'report') {
+      if (tab === 'stage30' && data.stage30) {
+        const stageImgs: CardImages = {
+          bg: imgs.current.bg,
+          qr: stageQrImg.current ?? imgs.current.qr
+        };
+        drawStage30(ctx as unknown as Ctx2D, data.stage30, stageImgs, style);
+      } else if (pick.mode === 'report') {
         drawReport(ctx as unknown as Ctx2D, { dateLabel: dateLabel(today), verdict: data.verdict, recordDays: data.recordDays }, imgs.current, style);
       } else {
         drawQuote(ctx as unknown as Ctx2D, { dateLabel: dateLabel(today), quote: data.quote, recordDays: data.recordDays }, imgs.current, style);
@@ -214,17 +294,38 @@ export default function DailySharePage() {
     });
   };
 
-  /** 换一换:从其余 5 种组合里抽,只重画 canvas —— 数据和图片对象都是缓存住的,不重拉 */
+  const switchTab = (next: 'daily' | 'stage30') => {
+    if (next === tab) return;
+    setTab(next);
+    if (next === 'stage30') track('daily_share_stage_view', 'other');
+  };
+
+  /** 换一换:从其余板式/内容里抽,只重画 canvas */
   const shuffle = () => {
     if (!tmp) { toast('图片还在生成,稍等一下'); return; }
-    track('daily_share_shuffle', 'other');
+    track('daily_share_shuffle', 'other', { tab });
     setSpin(true);
     setTimeout(() => setSpin(false), 200);
-    setPick(randomPick(pick));
+    if (tab === 'stage30') {
+      const idx = CARD_STYLE_KEYS.indexOf(pick.style);
+      const nextStyle = CARD_STYLE_KEYS[(idx + 1) % CARD_STYLE_KEYS.length];
+      setPick({ ...pick, style: nextStyle });
+    } else {
+      setPick(randomPick(pick));
+    }
   };
 
   return (
     <Screen className="ds-page">
+      <View className="ds-seg">
+        <Text className={`ds-seg-item${tab === 'daily' ? ' is-on' : ''}`} onClick={() => switchTab('daily')}>
+          今日打卡
+        </Text>
+        <Text className={`ds-seg-item${tab === 'stage30' ? ' is-on' : ''}`} onClick={() => switchTab('stage30')}>
+          近 30 天成果
+        </Text>
+      </View>
+
       <View className="card ds-stage">
         <Canvas type="2d" id="daily-card" className="ds-canvas" />
         {!tmp && <Text className="fs-mini text-secondary ds-hint">图片生成中…</Text>}

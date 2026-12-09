@@ -7,7 +7,7 @@ import { trainingApi } from '@/services';
 import { track } from '@/services/analytics';
 import { todayStr } from '@/utils/date';
 import {
-  TIME_CHOICES, hasLocalReminder, hhmmText, loadReminder, saveReminder, saveReminderServer, type ReminderSettings
+  EVENING_TIME_CHOICES, TIME_CHOICES, hasLocalReminder, hhmmText, loadReminder, saveReminder, saveReminderServer, type ReminderSettings
 } from '@/utils/reminder';
 import { toast } from '@/utils/ui';
 import { nudgeFor, NUDGE_TONES, NUDGE_TONE_DESC, NUDGE_TONE_ZH, gapText } from '../engine/nudge';
@@ -32,7 +32,9 @@ async function pushToServer(next: ReminderSettings): Promise<{ ok: boolean; dto?
       time: next.time,
       tone: next.tone,
       nudge: next.nudge,
-      tzOffsetMin: next.tzOffsetMin
+      tzOffsetMin: next.tzOffsetMin,
+      eveningEnabled: next.eveningEnabled,
+      eveningTime: next.eveningTime
     });
     return { ok: true, dto };
   } catch {
@@ -91,7 +93,13 @@ export default function ReminderPage() {
           }
         } else {
           // 换手机/重装:本机一片空白,这时服务器上那份才是用户最后的样子
-          setS(saveReminder({ enabled: dto.enabled, tone: dto.tone, time: dto.time }));
+          setS(saveReminder({
+            enabled: dto.enabled,
+            tone: dto.tone,
+            time: dto.time,
+            eveningEnabled: dto.eveningEnabled ?? false,
+            eveningTime: dto.eveningTime ?? '20:30'
+          }));
         }
       } catch {
         setOnline(false);
@@ -150,6 +158,41 @@ export default function ReminderPage() {
       } catch {
         toast('授权拿到了,但没存上,稍后再开一次');
       }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleEvening = async (v: boolean) => {
+    if (busy) return;
+    if (!v) {
+      await apply({ eveningEnabled: false });
+      return;
+    }
+    if (!tmplId) {
+      toast('后台还没配提醒模板，暂时无法发送微信消息');
+      return;
+    }
+    setBusy(true);
+    try {
+      let accepted = 0;
+      if (grants <= 0) {
+        accepted = await askSubscribe();
+        if (!accepted) {
+          toast('没拿到微信授权，消息发不出来');
+          return;
+        }
+      }
+      await apply({ eveningEnabled: true });
+      if (accepted > 0) {
+        const dto = await trainingApi.grantReminder(accepted).catch(() => null);
+        if (dto) {
+          setGrants(dto.grants);
+          remember(dto);
+        }
+      }
+      track('reminder_evening_toggle', 'other', { enabled: true });
+      toast('已开启晚间未记轻提醒');
     } finally {
       setBusy(false);
     }
@@ -279,9 +322,38 @@ export default function ReminderPage() {
           <Switch checked={s.nudge} color={themedColor(THEME.primary)} onChange={(e) => void apply({ nudge: e.detail.value })} />
         </View>
 
-        {online && tmplId && s.enabled ? (
+        <View className="rm-row rm-row--sub">
+          <View className="rm-row-text">
+            <Text className="rm-row-title">晚间未记轻提醒</Text>
+            <Text className="fs-mini text-secondary">
+              仅在今天 0 条饮食且 0 条体重时提醒；今天已记过则静默跳过，不消耗提醒额度
+            </Text>
+          </View>
+          <Switch
+            checked={s.eveningEnabled}
+            disabled={!online || !tmplId || busy}
+            color={themedColor(THEME.primary)}
+            onChange={(e) => void toggleEvening(e.detail.value)}
+          />
+        </View>
+
+        {online && tmplId && s.eveningEnabled ? (
+          <View className="rm-time">
+            <Text className="rm-row-title">晚间提醒时间</Text>
+            <Picker
+              mode="selector"
+              range={EVENING_TIME_CHOICES}
+              value={Math.max(0, EVENING_TIME_CHOICES.indexOf(s.eveningTime))}
+              onChange={(e) => void apply({ eveningTime: EVENING_TIME_CHOICES[Number(e.detail.value)] ?? s.eveningTime })}
+            >
+              <View className="rm-picker">{hhmmText(s.eveningTime)}</View>
+            </Picker>
+          </View>
+        ) : null}
+
+        {online && tmplId && (s.enabled || s.eveningEnabled) ? (
           <Button className="btn btn--secondary btn--block rm-grant" loading={busy} disabled={busy} onClick={addGrant}>
-            再领一条提醒额度
+            再领一条提醒额度（当前剩 {grants} 条）
           </Button>
         ) : null}
       </View>

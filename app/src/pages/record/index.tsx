@@ -6,7 +6,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { useTabBarMask } from '@/hooks/useTabBarMask';
 import { RoutePath } from '@/constants/routes';
 import {
-  activityApi, bodyApi, dataSourceApi, foodApi, sleepApi, summaryApi, waterApi
+  activityApi, bodyApi, dataSourceApi, foodApi, mealComboApi, sleepApi, summaryApi, waterApi
 } from '@/services';
 import type { BodyMeasurement, FoodItem, FoodLog } from '@/services/types';
 import { track } from '@/services/analytics';
@@ -22,6 +22,7 @@ import { navigate } from '@/utils/nav';
 import WeightSheet from '@/components/WeightSheet';
 import WaterQuickAdd from '@/components/WaterQuickAdd';
 import CardioQuickAdd from '@/components/CardioQuickAdd';
+import ReminderTopUpBar from '@/components/ReminderTopUpBar';
 import './index.scss';
 
 type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
@@ -135,6 +136,13 @@ export default function Record() {
 
   useDidShow(() => {
     track('record_view', 'record');
+    try {
+      const jump = Taro.getStorageSync('bodyos.record.jumpDate') as string;
+      if (jump && /^\d{4}-\d{2}-\d{2}$/.test(jump)) {
+        Taro.removeStorageSync('bodyos.record.jumpDate');
+        selectDate(jump);
+      }
+    } catch { /* ignore */ }
     refreshAll();
   });
 
@@ -228,6 +236,26 @@ export default function Record() {
       refreshAll();
     } catch {
       toast('删除失败，请重试', 'error');
+    }
+  };
+
+  const handleSaveMealAsCombo = async (meal: Meal) => {
+    const allItems = logsByMeal(meal).flatMap((l) => l.items);
+    if (!allItems.length) return;
+    const res = await Taro.showModal({
+      title: '存为固定套餐',
+      placeholderText: `例如：减脂${MEAL_LABEL[meal]}`,
+      editable: true,
+      confirmText: '保存'
+    } as Parameters<typeof Taro.showModal>[0]) as { confirm: boolean; content?: string };
+    if (!res.confirm) return;
+    const name = (res.content || '').trim() || `我的${MEAL_LABEL[meal]}套餐`;
+    try {
+      await mealComboApi.createCombo({ name, mealHint: meal, items: allItems });
+      track('meal_combo_save', 'record', { name, meal, count: allItems.length, from: 'record' });
+      toast(`已存为「${name}」，下次记餐 1 键套用`);
+    } catch (e) {
+      toast((e as { message?: string })?.message || '保存失败', 'error');
     }
   };
 
@@ -382,6 +410,7 @@ export default function Record() {
       </View>
 
       <View className="rc-body">
+        {isToday && logsByMeal('dinner').length > 0 && <ReminderTopUpBar source="dinner" />}
         {/* ---------- 主区 1：三餐记录（内嵌快记 + 展开明细 + 照昨天记） ---------- */}
         <View className="rc-card">
           <View className="rc-card-head">
@@ -677,8 +706,13 @@ export default function Record() {
                     </View>
                   </View>
                 ))}
-                <View className="rc-sheet-cta" onClick={() => { const m = mealModal; setMealModal(null); goFood(m); }}>
-                  <Text>+ 继续补加{MEAL_LABEL[mealModal]}</Text>
+                <View className="rc-sheet-acts">
+                  <View className="rc-sheet-sub" onClick={() => void handleSaveMealAsCombo(mealModal)}>
+                    <Text>存为固定套餐</Text>
+                  </View>
+                  <View className="rc-sheet-cta" onClick={() => { const m = mealModal; setMealModal(null); goFood(m); }}>
+                    <Text>+ 继续补加{MEAL_LABEL[mealModal]}</Text>
+                  </View>
                 </View>
               </View>
             </ScrollView>

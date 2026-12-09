@@ -168,3 +168,92 @@
 .fd-today-head { display: block; margin-top: 10px; }
 
 /* ai-card 的深色底原来在这儿手写 —— 收进 $color-info-* 后自动翻,整块撤掉 */
+
+/* v1.3.0 我的固定套餐横滑卡 */
+.fd-combo-box {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fd-combo-title {
+  font-size: 14px;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.fd-combo-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+.fd-combo-row {
+  display: inline-flex;
+  gap: 8px;
+}
+.fd-combo-card {
+  width: 164px;
+  flex-shrink: 0;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: $color-bg-soft;
+  border: 1px solid $color-primary-border;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+}
+.fd-combo-name {
+  font-size: 13px;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fd-combo-del {
+  font-size: 15px;
+  color: $color-text-tertiary;
+  padding: 0 4px;
+}
+.fd-combo-items {
+  font-size: 11px;
+  color: $color-text-secondary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fd-combo-kcal {
+  font-size: 12px;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+  font-variant-numeric: tabular-nums;
+}
+.fd-combo-btn {
+  margin-top: 3px;
+  height: 28px;
+  border-radius: 8px;
+  background: $color-primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fd-combo-btn__t {
+  font-size: 11px;
+  font-weight: $fw-bold;
+  color: #ffffff;
+}
+.fd-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+.fd-save-combo-btn {
+  flex: 0.9;
+  height: 44px;
+  border-radius: $radius-pill;
+  font-size: 13px;
+}
+.fd-save-main-btn {
+  flex: 1.4;
+  height: 44px;
+  border-radius: $radius-pill;
+  font-size: 14px;
+}

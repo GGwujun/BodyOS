@@ -670,3 +670,27 @@
   font-size: $fs-mini;
   color: $color-text-secondary;
 }
+
+/* v1.3.0 餐次明细底部双操作按钮 */
+.record-v1 .rc-sheet-acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.record-v1 .rc-sheet-sub {
+  flex: 0.9;
+  height: 42px;
+  border-radius: $radius-pill;
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.record-v1 .rc-sheet-acts .rc-sheet-cta {
+  flex: 1.3;
+  margin-top: 0;
+}

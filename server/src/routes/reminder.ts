@@ -36,7 +36,10 @@ export const ReminderSchema = z.object({
   tone: z.enum(TONES),
   nudge: z.boolean(),
   /** 相对 UTC 的分钟数(东八区 480);范围是 UTC-14 ~ UTC+14 */
-  tzOffsetMin: z.number().int().min(-840).max(840)
+  tzOffsetMin: z.number().int().min(-840).max(840),
+  /** 晚间未记轻提醒(可选,老客户端不传默认保持原值或关闭) */
+  eveningEnabled: z.boolean().optional(),
+  eveningTime: z.string().regex(TIME_RE, '晚间提醒时间要写成 HH:mm').optional()
 });
 
 export const GrantSchema = z.object({
@@ -54,6 +57,12 @@ export interface ReminderDto {
   grants: number;
   /** 最后一次发出的用户本地日期 */
   lastSentOn: string | null;
+  /** 晚间未记轻提醒开关 */
+  eveningEnabled: boolean;
+  /** 晚间未记轻提醒时间(默认 20:30) */
+  eveningTime: string;
+  /** 晚间提醒最后一次发出日期 */
+  eveningLastSentOn: string | null;
   /**
    * 订阅消息模板 id —— 客户端必须拿到它才能调 requestSubscribeMessage 申请授权,
    * 所以这里要下发(它不是密钥,小程序端本来就要用)。空串 = 后台还没配,
@@ -63,7 +72,18 @@ export interface ReminderDto {
 }
 
 export function toDto(
-  row: { enabled: boolean; time: string; tone: string; nudge: boolean; tzOffsetMin: number; grants: number; lastSentOn: string | null } | null
+  row: {
+    enabled: boolean;
+    time: string;
+    tone: string;
+    nudge: boolean;
+    tzOffsetMin: number;
+    grants: number;
+    lastSentOn: string | null;
+    eveningEnabled?: boolean;
+    eveningTime?: string;
+    eveningLastSentOn?: string | null;
+  } | null
 ): ReminderDto {
   return {
     enabled: row?.enabled ?? false,
@@ -73,6 +93,9 @@ export function toDto(
     tzOffsetMin: row?.tzOffsetMin ?? 480,
     grants: row?.grants ?? 0,
     lastSentOn: row?.lastSentOn ?? null,
+    eveningEnabled: row?.eveningEnabled ?? false,
+    eveningTime: row?.eveningTime ?? '20:30',
+    eveningLastSentOn: row?.eveningLastSentOn ?? null,
     tmplId: env.wechatTmplTraining
   };
 }
@@ -112,8 +135,26 @@ router.put('/', wrap(async (req, res) => {
   const userId = getUserId(res);
   const prev = await prisma.trainingReminder.findUnique({ where: { userId } });
   const d = parsed.data;
-  const lastSentOn = nextLastSentOn(prev?.lastSentOn ?? null, d, Date.now());
-  const data = { ...d, lastSentOn };
+  const nowMs = Date.now();
+  const lastSentOn = nextLastSentOn(prev?.lastSentOn ?? null, d, nowMs);
+  const eveningEnabled = d.eveningEnabled ?? prev?.eveningEnabled ?? false;
+  const eveningTime = d.eveningTime ?? prev?.eveningTime ?? '20:30';
+  const eveningLastSentOn = nextLastSentOn(
+    prev?.eveningLastSentOn ?? null,
+    { enabled: eveningEnabled, time: eveningTime, tzOffsetMin: d.tzOffsetMin },
+    nowMs
+  );
+  const data = {
+    enabled: d.enabled,
+    time: d.time,
+    tone: d.tone,
+    nudge: d.nudge,
+    tzOffsetMin: d.tzOffsetMin,
+    lastSentOn,
+    eveningEnabled,
+    eveningTime,
+    eveningLastSentOn
+  };
 
   const row = await prisma.trainingReminder.upsert({
     where: { userId },

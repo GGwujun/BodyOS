@@ -26,6 +26,7 @@ model User {
   goals         Goal[]
   foodLogs      FoodLog[]
   customFoods   CustomFood[]
+  mealCombos    MealCombo[]
   activities    ActivityRecord[]
   summaries     DailySummary[]
   measurements  BodyMeasurement[]
@@ -132,6 +133,27 @@ model CustomFood {
   /// 同名同份量只留一条:再存就是改(按最新那次核对过的数字来)
   @@unique([userId, name, amount])
   @@index([userId, createdAt])
+}
+
+
+/// 我的固定套餐（v1.3.0）—— 把一顿常吃的多道菜存成一键复用组合
+model MealCombo {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  mealHint      String?
+  items         Json
+  totalCalories Float
+  proteinG      Float    @default(0)
+  carbG         Float    @default(0)
+  fatG          Float    @default(0)
+  useCount      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([userId, useCount, updatedAt])
 }
 
 model ActivityRecord {
@@ -369,6 +391,9 @@ model TrainingReminder {
   /// 最后一次发出提醒的**用户本地日期**(YYYY-MM-DD),一天最多一条
   lastSentOn  String?
   lastSentAt  DateTime?
+  eveningEnabled    Boolean  @default(false)
+  eveningTime       String   @default("20:30")
+  eveningLastSentOn String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -419,4 +444,17 @@ model DailyQuote {
   /// 轮换顺序,小的在前
   sort      Int      @default(0)
   createdAt DateTime @default(now())
+}
+
+/// 分享给好友的训练计划快照(8 位短码,好友免注册可直接预览并一键导入)
+model SharedPlan {
+  code        String   @id
+  creatorId   String
+  title       String
+  summary     String
+  payload     Json
+  importCount Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([creatorId, createdAt])
 }

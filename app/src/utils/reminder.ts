@@ -42,6 +42,10 @@ export interface ReminderSettings {
   nudge: boolean;
   /** 相对 UTC 的分钟数(东八区 = 480) */
   tzOffsetMin: number;
+  /** 晚间未记轻提醒(仅今天 0 饮食且 0 体重时发,已记静默跳过不耗额度) */
+  eveningEnabled: boolean;
+  /** 晚间未记轻提醒时间(默认 20:30) */
+  eveningTime: string;
 }
 
 /* ---------------- 服务端下发的那一份(模板 id + 剩余额度) ---------------- */
@@ -96,7 +100,38 @@ export function needsReminderTopUp(
   settings: ReminderSettings = loadReminder(),
   server: ReminderServerState = loadReminderServer()
 ): boolean {
-  return settings.enabled && !!server.tmplId && server.grants <= 0;
+  return (settings.enabled || settings.eveningEnabled) && !!server.tmplId && server.grants <= 0;
+}
+
+const K_SOFT_TOPUP_SEEN = 'bodyos.reminder.topup_seen';
+
+/**
+ * 完课/晚餐记完后的轻续航提示条判定:
+ * - 用户已开启训练提醒或晚间未记提醒;
+ * - 服务端已配置模板且剩余额度 <= 1;
+ * - 距上次关闭或续领已超过 7 天(避免反复打扰)。
+ */
+export function shouldShowSoftTopUp(
+  today: string,
+  settings: ReminderSettings = loadReminder(),
+  server: ReminderServerState = loadReminderServer()
+): boolean {
+  if (!(settings.enabled || settings.eveningEnabled)) return false;
+  if (!server.tmplId || server.grants > 1) return false;
+  try {
+    const last = String(Taro.getStorageSync(K_SOFT_TOPUP_SEEN) || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(last)) {
+      const diffMs = new Date(`${today}T00:00:00`).getTime() - new Date(`${last}T00:00:00`).getTime();
+      if (Number.isFinite(diffMs) && diffMs < 7 * 86400000) return false;
+    }
+  } catch { /* ignore */ }
+  return true;
+}
+
+export function markSoftTopUpSeen(today: string): void {
+  try {
+    Taro.setStorageSync(K_SOFT_TOPUP_SEEN, today);
+  } catch { /* ignore */ }
 }
 
 export const DEFAULT_REMINDER: ReminderSettings = {
@@ -104,11 +139,14 @@ export const DEFAULT_REMINDER: ReminderSettings = {
   time: '20:00',
   tone: DEFAULT_TONE,
   nudge: true,
-  tzOffsetMin: 480
+  tzOffsetMin: 480,
+  eveningEnabled: false,
+  eveningTime: '20:30'
 };
 
 /** 提醒时刻的候选项。健身房的现实:早上练的人要早提醒,晚上练的人八点提醒等于催他出门 */
 export const TIME_CHOICES = ['07:00', '08:00', '12:00', '17:00', '19:00', '20:00', '21:00', '22:00'];
+export const EVENING_TIME_CHOICES = ['19:30', '20:00', '20:30', '21:00', '21:30', '22:00'];
 
 /** 当前时区相对 UTC 的分钟数(东八区 → 480) */
 export function tzOffsetMin(): number {
@@ -156,17 +194,17 @@ export function loadReminder(): ReminderSettings {
     time: validTime(r.time) ? r.time : DEFAULT_REMINDER.time,
     tone: toneOf(r.tone),
     nudge: r.nudge === undefined ? DEFAULT_REMINDER.nudge : !!r.nudge,
-    tzOffsetMin: typeof r.tzOffsetMin === 'number' ? r.tzOffsetMin : tzOffsetMin()
+    tzOffsetMin: typeof r.tzOffsetMin === 'number' ? r.tzOffsetMin : tzOffsetMin(),
+    eveningEnabled: !!r.eveningEnabled,
+    eveningTime: validTime(r.eveningTime) ? r.eveningTime : DEFAULT_REMINDER.eveningTime
   };
 }
 
-/**
- * 可以只改其中几项。
- * `time`/`tone` 放宽成 unknown:它们会**原样从服务器回来**(服务器只是照发的镜像,不是可信来源),
- * 类型上写死成 'HH:mm' / 语气枚举等于假装服务器一定会守规矩 —— 校验放在 saveReminder 里做,
- * 不在调用点上做。
- */
-export type ReminderPatch = Partial<Omit<ReminderSettings, 'time' | 'tone'>> & { time?: unknown; tone?: unknown };
+export type ReminderPatch = Partial<Omit<ReminderSettings, 'time' | 'tone' | 'eveningTime'>> & {
+  time?: unknown;
+  tone?: unknown;
+  eveningTime?: unknown;
+};
 
 /**
  * 唯一的写入路径 —— 所以脏数据在这里就该被挡掉,而不是指望每个调用方自己先校验。
@@ -174,13 +212,13 @@ export type ReminderPatch = Partial<Omit<ReminderSettings, 'time' | 'tone'>> & {
 export function saveReminder(patch: ReminderPatch): ReminderSettings {
   const prev = loadReminder();
   const next: ReminderSettings = {
-    // 没传的字段一律保留原值 —— 只改语气不该顺手把开关关掉
     enabled: patch.enabled === undefined ? prev.enabled : !!patch.enabled,
     time: validTime(patch.time) ? patch.time : prev.time,
     tone: toneOf(patch.tone ?? prev.tone),
     nudge: patch.nudge === undefined ? prev.nudge : !!patch.nudge,
-    // 时区每次都重新取:出差到别的时区,该按新的算
-    tzOffsetMin: tzOffsetMin()
+    tzOffsetMin: tzOffsetMin(),
+    eveningEnabled: patch.eveningEnabled === undefined ? prev.eveningEnabled : !!patch.eveningEnabled,
+    eveningTime: validTime(patch.eveningTime) ? patch.eveningTime : prev.eveningTime
   };
   Taro.setStorageSync(K_REMINDER, next);
   return next;

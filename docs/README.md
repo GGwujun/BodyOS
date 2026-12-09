@@ -37,3 +37,13 @@
 ## 3. 品牌视觉资产（`./brand/`）
 
 - 官方矢量与多尺寸图标：`qingshenji-logo.svg`、`qingshenji-logo-1024.png`、`qingshenji-logo-512.png`、`qingshenji-logo-144.png`。
+
+
+---
+
+## 4. 版本迭代记录与增量设计档案（`./releases/`）
+
+- **总版本记录**：[CHANGELOG.md](./CHANGELOG.md)（每次发版与规划均在此登记版本号、Commit 与档案链接）
+- **v1.3.0（规划中 · 粘性、留存与自然增长）**：
+  - [01-产品与技术方案.md](./releases/v1.3.0/01-产品与技术方案.md)
+  - [ui-diff.html](./releases/v1.3.0/ui-diff.html) · [2x 增量标注预览图](./releases/v1.3.0/ui-diff-preview.png)

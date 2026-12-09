@@ -22,8 +22,18 @@ import { scheduleOf } from '../engine/schedule';
 import { accessFor, kitEmpty, loadKit, type Kit } from '../engine/kit';
 import { setLeaveGuard, syncNativeGuard } from '@/utils/leave-guard';
 import { autoSync } from '../engine/sync';
-import { LEVEL_ZH, type EquipAccess, type Goal, type TrainingPlan } from '../engine/types';
+import { LEVEL_ZH, type CardioLiveKind, type EquipAccess, type Goal, type TrainingPlan } from '../engine/types';
 import './index.scss';
+
+const CARDIO_TYPES: { type: string; kind: CardioLiveKind; desc: string }[] = [
+  { type: '户外跑步', kind: 'run', desc: 'GPS 计距配速' },
+  { type: '户外快走', kind: 'walk', desc: 'GPS 计距配速' },
+  { type: '户外骑行', kind: 'ride', desc: 'GPS 计距配速' },
+  { type: '跑步机', kind: 'tm', desc: '室内计时计耗' },
+  { type: '跳绳', kind: 'manual', desc: '完成后手动记时长' },
+  { type: '游泳', kind: 'manual', desc: '完成后手动记时长' }
+];
+const CARDIO_MINS = [20, 30, 45, 60];
 
 /* ---------- 挑选器的两排筛子(键是动作库的原值,见 data/exercises) ---------- */
 const BP_CHIPS: { v: string; label: string }[] = [
@@ -225,13 +235,14 @@ export default function PlanBuild() {
   });
 
   useEffect(() => {
+    const dirtyNow = () => !saved.current && plan.days.some((d) => d.kind === 'cardio' || d.items.length > 0);
     setLeaveGuard({
-      dirty: () => !saved.current && plan.days.some((d) => d.items.length > 0),
+      dirty: dirtyNow,
       title: '还没保存',
       content: '这套计划还没保存,离开就白搭了。',
       confirmText: '离开'
     });
-    syncNativeGuard(!saved.current && plan.days.some((d) => d.items.length > 0));
+    syncNativeGuard(dirtyNow());
     return () => {
       setLeaveGuard(null);
       syncNativeGuard(false);
@@ -243,9 +254,12 @@ export default function PlanBuild() {
   }, []);
 
   const totalItems = plan.days.reduce((a, d) => a + d.items.length, 0);
-  const activeDays = plan.days.filter((d) => d.items.length > 0);
+  const cardioCount = plan.days.filter((d) => d.kind === 'cardio').length;
+  const activeDays = plan.days.filter((d) => d.kind === 'cardio' || d.items.length > 0);
+  const hasContent = activeDays.length > 0;
   const dayCount = activeDays.length;
   const maxEst = activeDays.reduce((a, d) => Math.max(a, d.estMin), 0);
+  const isCardioDay = day.kind === 'cardio';
 
   const undoable = (label: string, prev: TrainingPlan, next: TrainingPlan) => {
     setPlan(next);
@@ -342,7 +356,20 @@ export default function PlanBuild() {
     const next = E.addDay(plan);
     setPlan(next);
     setCur(next.days.length - 1);
-    toast('已添加训练日', 'none');
+    toast('已添加力量训练日', 'none');
+  };
+  const addCardioDay = () => {
+    const next = E.addCardioDay(plan);
+    setPlan(next);
+    setCur(next.days.length - 1);
+    track('plan_add_cardio_day', 'other', { days: next.days.length });
+    toast('已添加有氧日', 'none');
+  };
+  const setCardioType = (type: string, kind: CardioLiveKind) => {
+    setPlan(E.patchCardioDay(plan, cur, { type, kind }));
+  };
+  const setCardioMin = (targetMin: number) => {
+    setPlan(E.patchCardioDay(plan, cur, { targetMin }));
   };
   const openRename = () => {
     setRenameDraft(day.title);
@@ -503,9 +530,9 @@ export default function PlanBuild() {
 
   /* ---------- 保存 ---------- */
   const save = () => {
-    const days = plan.days.filter((d) => d.items.length > 0);
+    const days = plan.days.filter((d) => d.kind === 'cardio' || d.items.length > 0);
     if (!days.length) {
-      toast('先加一个动作', 'none');
+      toast('先加一个动作或有氧日', 'none');
       return;
     }
 
@@ -611,7 +638,7 @@ export default function PlanBuild() {
       </View>
 
       {/* 空态:两条起步路;有动作后收成一行,不占编辑的位置 */}
-      {isRoutine ? null : totalItems === 0 ? (
+      {isRoutine ? null : !hasContent ? (
         <View className="card pb-start">
           <View className="pb-start-act" onClick={openTpl}>
             <View className="pb-start-copy">
@@ -663,78 +690,129 @@ export default function PlanBuild() {
               {plan.days.map((d, i) => (
                 <Text
                   key={d.key}
-                  className={`pb-tab${i === cur ? ' active' : ''}`}
+                  className={`pb-tab${d.kind === 'cardio' ? ' is-cardio' : ''}${i === cur ? ' active' : ''}`}
                   onClick={() => setCur(i)}
                 >{d.title}</Text>
               ))}
-              <Text className="pb-tab add" onClick={addDay}>＋ 加一天</Text>
+              <Text className="pb-tab add" onClick={addDay}>＋ 加力量日</Text>
+              <Text className="pb-tab add-cardio" onClick={addCardioDay}>＋ 加有氧日</Text>
             </View>
           </ScrollView>
 
           <View className="pb-daybar">
             <Text className="fs-mini text-secondary">
-              {day.items.length ? `${day.items.length} 个动作 · 约 ${day.estMin} 分钟` : '还没加动作'}
+              {isCardioDay
+                ? `有氧日 · 目标 ${day.cardio?.targetMin ?? day.estMin} 分钟`
+                : (day.items.length ? `${day.items.length} 个动作 · 约 ${day.estMin} 分钟` : '还没加动作')}
             </Text>
             <View className="pb-daybar-ops">
               <Text className="pb-op" onClick={openRename}>改名</Text>
-              {day.items.length > 0 && <Text className="pb-op" onClick={copyDay}>复制</Text>}
+              {(isCardioDay || day.items.length > 0) && <Text className="pb-op" onClick={copyDay}>复制</Text>}
               {plan.days.length > 1 && <Text className="pb-op danger" onClick={removeDay}>删除</Text>}
             </View>
           </View>
         </>
       )}
 
-      {day.items.length > 0 && (
-        <View className="card pb-items">
-          {day.items.map((it, ii) => (
-            <View key={it.exerciseId + ii} className="pb-item">
-              <View className="pb-item-top">
-                <Thumb id={it.exerciseId} />
-                <View className="pb-item-copy">
-                  <Text className="pb-item-name">{it.nameZh}</Text>
-                  {/* 组次在下面步进器里已经有了,这一行只补步进器说不出来的:
-                      每侧多少、从多重起步 */}
-                  {(it.sided || it.weightKg != null) && (
-                    <Text className="pb-item-scheme">
-                      {it.sided
-                        ? (it.holdSec ? `每侧 ${it.holdSec.min}-${it.holdSec.max} 秒` : `每侧 ${it.repsMin}-${it.repsMax} 次`)
-                        : `${it.weightKg} kg 起`}
-                    </Text>
-                  )}
-                </View>
-                <View className="pb-item-move">
-                  <Text
-                    className={`pb-item-up${ii === 0 ? ' off' : ''}`}
-                    onClick={() => moveItem(ii, -1)}
-                  >↑</Text>
-                  <Text
-                    className={`pb-item-down${ii === day.items.length - 1 ? ' off' : ''}`}
-                    onClick={() => moveItem(ii, 1)}
-                  >↓</Text>
-                </View>
-                <Text className="pb-item-swap" onClick={() => openPicker(ii)}>换</Text>
-                <Text className="pb-item-del" onClick={() => removeItem(ii)}>✕</Text>
-              </View>
-              <View className="pb-item-steps">
-                <Step text={`${it.sets} 组`} onStep={(d) => stepSets(ii, d)} />
-                <Step
-                  text={it.holdSec ? `${it.holdSec.min}-${it.holdSec.max} 秒` : `${it.repsMin}-${it.repsMax} 次`}
-                  onStep={(d) => stepReps(ii, d)}
-                />
-                <Step
-                  text={it.weightKg != null ? `${it.weightKg}kg` : '自重'}
-                  onStep={(d) => stepWeight(ii, d)}
-                />
-                <Step text={`${it.restSec} 秒休`} onStep={(d) => stepRest(ii, d)} />
-              </View>
-            </View>
-          ))}
+      {isCardioDay ? (
+        <View className="card pb-cardio-card">
+          <View className="pb-cc-head">
+            <Text className="pb-cc-title">有氧项目</Text>
+            <Text className="pb-cc-sub">
+              {CARDIO_TYPES.find((c) => c.type === (day.cardio?.type ?? day.title))?.desc ?? 'GPS 计距配速'}
+            </Text>
+          </View>
+          <View className="pb-cc-chips">
+            {CARDIO_TYPES.map((c) => {
+              const on = (day.cardio?.type ?? day.title) === c.type;
+              return (
+                <Text
+                  key={c.type}
+                  className={`pb-cc-chip${on ? ' is-on' : ''}`}
+                  onClick={() => setCardioType(c.type, c.kind)}
+                >
+                  {c.type}
+                </Text>
+              );
+            })}
+          </View>
+          <View className="pb-cc-head">
+            <Text className="pb-cc-title">目标时长</Text>
+            <Text className="pb-cc-sub">{day.cardio?.targetMin ?? day.estMin} 分钟</Text>
+          </View>
+          <View className="pb-cc-mins">
+            {CARDIO_MINS.map((m) => {
+              const on = (day.cardio?.targetMin ?? day.estMin) === m;
+              return (
+                <Text
+                  key={m}
+                  className={`pb-cc-min${on ? ' is-on' : ''}`}
+                  onClick={() => setCardioMin(m)}
+                >
+                  {m} 分钟
+                </Text>
+              );
+            })}
+          </View>
+          <Text className="pb-cc-tip">
+            排进周计划后，到达当天运动页将直接展示蓝色有氧主卡，一键开启记录并点亮本周有氧蓝点。
+          </Text>
         </View>
-      )}
+      ) : (
+        <>
+          {day.items.length > 0 && (
+            <View className="card pb-items">
+              {day.items.map((it, ii) => (
+                <View key={it.exerciseId + ii} className="pb-item">
+                  <View className="pb-item-top">
+                    <Thumb id={it.exerciseId} />
+                    <View className="pb-item-copy">
+                      <Text className="pb-item-name">{it.nameZh}</Text>
+                      {/* 组次在下面步进器里已经有了,这一行只补步进器说不出来的:
+                          每侧多少、从多重起步 */}
+                      {(it.sided || it.weightKg != null) && (
+                        <Text className="pb-item-scheme">
+                          {it.sided
+                            ? (it.holdSec ? `每侧 ${it.holdSec.min}-${it.holdSec.max} 秒` : `每侧 ${it.repsMin}-${it.repsMax} 次`)
+                            : `${it.weightKg} kg 起`}
+                        </Text>
+                      )}
+                    </View>
+                    <View className="pb-item-move">
+                      <Text
+                        className={`pb-item-up${ii === 0 ? ' off' : ''}`}
+                        onClick={() => moveItem(ii, -1)}
+                      >↑</Text>
+                      <Text
+                        className={`pb-item-down${ii === day.items.length - 1 ? ' off' : ''}`}
+                        onClick={() => moveItem(ii, 1)}
+                      >↓</Text>
+                    </View>
+                    <Text className="pb-item-swap" onClick={() => openPicker(ii)}>换</Text>
+                    <Text className="pb-item-del" onClick={() => removeItem(ii)}>✕</Text>
+                  </View>
+                  <View className="pb-item-steps">
+                    <Step text={`${it.sets} 组`} onStep={(d) => stepSets(ii, d)} />
+                    <Step
+                      text={it.holdSec ? `${it.holdSec.min}-${it.holdSec.max} 秒` : `${it.repsMin}-${it.repsMax} 次`}
+                      onStep={(d) => stepReps(ii, d)}
+                    />
+                    <Step
+                      text={it.weightKg != null ? `${it.weightKg}kg` : '自重'}
+                      onStep={(d) => stepWeight(ii, d)}
+                    />
+                    <Step text={`${it.restSec} 秒休`} onStep={(d) => stepRest(ii, d)} />
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
 
-      <View className="pb-add" onClick={() => openPicker(null)}>
-        <Text className="pb-add-t">＋ 加动作</Text>
-      </View>
+          <View className="pb-add" onClick={() => openPicker(null)}>
+            <Text className="pb-add-t">＋ 加动作</Text>
+          </View>
+        </>
+      )}
 
       {/* 三秒撤销条:删除不弹确认,给反悔的窗口(浮在固定保存栏之上) */}
       {undoState && (
@@ -750,9 +828,11 @@ export default function PlanBuild() {
           <Text className="pb-savebar-t">
             {isRoutine
               ? (day.items.length ? `${day.items.length} 个动作 · 约 ${day.estMin} 分钟` : '还没加动作')
-              : (totalItems ? `${dayCount} 练 · ${totalItems} 个动作` : '还没加动作')}
+              : (hasContent
+                ? `${dayCount} 天课表${cardioCount ? `（含 ${cardioCount} 天有氧）` : ` · ${totalItems} 个动作`}`
+                : '还没加动作')}
           </Text>
-          {(isRoutine ? day.items.length > 0 : totalItems > 0) && (
+          {(isRoutine ? day.items.length > 0 : hasContent) && (
             <Text className="pb-savebar-s">
               {isRoutine
                 ? (routineKey ? '更新这一套' : '加入日常运动')
@@ -760,7 +840,7 @@ export default function PlanBuild() {
             </Text>
           )}
         </View>
-        <Text className={`pb-savebar-btn${totalItems ? '' : ' off'}`} onClick={save}>
+        <Text className={`pb-savebar-btn${hasContent ? '' : ' off'}`} onClick={save}>
           保存
         </Text>
       </View>

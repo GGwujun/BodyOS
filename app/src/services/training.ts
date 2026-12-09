@@ -66,11 +66,17 @@ export interface ReminderDto {
   grants: number;
   /** 最后一次发出的用户本地日期 */
   lastSentOn: string | null;
+  /** 晚间未记轻提醒开关 */
+  eveningEnabled?: boolean;
+  /** 晚间未记轻提醒时间(默认 20:30) */
+  eveningTime?: string;
+  /** 晚间提醒最后发出日期 */
+  eveningLastSentOn?: string | null;
   /** 订阅消息模板 id;空串 = 后台还没配,推送链路是死的 */
   tmplId: string;
 }
 
-export type ReminderInput = Omit<ReminderDto, 'grants' | 'lastSentOn' | 'tmplId'>;
+export type ReminderInput = Omit<ReminderDto, 'grants' | 'lastSentOn' | 'eveningLastSentOn' | 'tmplId'>;
 
 export function getReminder(): Promise<ReminderDto> {
   return request<ReminderDto>({ url: '/training/reminder' });
@@ -83,4 +89,29 @@ export function putReminder(data: ReminderInput): Promise<ReminderDto> {
 /** 用户刚点过授权:微信一次授权只能发一条,所以是「加额度」不是「设额度」 */
 export function grantReminder(accepted: number): Promise<ReminderDto> {
   return request<ReminderDto>({ url: '/training/reminder/grant', method: 'POST', data: { accepted } });
+}
+
+/* ============ 训练计划短码分享(微信原生卡片直发 + 好友一键导入) ============ */
+export interface SharedPlanDto {
+  code: string;
+  title: string;
+  summary: string;
+  payload?: unknown;
+  importCount: number;
+  createdAt: string;
+}
+
+export function createSharedPlan(data: { title: string; summary: string; payload: unknown }): Promise<SharedPlanDto> {
+  return request<SharedPlanDto>({ url: '/training/share', method: 'POST', data });
+}
+
+export function getSharedPlan(code: string): Promise<SharedPlanDto> {
+  return request<SharedPlanDto>({ url: `/training/share/${encodeURIComponent(code)}` });
+}
+
+export function markSharedPlanImported(code: string): Promise<{ code: string; importCount: number }> {
+  return request<{ code: string; importCount: number }>({
+    url: `/training/share/${encodeURIComponent(code)}/import`,
+    method: 'POST'
+  });
 }

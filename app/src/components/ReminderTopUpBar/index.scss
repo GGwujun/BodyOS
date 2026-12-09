@@ -1,0 +1,31 @@
+@import '../../styles/variables.scss';
+
+.rtb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: $radius-md;
+  background: $color-primary-bg;
+  border: 1px solid $color-primary-border;
+}
+
+.rtb-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.rtb-text {
+  font-size: $fs-mini;
+  font-weight: $fw-medium;
+  color: $color-primary-dark;
+  font-variant-numeric: tabular-nums;
+}
+
+.rtb-close {
+  flex-shrink: 0;
+  font-size: $fs-mini;
+  color: $color-text-tertiary;
+  padding: 2px 4px;
+}

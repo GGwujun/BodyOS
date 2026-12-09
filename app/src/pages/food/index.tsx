@@ -4,7 +4,8 @@ import Taro, { usePullDownRefresh } from '@tarojs/taro';
 import Screen from '@/components/Screen';
 import { FOOD_CATEGORIES, FOOD_LIBRARY } from '@/data/foods';
 import type { FoodEntry } from '@/data/foods';
-import { foodApi, summaryApi } from '@/services';
+import { foodApi, mealComboApi, summaryApi } from '@/services';
+import type { MealCombo } from '@/services/mealCombos';
 import { track } from '@/services/analytics';
 import type { CustomFood, FoodItem, FoodLog, FrequentFood, MacroTarget } from '@/services/types';
 import { confirmDelete, toast } from '@/utils/ui';
@@ -75,6 +76,70 @@ export default function Food() {
      草稿只在编辑这一餐期间有效,换一批 items 就整个丢掉(行号会串)。 */
   const [kcalDraft, setKcalDraft] = useState<Record<number, string>>({});
   const [editId, setEditId] = useState<string | null>(null);
+
+  // v1.3.0 我的固定套餐：挂载时加载，1 键整套入账
+  const [combos, setCombos] = useState<MealCombo[]>([]);
+  const [comboBusyId, setComboBusyId] = useState('');
+  const loadCombos = useCallback(() => {
+    mealComboApi.listCombos()
+      .then((r) => setCombos(r.items ?? []))
+      .catch(() => undefined);
+  }, []);
+  useEffect(() => { loadCombos(); }, [loadCombos]);
+
+  const applyCombo = async (combo: MealCombo) => {
+    if (comboBusyId) return;
+    setComboBusyId(combo.id);
+    try {
+      await foodApi.createFoodLog({
+        meal,
+        items: combo.items,
+        source: 'manual',
+        ...(paramDate ? { loggedAt: `${today}T12:00:00+08:00` } : {})
+      });
+      void mealComboApi.markComboUsed(combo.id).then(() => loadCombos()).catch(() => undefined);
+      track('meal_combo_use', 'record', { id: combo.id, name: combo.name, meal, count: combo.items.length });
+      toast(`已记入「${combo.name}」`);
+      await loadLogs();
+    } catch {
+      toast('记入失败，请重试', 'error');
+    } finally {
+      setComboBusyId('');
+    }
+  };
+
+  const saveAsCombo = async () => {
+    if (!items.length) return;
+    const mealName = MEALS.find((m) => m.key === meal)?.label ?? '一餐';
+    const res = await Taro.showModal({
+      title: '存为固定套餐',
+      placeholderText: `例如：减脂${mealName}`,
+      editable: true,
+      confirmText: '保存'
+    } as Parameters<typeof Taro.showModal>[0]) as { confirm: boolean; content?: string };
+    if (!res.confirm) return;
+    const name = (res.content || '').trim() || `我的${mealName}套餐`;
+    try {
+      await mealComboApi.createCombo({ name, mealHint: meal, items });
+      track('meal_combo_save', 'record', { name, meal, count: items.length, from: 'food' });
+      toast(`已存为「${name}」`);
+      loadCombos();
+    } catch (e) {
+      toast((e as { message?: string })?.message || '保存失败', 'error');
+    }
+  };
+
+  const removeCombo = async (combo: MealCombo) => {
+    const ok = await confirmDelete(`删除套餐「${combo.name}」?`, '删除后不会影响历史饮食记录。');
+    if (!ok) return;
+    try {
+      await mealComboApi.deleteCombo(combo.id);
+      setCombos((prev) => prev.filter((c) => c.id !== combo.id));
+      toast('已删除');
+    } catch {
+      toast('删除失败', 'error');
+    }
+  };
 
   // 常用食物库:首次打开弹层懒加载(近 30 天频次聚合),失败可点击重试
   const [frequent, setFrequent] = useState<FrequentFood[] | null>(null);
@@ -360,6 +425,35 @@ export default function Food() {
         ))}
       </View>
 
+      {/* v1.3.0 我的固定套餐：1 键整套入账 */}
+      {combos.length > 0 && (
+        <View className="card fd-combo-box">
+          <View className="between">
+            <Text className="fd-combo-title">我的固定套餐</Text>
+            <Text className="fs-mini text-secondary">点一下整套记入{MEALS.find((m) => m.key === meal)?.label}</Text>
+          </View>
+          <ScrollView scrollX enhanced showScrollbar={false} className="fd-combo-scroll">
+            <View className="fd-combo-row">
+              {combos.map((c) => (
+                <View key={c.id} className="fd-combo-card">
+                  <View className="between">
+                    <Text className="fd-combo-name">{c.name}</Text>
+                    <Text className="fd-combo-del" onClick={() => void removeCombo(c)}>×</Text>
+                  </View>
+                  <Text className="fd-combo-items">
+                    {c.items.map((it) => it.name).slice(0, 3).join(' · ')}{c.items.length > 3 ? ` 等${c.items.length}样` : ''}
+                  </Text>
+                  <Text className="fd-combo-kcal">{Math.round(c.totalCalories)} kcal · 蛋{Math.round(c.proteinG)}g</Text>
+                  <View className="fd-combo-btn" onClick={() => void applyCombo(c)}>
+                    <Text className="fd-combo-btn__t">{comboBusyId === c.id ? '记入中…' : `1 键记入`}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+      )}
+
       {/* 文本输入 */}
       <View className="food-prompt">
         <View className="prompt-title"><BulbOutlined /><Text>说说你吃了什么</Text></View>
@@ -444,9 +538,16 @@ export default function Food() {
             </View>
           )}
           {editId && <Text className="add-manual" onClick={cancelEdit}>取消编辑</Text>}
-          <Button className="btn btn--primary btn--block mt-3" loading={saving} onClick={save}>
-            {editId ? '保存修改' : `保存到${MEALS.find((m) => m.key === meal)?.label}`}
-          </Button>
+          <View className="fd-confirm-actions mt-3">
+            {!editId && (
+              <Button className="btn btn--secondary fd-save-combo-btn" onClick={() => void saveAsCombo()}>
+                存为套餐
+              </Button>
+            )}
+            <Button className="btn btn--primary fd-save-main-btn" loading={saving} onClick={save}>
+              {editId ? '保存修改' : `保存到${MEALS.find((m) => m.key === meal)?.label}`}
+            </Button>
+          </View>
         </View>
       )}
 

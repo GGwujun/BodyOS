@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../db';
 import { getUserId } from '../lib/currentUser';
 import { ok, err } from '../lib/http';
-import { toDate, todayStr, isValidDateStr, ageFromBirth } from '../lib/date';
+import { toDate, todayStr, toDateStr, addDays, isValidDateStr, ageFromBirth } from '../lib/date';
 import { recomputeDaily } from '../engine';
 import { missingEnergyFields } from '../engine/dataAvailability';
 import { macroTargetView } from '../engine/nutrition';
@@ -23,6 +23,77 @@ const recomputeCache = new Map<string, { at: number }>();
 function recentlyRecomputed(userId: string, dateStr: string): boolean {
   const hit = recomputeCache.get(`${userId}:${dateStr}`);
   return !!hit && Date.now() - hit.at < RECOMPUTE_TTL_MS;
+}
+
+async function computeStreak(userId: string, today: string) {
+  const from = addDays(today, -59);
+  const [summaries, weights] = await Promise.all([
+    prisma.dailySummary.findMany({
+      where: {
+        userId,
+        date: { gte: toDate(from), lte: toDate(today) },
+        OR: [{ intakeCalories: { gt: 0 } }, { activeCalories: { gt: 0 } }]
+      },
+      select: { date: true }
+    }),
+    prisma.bodyMeasurement.findMany({
+      where: {
+        userId,
+        weightKg: { not: null },
+        measuredAt: { gte: toDate(from) }
+      },
+      select: { measuredAt: true }
+    })
+  ]);
+
+  const activeSet = new Set<string>();
+  for (const s of summaries) activeSet.add(toDateStr(s.date));
+  for (const w of weights) activeSet.add(toDateStr(w.measuredAt));
+
+  const todayActive = activeSet.has(today);
+  const yesterday = addDays(today, -1);
+  const yesterdayActive = activeSet.has(yesterday);
+  const dayBefore = addDays(today, -2);
+  const dayBeforeActive = activeSet.has(dayBefore);
+
+  // 当前连续天数：从今天（若今天未记则从昨天）往前数
+  let currentDays = 0;
+  let cursor = todayActive ? today : yesterdayActive ? yesterday : '';
+  while (cursor && activeSet.has(cursor)) {
+    currentDays++;
+    cursor = addDays(cursor, -1);
+  }
+
+  // 断签温和挽回窗口：昨天漏记、但前天有记（补记昨天 1 笔即可无缝接续）
+  let canRecoverYesterday = false;
+  let recoverableDays = 0;
+  if (!yesterdayActive && dayBeforeActive) {
+    let run = 0;
+    let c = dayBefore;
+    while (activeSet.has(c)) {
+      run++;
+      c = addDays(c, -1);
+    }
+    if (run >= 1) {
+      canRecoverYesterday = true;
+      recoverableDays = run + 1 + (todayActive ? 1 : 0);
+    }
+  }
+
+  // 近 60 天最长连记
+  let longestDays = currentDays;
+  let tmp = 0;
+  for (let i = 0; i < 60; i++) {
+    const d = addDays(from, i);
+    if (activeSet.has(d)) {
+      tmp++;
+      if (tmp > longestDays) longestDays = tmp;
+    } else {
+      tmp = 0;
+    }
+  }
+
+  return { currentDays, longestDays, canRecoverYesterday, recoverableDays };
 }
 
 /**
@@ -85,7 +156,9 @@ router.get('/', wrap(async (req, res) => {
       )
     : null;
 
-  return ok(res, { ...summary, goal, profileReady: missingProfile.length === 0, missingProfile, macroTarget, stepGoal: profile?.stepGoal ?? 8000, waterGoalMl: profile?.waterGoalMl ?? 2000 });
+  const streak = isToday ? await computeStreak(userId, dateStr) : undefined;
+
+  return ok(res, { ...summary, goal, profileReady: missingProfile.length === 0, missingProfile, macroTarget, stepGoal: profile?.stepGoal ?? 8000, waterGoalMl: profile?.waterGoalMl ?? 2000, ...(streak ? { streak } : {}) });
 }));
 
 export default router;

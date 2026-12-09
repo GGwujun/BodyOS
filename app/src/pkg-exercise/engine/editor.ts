@@ -9,10 +9,14 @@ import { cleanUnits, movePlanItem } from './order';
 import { PATTERNS } from './patterns';
 import { rescaleReps } from './sided';
 import { setTypeAvailable, type SetType } from './settype';
-import type { PlanDay, PlannedExercise, ProgressionKind, TrainingPlan } from './types';
+import type { CardioSpec, PlanDay, PlannedExercise, ProgressionKind, TrainingPlan } from './types';
 
-/** 组次变化后重算单堂时长 */
-const reEst = (d: PlanDay): PlanDay => ({ ...d, estMin: estMinutes(d.items) });
+/** 组次变化后重算单堂时长(有氧日按目标时长走) */
+const reEst = (d: PlanDay): PlanDay => (
+  d.kind === 'cardio'
+    ? { ...d, estMin: d.cardio?.targetMin ?? d.estMin }
+    : { ...d, estMin: estMinutes(d.items) }
+);
 
 /* ============================ 单个动作的纯变换 ============================ */
 /**
@@ -319,6 +323,41 @@ export function addDay(plan: TrainingPlan): TrainingPlan {
   return { ...plan, days: [...plan.days, day], daysPerWeek: plan.days.length + 1 };
 }
 
+/** 新增一个有氧日(力量 + 有氧混排课表) */
+export function addCardioDay(
+  plan: TrainingPlan,
+  spec: CardioSpec = { type: '户外跑步', kind: 'run', targetMin: 30 }
+): TrainingPlan {
+  const used = new Set(plan.days.map((d) => d.key));
+  let n = 1;
+  while (used.has(`cardio-${n}`)) n++;
+  const day: PlanDay = {
+    key: `cardio-${n}`,
+    title: spec.type.slice(0, 8),
+    focus: '有氧燃脂',
+    estMin: spec.targetMin,
+    items: [],
+    kind: 'cardio',
+    cardio: { ...spec }
+  };
+  return { ...plan, days: [...plan.days, day], daysPerWeek: plan.days.length + 1 };
+}
+
+/** 修改有氧日的运动类型或目标时长 */
+export function patchCardioDay(plan: TrainingPlan, di: number, patch: Partial<CardioSpec>): TrainingPlan {
+  const cur = plan.days[di];
+  if (!cur || cur.kind !== 'cardio') return plan;
+  const prev = cur.cardio ?? { type: '户外跑步', kind: 'run' as const, targetMin: cur.estMin || 30 };
+  const nextSpec: CardioSpec = { ...prev, ...patch };
+  const nextTitle = patch.type ? patch.type.slice(0, 8) : cur.title;
+  return withDay(plan, di, (d) => ({
+    ...d,
+    title: nextTitle,
+    estMin: nextSpec.targetMin,
+    cardio: nextSpec
+  }));
+}
+
 /**
  * 复制品的名字:去掉原件名结尾的「 2」再往后排 —— 「推日 2」再复制出来是「推日 3」,
  * 不是「推日 2 2」。上限 8 个字跟编辑框(`maxlength={8}`)和 renameDay 的 `slice(0, 8)` 一致:
@@ -375,7 +414,7 @@ export function duplicateDay(plan: TrainingPlan, di: number): TrainingPlan {
   return { ...plan, days, daysPerWeek: days.length };
 }
 
-/** 是否可开始训练:至少一天且有动作 */
+/** 是否可开始训练:至少一天有动作或是有氧日 */
 export function isTrainable(plan: TrainingPlan): boolean {
-  return plan.days.some((d) => d.items.length > 0);
+  return plan.days.some((d) => d.kind === 'cardio' || d.items.length > 0);
 }

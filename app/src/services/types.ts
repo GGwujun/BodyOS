@@ -203,6 +203,13 @@ export interface DailySummary {
   stepGoal?: number;
   /** 每日饮水目标(毫升，默认 2000) */
   waterGoalMl?: number;
+  /** v1.3.0 连续记录天数与断签温和挽回状态（仅今日返回） */
+  streak?: {
+    currentDays: number;
+    longestDays: number;
+    canRecoverYesterday: boolean;
+    recoverableDays: number;
+  };
 }
 
 /** AI 每日分析(结论 / 依据 / 行动) */

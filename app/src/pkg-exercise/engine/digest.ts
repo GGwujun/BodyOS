@@ -88,7 +88,8 @@ export function todayDigest(
     focus: day.focus,
     estMin: day.estMin,
     reassigned: !!assignOf(plan, assigns, today),
-    items: day.items.map((it) => it.nameZh)
+    items: day.items.map((it) => it.nameZh),
+    cardioKind: day.kind === 'cardio' ? (day.cardio?.kind ?? 'run') : undefined
   };
   if (isExcused(notes, today)) return { ...base, state: 'off', week };
   return { ...base, state: 'todo', week };

@@ -924,3 +924,68 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* v1.3.0 首页增量：连续天数胶囊 / 断签温和挽回条 / 固定套餐入口 */
+.home-page {
+  .hm-streak-pill {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: $radius-pill;
+    background: rgba(53, 224, 161, 0.2);
+    border: 1px solid rgba(94, 242, 184, 0.45);
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: #dffef0;
+    font-variant-numeric: tabular-nums;
+  }
+  .hm-recover-bar {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: $color-warning-bg;
+    border: 1px solid $color-warning-border;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hm-recover-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .hm-recover-t {
+    font-size: 12px;
+    font-weight: $fw-bold;
+    color: $color-warning;
+    font-variant-numeric: tabular-nums;
+  }
+  .hm-recover-s {
+    font-size: 11px;
+    color: $color-text-secondary;
+  }
+  .hm-recover-btn {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    background: $color-bg-card;
+    border: 1px solid $color-warning-border;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: $color-warning;
+  }
+  .hm-card-head-ops {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hm-combo-link {
+    padding: 2px 8px;
+    border-radius: $radius-pill;
+    background: $color-primary-bg;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
+}

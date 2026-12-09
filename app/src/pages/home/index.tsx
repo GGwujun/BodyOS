@@ -422,6 +422,9 @@ export default function Home() {
           <View className="hm-hero-left">
             <Text className="hm-hero-title">今天</Text>
             <Text className="hm-hero-meta">{formatDate(today)} · {weekday(today)}</Text>
+            {data?.streak && data.streak.currentDays >= 2 && (
+              <Text className="hm-streak-pill">连续 {data.streak.currentDays} 天</Text>
+            )}
           </View>
           {!isNewUser && (
             <View className="hm-share-pill" onClick={shareDaily}>
@@ -438,6 +441,26 @@ export default function Home() {
           <View className="hm-notice" onClick={refreshAll}>
             <View className="hm-notice-dot" />
             <Text>数据暂未更新，点此重试</Text>
+          </View>
+        )}
+
+        {/* v1.3.0 断签温和挽回条（仅昨天漏记且前天有记时条件展示，平时不占首屏高度） */}
+        {!loading && data?.streak?.canRecoverYesterday && (
+          <View
+            className="hm-recover-bar"
+            onClick={() => {
+              track('streak_recover_click', 'home', { recoverableDays: data.streak?.recoverableDays ?? 0 });
+              try { Taro.setStorageSync('bodyos.record.jumpDate', addDays(today, -1)); } catch { /* ignore */ }
+              go(RoutePath.Record);
+            }}
+          >
+            <View className="hm-recover-copy">
+              <Text className="hm-recover-t">
+                昨天漏记了 · 补记 1 笔可接续 {data.streak.recoverableDays} 天
+              </Text>
+              <Text className="hm-recover-s">点此直达昨天补记一餐或体重</Text>
+            </View>
+            <Text className="hm-recover-btn">去补记 ›</Text>
           </View>
         )}
 
@@ -544,7 +567,10 @@ export default function Home() {
         <View className="hm-card hm-today-card">
           <View className="hm-card-head">
             <Text className="hm-card-title">今日记录</Text>
-            <Text className="hm-card-link" onClick={() => go(RoutePath.Record)}>去记录页看明细 ›</Text>
+            <View className="hm-card-head-ops">
+              <Text className="hm-combo-link" onClick={openFood}>固定套餐 ›</Text>
+              <Text className="hm-card-link" onClick={() => go(RoutePath.Record)}>记录明细 ›</Text>
+            </View>
           </View>
 
           <View className="hm-rec-list">

@@ -34,31 +34,66 @@ const SCENE_NAME: Record<number, string> = {
 /** 本会话开始的时刻(session_end 计算停留时长用) */
 let sessionStart = 0;
 
+const FIRST_REF_KEY = 'bodyos.first_ref';
+
+interface LaunchOptions {
+  scene?: number;
+  path?: string;
+  query?: Record<string, string | undefined>;
+}
+
+function extractRef(opts?: LaunchOptions): { ref: string; qrScene: string } {
+  const q = opts?.query || {};
+  const rawScene = typeof q.scene === 'string' ? q.scene : '';
+  let qrScene = '';
+  if (rawScene) {
+    try { qrScene = decodeURIComponent(rawScene).slice(0, 32); } catch { qrScene = rawScene.slice(0, 32); }
+  }
+  const ref = (typeof q.ref === 'string' && q.ref.trim())
+    ? q.ref.trim().slice(0, 32)
+    : (qrScene || '');
+  return { ref, qrScene };
+}
+
+function saveFirstRef(ref: string): void {
+  if (!ref) return;
+  try {
+    if (!Taro.getStorageSync(FIRST_REF_KEY)) {
+      Taro.setStorageSync(FIRST_REF_KEY, ref);
+    }
+  } catch { /* ignore */ }
+}
+
 function App({ children }: PropsWithChildren<unknown>) {
   const [booted, setBooted] = useState(bootHidden);
 
   useLaunch((options) => {
     if (bootHidden) return;
-    const opts = options as { scene?: number; path?: string } | undefined;
+    const opts = options as LaunchOptions | undefined;
     const scene = Number(opts?.scene) || 0;
+    const { ref, qrScene } = extractRef(opts);
+    saveFirstRef(ref);
+    const landingPath = opts?.path || '';
+    const isPlanShareEntry = landingPath.includes('plan-share') && Boolean(opts?.query?.code);
+
     // 全局报错钩子要抢在一切业务之前挂上 —— 启动阶段的异常也是异常
     installErrorReport();
     const boot = async () => {
       // 静默登录(weapp):拿 token,失败不阻塞,后续请求走无 token 回落。
       await ensureLogin();
       // 新用户检测:无激活目标时进入引导页设置目标。
-      // 仅在明确拿到空目标列表时跳转;网络/接口失败不拦截正常使用。
+      // 若好友点开的是「训练计划分享卡片」落地页,不强行打断去引导页,让其免注册直览并一键导入。
       const goals = await userApi.listGoals().catch(() => null);
-      if (goals && goals.length === 0) {
-        // 等跳转落地再收遮罩,引导页首帧也在遮罩后面就绪
+      if (goals && goals.length === 0 && !isPlanShareEntry) {
         await Taro.reLaunch({ url: '/pages/onboarding/index' }).catch(() => undefined);
       }
-      // 启动归因:这条走 trackNow(不进队列),冷启动必达 —— 新用户从哪进来
-      // (分享卡/主列表/扫码)决定增长归因,丢一条就归因错一个。
+      // 启动归因:这条走 trackNow(不进队列),冷启动必达
       trackNow('app_launch', 'activation', {
         scene,
         ch: SCENE_NAME[scene] || 'other',
-        path: opts?.path || '',
+        path: landingPath,
+        ref: ref || undefined,
+        qrScene: qrScene || undefined,
         newUser: goals ? goals.length === 0 : null
       });
     };
@@ -70,9 +105,26 @@ function App({ children }: PropsWithChildren<unknown>) {
       });
   });
 
-  useDidShow(() => {
+  useDidShow((options) => {
     // 冷启动/从后台回前台都算一次会话的开始
     sessionStart = Date.now();
+    // 热启带分享来源参数时补记一次归因(冷启动已由 useLaunch 记录,通过 bootHidden 区分)
+    if (bootHidden && options) {
+      const opts = options as LaunchOptions;
+      const { ref, qrScene } = extractRef(opts);
+      if (ref) {
+        saveFirstRef(ref);
+        const scene = Number(opts.scene) || 0;
+        track('app_launch', 'activation', {
+          scene,
+          ch: SCENE_NAME[scene] || 'other',
+          path: opts.path || '',
+          ref,
+          qrScene: qrScene || undefined,
+          warm: true
+        });
+      }
+    }
   });
 
   // 应用切后台:先记停留时长,再把剩余事件(含这条)整批上报出去

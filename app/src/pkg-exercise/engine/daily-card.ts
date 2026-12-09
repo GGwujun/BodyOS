@@ -615,3 +615,80 @@ export function drawQuote(ctx: Ctx2D, data: QuoteCardData, imgs: CardImages, sty
   drawFooter(ctx, imgs, style);
   ctx.restore();
 }
+
+export interface Stage30CardData {
+  dateLabel: string;
+  headline: string;
+  /** 2x2 客观指标格(只显示变化量与频次,不暴露绝对体重隐私) */
+  cells: Array<{ label: string; value: string; unit?: string; tone?: 'ok' | 'sky' | 'neutral' }>;
+  summaryLine: string;
+  recordDays: number;
+}
+
+/** 模板三:近 30 天阶段成果对比海报(纯客观数据,零鸡汤) */
+export function drawStage30(ctx: Ctx2D, data: Stage30CardData, imgs: CardImages, style: CardStyle = CARD_STYLES.forest): void {
+  ctx.save();
+  style.paintBg(ctx, imgs);
+  drawEyebrow(ctx, '近 30 天成果', data.dateLabel, style);
+  drawCard(ctx, style);
+
+  // 顶部客观标题
+  ctx.textAlign = 'center';
+  ctx.fillStyle = INK;
+  ctx.font = '700 48px sans-serif';
+  ctx.fillText(zh(data.headline), DAILY_W / 2, 248);
+  tick(ctx, DAILY_W / 2, 286, 30, STATUS_COLOR.ok);
+
+  // 2x2 阶段指标格
+  const gx0 = 99;
+  const gy0 = 330;
+  const cellW = 266;
+  const cellH = 176;
+  const gap = 20;
+  data.cells.slice(0, 4).forEach((c, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const x = gx0 + col * (cellW + gap);
+    const y = gy0 + row * (cellH + gap);
+
+    ctx.fillStyle = c.tone === 'sky'
+      ? 'rgba(23,105,170,0.07)'
+      : c.tone === 'ok'
+        ? 'rgba(29,122,94,0.07)'
+        : 'rgba(157,179,166,0.11)';
+    roundRect(ctx, x, y, cellW, cellH, 18);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = SUB;
+    ctx.font = '400 24px sans-serif';
+    ctx.fillText(c.label, x + 24, y + 48);
+
+    ctx.fillStyle = c.tone === 'sky' ? '#175987' : c.tone === 'ok' ? INK_STRONG : COMMENT;
+    ctx.font = '700 46px sans-serif';
+    ctx.fillText(c.value, x + 24, y + 114);
+
+    if (c.unit) {
+      ctx.fillStyle = EYEBROW;
+      ctx.font = '400 22px sans-serif';
+      ctx.fillText(c.unit, x + 24, y + 150);
+    }
+  });
+
+  // 底部客观摘要条
+  const lines = wrapLines(ctx, zh(data.summaryLine), 484, 2);
+  const bandH = 40 + lines.length * 42;
+  const bandY = 724 + Math.round((168 - bandH) / 2);
+  ctx.fillStyle = 'rgba(29,122,94,0.07)';
+  roundRect(ctx, 99, bandY, 552, bandH, 18);
+  ctx.fillStyle = STATUS_COLOR.ok;
+  roundRect(ctx, 99, bandY + 18, 6, bandH - 36, 3);
+  ctx.fillStyle = COMMENT;
+  ctx.textAlign = 'left';
+  ctx.font = '400 26px sans-serif';
+  const cy = bandY + bandH / 2 + 9 - (lines.length - 1) * 21;
+  lines.forEach((l, i) => ctx.fillText(l, 143, cy + i * 42));
+
+  drawStreak(ctx, data.recordDays, style);
+  drawFooter(ctx, imgs, style);
+  ctx.restore();
+}

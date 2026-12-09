@@ -5,6 +5,30 @@
   background: $color-bg;
   gap: 12px;
 
+  .ds-seg {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: $radius-pill;
+    background: $color-bg-card;
+    border: 1px solid $color-border;
+  }
+  .ds-seg-item {
+    flex: 1;
+    text-align: center;
+    padding: 8px 0;
+    border-radius: $radius-pill;
+    font-size: $fs-small;
+    color: $color-text-secondary;
+    font-weight: $fw-medium;
+
+    &.is-on {
+      background: $color-primary;
+      color: $color-text-inverse;
+      font-weight: $fw-bold;
+    }
+  }
+
   /* 画布按 9:16 显示(750×1334 的逻辑尺寸),导出 1500×2668。
      老基础库不认 aspect-ratio 时退化成固定尺寸,不会变坏(同 sh-canvas 的做法) */
   .ds-stage {

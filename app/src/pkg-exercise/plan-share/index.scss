@@ -111,4 +111,75 @@
   }
 
   .ps-tip { gap: 4px; }
+
+  .ps-code-hint {
+    display: block;
+    text-align: center;
+    padding-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- 好友落地页卡片 ---- */
+  .ps-remote-state {
+    align-items: center;
+    text-align: center;
+    padding: 28px 18px;
+    gap: 8px;
+  }
+  .ps-remote-hero {
+    border-radius: $radius-lg;
+    padding: 18px 18px 16px;
+    background: linear-gradient(145deg, #0e6f54 0%, #09523e 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ps-rh-kicker {
+    font-size: $fs-nano;
+    color: rgba(247, 251, 246, 0.78);
+    font-variant-numeric: tabular-nums;
+  }
+  .ps-rh-title {
+    font-size: $fs-h1;
+    font-weight: $fw-bold;
+    color: #f7fbf6;
+    line-height: 1.25;
+  }
+  .ps-rh-sub {
+    font-size: $fs-mini;
+    color: rgba(247, 251, 246, 0.88);
+  }
+  .ps-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .ps-preview-tag {
+    font-size: $fs-nano;
+    color: $color-primary-dark;
+    background: $color-primary-bg;
+    padding: 2px 8px;
+    border-radius: $radius-pill;
+    font-variant-numeric: tabular-nums;
+
+    &.is-cardio {
+      color: $color-sky;
+      background: $color-sky-bg;
+    }
+  }
+  .ps-remote-cta {
+    gap: 10px;
+  }
+  .ps-share-link-btn {
+    background: transparent;
+    color: $color-primary-dark;
+    font-size: $fs-small;
+    font-weight: $fw-medium;
+    padding: 6px 0;
+    line-height: 1.4;
+    border: none;
+    &::after { border: none; }
+  }
 }

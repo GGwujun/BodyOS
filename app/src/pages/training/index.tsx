@@ -199,6 +199,7 @@ export default function Training() {
     </View>
   );
 
+  const isCardioPlanDay = digest?.state === 'todo' && Boolean(digest.cardioKind);
   const strengthCard = isNoPlan ? (
     <View className="card tr-str-starter">
       <View className="tr-st-head">
@@ -239,14 +240,16 @@ export default function Training() {
       </View>
     </View>
   ) : (
-    <View className={`tr-str-hero${digest.state === 'done' ? ' is-done' : digest.state === 'rest' || digest.state === 'off' ? ' is-rest' : ''}`}>
+    <View className={`tr-str-hero${isCardioPlanDay ? ' is-cardio' : digest.state === 'done' ? ' is-done' : digest.state === 'rest' || digest.state === 'off' ? ' is-rest' : ''}`}>
       <View className="tr-sh-top">
         <View className="tr-sh-copy">
           <Text className="tr-sh-kicker">
             {[
-              digest.state === 'done' ? '今日已完成' : digest.state === 'rest' ? '今日休息' : digest.state === 'off' ? '今日已请假' : '今日计划',
+              isCardioPlanDay
+                ? '今日有氧计划'
+                : digest.state === 'done' ? '今日已完成' : digest.state === 'rest' ? '今日休息' : digest.state === 'off' ? '今日已请假' : '今日计划',
               digest.estMin > 0 ? `约 ${digest.estMin} 分钟` : '',
-              estKcal != null ? `约 ${estKcal} kcal` : ''
+              !isCardioPlanDay && estKcal != null ? `约 ${estKcal} kcal` : ''
             ].filter(Boolean).join(' · ')}
           </Text>
           <Text className="tr-sh-name">{digest.title || view.title}</Text>
@@ -256,7 +259,11 @@ export default function Training() {
         </View>
       </View>
 
-      {items.length > 0 && (
+      {isCardioPlanDay ? (
+        <Text className="tr-sh-moves">
+          {digest.cardioKind === 'manual' ? '完成后手动记时长 · 自动计入本周有氧蓝点' : 'GPS 自动计距配速 · 跑完自动点亮本周蓝点'}
+        </Text>
+      ) : items.length > 0 && (
         <Text className="tr-sh-moves">
           {items.slice(0, 4).join(' · ')}{items.length > 4 ? ` 等 ${items.length} 个动作` : ''}
         </Text>

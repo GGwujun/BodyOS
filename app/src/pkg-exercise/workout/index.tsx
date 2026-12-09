@@ -7,6 +7,7 @@ import Screen from '@/components/Screen';
 import HoldText from '@/components/HoldText';
 /* 体重弹层是**主包**那个组件(体重页/方案页也用同一个)—— 重量的取值与校验只有那一处 */
 import WeightSheet from '@/components/WeightSheet';
+import ReminderTopUpBar from '@/components/ReminderTopUpBar';
 import { track } from '@/services/analytics';
 import { applyWorkout, canProgress, type WorkoutEntry } from '../engine/progression';
 import { loadPrefix, loadText, liftE1rm, warmupFor } from '../engine/load';
@@ -2205,6 +2206,8 @@ export default function Workout() {
                 {summary.notes.map((n, i) => <Text className="wk-sheet-note" key={i}>{n}</Text>)}
               </View>
             )}
+            {/* 订阅消息额度 <= 1 时在完课高成就瞬间轻续航(7 天内不重复打扰) */}
+            <ReminderTopUpBar source="workout" />
             {/* 攒周报订阅:全站推送额度是 0,没人会专门去设置页开 —— 挂在练完这一刻问。
                 勾过「总是保持」的人无感拿额度;拒绝过的人 14 天内不再看见这行 */}
             {weeklyOffer && (

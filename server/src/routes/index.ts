@@ -5,6 +5,7 @@ import profileRoutes from './profile';
 import goalsRoutes from './goals';
 import foodRoutes from './food';
 import customFoodRoutes from './customFoods';
+import mealComboRoutes from './mealCombos';
 import activityRoutes from './activity';
 import bodyRoutes from './body';
 import summaryRoutes from './summary';
@@ -15,6 +16,7 @@ import authRoutes from './auth';
 import waterRoutes from './water';
 import sleepRoutes from './sleep';
 import trainingRoutes from './training';
+import planShareRoutes, { planSharePublicRouter } from './planShare';
 import reminderRoutes from './reminder';
 import weeklyPushRoutes from './weeklyPush';
 import feedbackRoutes, { feedbackAdminRouter } from './feedback';
@@ -39,6 +41,9 @@ router.use('/feedback', feedbackAdminRouter);
 // 金句库管理端同理:运营换文案不该先拿小程序用户令牌
 router.use('/daily-quote', dailyQuoteAdminRouter);
 
+// 训练计划分享公开预览与导入计数:好友免注册即可查看课表
+router.use('/training/share', planSharePublicRouter);
+
 // 鉴权:Bearer 令牌解析为 res.locals.userId
 router.use(attachUser);
 
@@ -48,6 +53,7 @@ router.use('/profile', profileRoutes);
 router.use('/goals', goalsRoutes);
 router.use('/food-logs', foodRoutes);
 router.use('/custom-foods', customFoodRoutes);
+router.use('/meal-combos', mealComboRoutes);
 router.use('/activities', activityRoutes);
 router.use('/body-measurements', bodyRoutes);
 router.use('/daily-summary', summaryRoutes);
@@ -57,7 +63,8 @@ router.use('/analytics', analyticsRoutes);
 router.use('/water', waterRoutes);
 router.use('/sleep', sleepRoutes);
 router.use('/training', trainingRoutes);
-// 提醒设置比 /training 更具体,挂在它后面:docs/media 不匹配时会继续往下走
+// 训练计划生成分享短码与提醒设置比 /training 更具体,挂在它后面
+router.use('/training/share', planShareRoutes);
 router.use('/training/reminder', reminderRoutes);
 router.use('/weekly-push', weeklyPushRoutes);
 router.use('/daily-quote', dailyQuoteRoutes);

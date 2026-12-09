@@ -16,7 +16,7 @@
  */
 import { prisma } from '../db';
 import { env } from '../env';
-import { addDays } from './date';
+import { addDays, endOfLocalDay, startOfLocalDay, toDate } from './date';
 import { dueReminders, excusedOn, localDay, streakEndingOn, type ReminderRow } from './reminderSchedule';
 import { remindData, sendSubscribeMessage } from './wechatSend';
 
@@ -94,6 +94,27 @@ async function trainingDates(userId: string): Promise<Set<string>> {
   }
 }
 
+/** 今天是否已经记过饮食或体重 —— 已记过则晚间未记轻提醒静默跳过、不消耗额度 */
+async function hasLoggedDietOrWeightToday(userId: string, localDate: string): Promise<boolean> {
+  try {
+    const [foodCount, bodyCount] = await Promise.all([
+      prisma.foodLog.count({
+        where: { userId, date: toDate(localDate), deletedAt: null }
+      }),
+      prisma.bodyMeasurement.count({
+        where: {
+          userId,
+          measuredAt: { gte: startOfLocalDay(localDate), lte: endOfLocalDay(localDate) }
+        }
+      })
+    ]);
+    return foodCount > 0 || bodyCount > 0;
+  } catch (e) {
+    console.error('[晚间提醒] 查询当日记录失败:', e);
+    return true; // 查失败宁可跳过,不白烧授权额度
+  }
+}
+
 /**
  * 跑一轮。未配置模板直接空转 —— 开发环境和没申请到模板的部署不该反复查库。
  * 允许传 `now` 是为了能测。
@@ -103,37 +124,40 @@ export async function runReminderTick(now: Date = new Date()): Promise<TickResul
   if (!env.wechatTmplTraining) return empty;
 
   const rows = await prisma.trainingReminder.findMany({
-    where: { enabled: true, grants: { gt: 0 } },
+    where: {
+      grants: { gt: 0 },
+      OR: [{ enabled: true }, { eveningEnabled: true }]
+    },
     include: { user: { select: { openid: true } } }
   });
   if (!rows.length) return empty;
 
-  const candidates: ReminderRow[] = rows.map((r) => ({
-    id: r.id,
-    enabled: r.enabled,
-    time: r.time,
-    tzOffsetMin: r.tzOffsetMin,
-    grants: r.grants,
-    lastSentOn: r.lastSentOn
-  }));
-  const due = dueReminders(candidates, now.getTime());
-  const out: TickResult = { ...empty, checked: candidates.length };
+  const trainCandidates: ReminderRow[] = rows
+    .filter((r) => r.enabled)
+    .map((r) => ({
+      id: r.id,
+      enabled: r.enabled,
+      time: r.time,
+      tzOffsetMin: r.tzOffsetMin,
+      grants: r.grants,
+      lastSentOn: r.lastSentOn
+    }));
+  const due = dueReminders(trainCandidates, now.getTime());
+  const out: TickResult = { ...empty, checked: rows.length };
+  const sentUserIdsToday = new Set<string>();
 
   for (const row of due) {
     const full = rows.find((r) => r.id === row.id);
     const userLocalDate = localDay(now.getTime(), row.tzOffsetMin);
-    // 请假优先于一切:额度不扣、不发送,明天到点照常
     if (full && (await isExcusedToday(full.userId, userLocalDate))) {
       out.excused++;
       continue;
     }
-    // 今天已经练过(有一条当天的训练日志)就闭嘴,同样不扣额度
     const dates = full ? await trainingDates(full.userId) : new Set<string>();
     if (full && dates.has(userLocalDate)) {
       out.skipped++;
       continue;
     }
-    // 截至昨天连了几天 —— 今天还没练,不能把今天算进去
     const streakDays = streakEndingOn(dates, addDays(userLocalDate, -1));
     const res = await sendSubscribeMessage(
       full?.user?.openid,
@@ -148,11 +172,14 @@ export async function runReminderTick(now: Date = new Date()): Promise<TickResul
 
     if (res.ok) {
       out.sent++;
+      if (full) {
+        sentUserIdsToday.add(full.userId);
+        full.grants = Math.max(0, full.grants - 1);
+      }
       await prisma.trainingReminder.update({
         where: { id: row.id },
         data: {
           grants: { decrement: 1 },
-          // 记的是**用户本地日期**,否则东八区晚上 8 点这条会被算到 UTC 的前一天
           lastSentOn: userLocalDate,
           lastSentAt: now
         }
@@ -165,7 +192,61 @@ export async function runReminderTick(now: Date = new Date()): Promise<TickResul
     }
     out.failed++;
     console.error('[训练提醒] 发送失败:', row.id, res.errcode, res.errmsg);
-    // 43101 = 用户没授权了(或授权已用完):清掉额度,别再每 5 分钟撞一次
+    if (res.errcode === 43101) {
+      if (full) full.grants = 0;
+      await prisma.trainingReminder.update({ where: { id: row.id }, data: { grants: 0 } });
+    }
+  }
+
+  // ---- 晚间未记轻提醒(今天 0 饮食且 0 体重才发,已记静默跳过不耗额度) ----
+  const eveningCandidates: ReminderRow[] = rows
+    .filter((r) => r.eveningEnabled && r.grants > 0 && !sentUserIdsToday.has(r.userId))
+    .map((r) => ({
+      id: r.id,
+      enabled: r.eveningEnabled,
+      time: r.eveningTime,
+      tzOffsetMin: r.tzOffsetMin,
+      grants: r.grants,
+      lastSentOn: r.eveningLastSentOn
+    }));
+  const eveningDue = dueReminders(eveningCandidates, now.getTime());
+
+  for (const row of eveningDue) {
+    const full = rows.find((r) => r.id === row.id);
+    if (!full || full.grants <= 0) continue;
+    const userLocalDate = localDay(now.getTime(), row.tzOffsetMin);
+    if (await hasLoggedDietOrWeightToday(full.userId, userLocalDate)) {
+      out.skipped++;
+      continue;
+    }
+    const res = await sendSubscribeMessage(
+      full.user?.openid,
+      remindData({
+        subject: '今天还没记录哦',
+        note: '花 30 秒补记一下今天的饮食或体重，别断了节奏。',
+        localDate: userLocalDate,
+        time: full.eveningTime || '20:30',
+        streakDays: 0
+      })
+    );
+    if (res.ok) {
+      out.sent++;
+      await prisma.trainingReminder.update({
+        where: { id: row.id },
+        data: {
+          grants: { decrement: 1 },
+          eveningLastSentOn: userLocalDate,
+          lastSentAt: now
+        }
+      });
+      continue;
+    }
+    if (res.skipped) {
+      out.skipped++;
+      continue;
+    }
+    out.failed++;
+    console.error('[晚间提醒] 发送失败:', row.id, res.errcode, res.errmsg);
     if (res.errcode === 43101) {
       await prisma.trainingReminder.update({ where: { id: row.id }, data: { grants: 0 } });
     }

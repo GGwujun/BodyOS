@@ -65,6 +65,8 @@ export interface TrainingDigest {
    * 抄一份到主包来就多了一处会过期的数据。
    */
   items: string[];
+  /** 今天这一摊若是有氧日,记录有氧类型(run/walk/ride/tm/manual),力量日为空 */
+  cardioKind?: string;
   /**
    * `date` 那一周(周一到周日)里**有说头**的那几天。没有约定就没有那天的条目 ——
    * 「今天该练」由上面的 `state` 一个人说,不在这份里重复一遍。
@@ -104,6 +106,7 @@ function sane(v: unknown): TrainingDigest | null {
     estMin: typeof d.estMin === 'number' && Number.isFinite(d.estMin) && d.estMin > 0 ? d.estMin : 0,
     reassigned: d.reassigned === true,
     items: itemsOf(d.items),
+    cardioKind: typeof d.cardioKind === 'string' && d.cardioKind ? d.cardioKind.slice(0, 16) : undefined,
     // 周条:只认落在 `date` 那一周里、状态叫得出名字的日期。别的(别的周的、日期写坏的、
     // 状态没见过的)一律不画 —— 在别人本周的那一排格子上多画一个点,比少画更糟
     week: weekOf(d.date, d.week)
@@ -300,6 +303,17 @@ export function digestView(d: TrainingDigest | null): DigestView {
   }
   // todo:今天该练的这一天。focus / estMin 都是计划页上那一行原样搬过来的
   const detail = [d.focus, d.estMin > 0 ? `约 ${d.estMin} 分钟` : ''].filter(Boolean).join(' · ');
+  if (d.cardioKind) {
+    const cardioHref = d.cardioKind === 'manual'
+      ? '/pages/exercise/index'
+      : `/pkg-exercise/live/index?kind=${encodeURIComponent(d.cardioKind)}`;
+    return {
+      title: d.title ? `今天有氧「${d.title}」` : '今天安排了有氧',
+      sub: (d.reassigned ? '今天改练这套 · ' : '') + (detail || '按计划完成有氧'),
+      action: d.cardioKind === 'manual' ? '去记录' : '开始有氧',
+      href: cardioHref
+    };
+  }
   return {
     title: d.title ? `今天练「${d.title}」` : '今天该练了',
     sub: (d.reassigned ? '今天改练这套 · ' : '') + (detail || '按计划练'),

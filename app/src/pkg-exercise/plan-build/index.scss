@@ -322,7 +322,90 @@
       color: $color-primary-dark;
       font-weight: $fw-bold;
     }
+    &.is-cardio {
+      color: $color-sky;
+      background: $color-sky-bg;
+      border-color: transparent;
+      &.active {
+        border-color: $color-sky;
+        font-weight: $fw-bold;
+      }
+    }
     &.add { color: $color-primary-dark; border-color: $color-primary-light; }
+    &.add-cardio { color: $color-sky; background: $color-sky-bg; border-color: $color-sky-border; }
+  }
+
+  .pb-cardio-card {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .pb-cc-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pb-cc-title {
+    font-size: $fs-body;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+  .pb-cc-sub {
+    font-size: $fs-mini;
+    color: $color-sky;
+    font-variant-numeric: tabular-nums;
+  }
+  .pb-cc-chips {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .pb-cc-chip {
+    display: block;
+    text-align: center;
+    padding: 10px 6px;
+    border-radius: $radius-md;
+    font-size: $fs-small;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    border: 1.5px solid transparent;
+
+    &.is-on {
+      background: $color-sky-bg;
+      border-color: $color-sky;
+      color: $color-sky;
+      font-weight: $fw-bold;
+    }
+  }
+  .pb-cc-mins {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .pb-cc-min {
+    display: block;
+    text-align: center;
+    padding: 9px 4px;
+    border-radius: $radius-pill;
+    font-size: $fs-mini;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    border: 1.5px solid transparent;
+    font-variant-numeric: tabular-nums;
+
+    &.is-on {
+      background: $color-sky;
+      border-color: $color-sky;
+      color: $color-text-inverse;
+      font-weight: $fw-bold;
+    }
+  }
+  .pb-cc-tip {
+    font-size: $fs-mini;
+    line-height: 1.5;
+    color: $color-text-secondary;
   }
 
   .pb-daybar {

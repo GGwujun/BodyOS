@@ -4,6 +4,7 @@
 export * from './types';
 export * as userApi from './user';
 export * as foodApi from './food';
+export * as mealComboApi from './mealCombos';
 export * as activityApi from './activity';
 export * as bodyApi from './body';
 export * as summaryApi from './summary';

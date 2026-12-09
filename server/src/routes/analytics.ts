@@ -105,6 +105,8 @@ router.get('/metrics', wrap(async (req, res) => {
     activation, d1Active, d7Active, weekFoodDays, aiParses, aiConfirms, aiAdopts, syncSuccess, syncErrors, homeViews,
     recordViews, trainingViews, trendsViews, profileViews, weeklyReportViews,
     copyYesterdayMeals, freeWorkouts, liveTrackViews, trendsSwitches,
+    planCardShares, planCardOpens, planCardImports, stagePosterViews,
+    recentLaunches,
     topEventsRaw
   ] = await Promise.all([
     count('onboarding_complete'),
@@ -130,6 +132,15 @@ router.get('/metrics', wrap(async (req, res) => {
     countSince('training_free_start', weekAgo),
     countSince('live_track_view', weekAgo),
     countSince('trends_window_switch', weekAgo),
+    countSince('plan_card_share', weekAgo),
+    countSince('plan_card_open', weekAgo),
+    countSince('plan_card_import', weekAgo),
+    countSince('daily_share_stage_view', weekAgo),
+    prisma.analyticsEvent.findMany({
+      where: { name: 'app_launch', occurredAt: { gte: weekAgo }, ...scope },
+      select: { props: true },
+      take: 2000
+    }),
     prisma.analyticsEvent.groupBy({
       by: ['name'],
       where: { occurredAt: { gte: weekAgo }, ...scope },
@@ -148,6 +159,16 @@ router.get('/metrics', wrap(async (req, res) => {
 
   // 每周有效记录天数(至少1条食物)
   const activeRecordDays = new Set(weekFoodDays.map((d) => d.date.toISOString())).size;
+
+  // 近 7 天拉新与分享来源归因汇总(按 app_launch.props.ref / ch 聚合)
+  const byRef: Record<string, { launches: number; newUsers: number }> = {};
+  for (const row of recentLaunches) {
+    const p = (row.props && typeof row.props === 'object' ? row.props : {}) as Record<string, unknown>;
+    const ref = typeof p.ref === 'string' && p.ref ? p.ref : (typeof p.ch === 'string' && p.ch ? p.ch : 'direct');
+    if (!byRef[ref]) byRef[ref] = { launches: 0, newUsers: 0 };
+    byRef[ref].launches += 1;
+    if (p.newUser === true) byRef[ref].newUsers += 1;
+  }
 
   const metrics = {
     onboardingComplete: activation,
@@ -172,6 +193,14 @@ router.get('/metrics', wrap(async (req, res) => {
       freeWorkouts,
       liveTrackViews,
       trendsSwitches
+    },
+    /** 近 7 天分享与拉新归因（按 ref/场景聚合 + 计划直分享漏斗） */
+    shareAttribution7d: {
+      planCardShares,
+      planCardOpens,
+      planCardImports,
+      stagePosterViews,
+      byRef
     },
     /** 近 7 天全站事件 Top 30（含各工具点击、训练、饮食、分享分布） */
     topEvents7d: topEventsRaw.map((e) => ({ name: e.name, count: e._count._all })),

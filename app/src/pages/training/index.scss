@@ -140,6 +140,12 @@
     &.is-rest {
       background: linear-gradient(145deg, #335248 0%, #263e36 100%);
     }
+    &.is-cardio {
+      background: linear-gradient(145deg, #175987 0%, #0f4369 100%);
+      .tr-sh-cta__t {
+        color: #124b74;
+      }
+    }
   }
   .tr-sh-top {
     display: flex;

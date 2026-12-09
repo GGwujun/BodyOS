@@ -109,13 +109,28 @@ export function evenReps(n: number): number {
   return Math.max(2, Math.round(n / 2) * 2);
 }
 
+export type CardioLiveKind = 'run' | 'walk' | 'ride' | 'tm' | 'manual';
+
+export interface CardioSpec {
+  /** 运动名称,如「户外跑步」「游泳」 */
+  type: string;
+  /** 对应实时记录类型;manual 表示跳转到手动补记 */
+  kind: CardioLiveKind;
+  /** 目标时长(分钟) */
+  targetMin: number;
+}
+
 export interface PlanDay {
-  /** 计划内唯一 key,如 'full-a' / 'push' */
+  /** 计划内唯一 key,如 'full-a' / 'push' / 'cardio-1' */
   key: string;
   title: string;
   focus: string;
   estMin: number;
   items: PlannedExercise[];
+  /** 训练日类型:缺省或 strength 为力量日,cardio 为有氧日 */
+  kind?: 'strength' | 'cardio';
+  /** 有氧日配置(kind === 'cardio' 时有效) */
+  cardio?: CardioSpec;
 }
 
 /**

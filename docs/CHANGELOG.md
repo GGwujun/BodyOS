@@ -1,0 +1,33 @@
+# 轻身记（BodyOS）版本迭代记录（CHANGELOG）
+
+本文件记录每个正式发布与规划中版本的产品范围、线上代码 Commit 以及对应的设计方案与 UI 画板档案。每次新版本设计必须基于上一版本基线演进，严禁跨版随意重画。
+
+---
+
+## v1.3.0（2026-12-09 · 开发完成待发版 · 粘性、留存与自然增长）
+
+- **基线版本**：基于 `v1.2.0`（Commit `3a4b743`）增量演进，已上线 5 大主 Tab 主布局默认锁定不变
+- **设计档案目录**：[docs/releases/v1.3.0/](file:///e:/gwj/BodyOS/docs/releases/v1.3.0/)
+  - 产品与技术方案：[01-产品与技术方案.md](file:///e:/gwj/BodyOS/docs/releases/v1.3.0/01-产品与技术方案.md)
+  - 基于 v1.2.0 底板的增量 UI 画板：[ui-diff.html](file:///e:/gwj/BodyOS/docs/releases/v1.3.0/ui-diff.html)（预览图：[ui-diff-preview.png](file:///e:/gwj/BodyOS/docs/releases/v1.3.0/ui-diff-preview.png)）
+- **核心迭代范围（Batch A + B + C 已全部完工）**：
+  - **Batch A · 核心闭环提效**：我的固定套餐一键记餐（`MealCombo`）、连续记录与断签温和挽回（`Streak`）、运动课表力量/有氧真混排
+  - **Batch B · 微信内自然增长**：训练计划微信原生卡片直分享与好友免注册一键导入（`SharedPlan`）、近 30 天阶段成果海报与全站 `share_ref` 拉新归因
+  - **Batch C · 留存召回增强**：晚间 20:30 未记轻提醒（已记静默跳过不耗额度）、完课/晚餐后订阅消息额度自然续航（7 天防打扰）
+- **数据库迁移清单（上线前 `prisma migrate deploy` 自动执行）**：
+  - `20261209000000_add_meal_combo`（新增 `MealCombo`）
+  - `20261209010000_add_shared_plan`（新增 `SharedPlan`）
+  - `20261209020000_add_evening_reminder`（`TrainingReminder` 扩展晚间提醒 3 列）
+
+---
+
+## v1.2.0（2026-12-08 · 已提审上线，V1.0 完整设计体系首次落地）
+
+- **代码里程碑**：
+  - `143e74d` / `19f3ffa`：确立 V1.0 产品与 UI 基线文档及 8 套高保真画板
+  - `c7da4dd`：完成五大域（首页 / 记录 / 运动 / 趋势 / 我的）+ 核心内页 V1.0 重构、跨午夜 GPS 轨迹修复、1,324 张动作动图与 `BodyMap.tsx` 完整保留、全站 V1.0 运营埋点与后端 `/analytics/metrics` 决策报表
+  - `1f2fdfe`：上线阿里云 `bodyos-api:20261207-1` 并接入 GitHub Actions 自动部署流水线（`.github/workflows/deploy-server.yml`）
+  - `3a4b743`：优化分包体积至 `1,657.6 KB` 并提审微信小程序 `1.2.0`
+- **基线设计档案**：
+  - 总纲文档：[01-产品定位与全站信息架构-V1.0.md](file:///e:/gwj/BodyOS/docs/01-产品定位与全站信息架构-V1.0.md) ～ [04-埋点体系与真机验收清单-V1.0.md](file:///e:/gwj/BodyOS/docs/04-埋点体系与真机验收清单-V1.0.md)
+  - 8 套全站高保真 UI 基线画板：[docs/design/page-checklist.md](file:///e:/gwj/BodyOS/docs/design/page-checklist.md)
