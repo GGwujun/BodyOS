@@ -3,7 +3,7 @@ import { View, Text, Button, Image } from '@tarojs/components';
 import cameraIcon from '@/assets/icons/camera.png';
 import Taro from '@tarojs/taro';
 import Screen from '@/components/Screen';
-import { ingredientApi } from '@/services';
+import { foodApi, ingredientApi } from '@/services';
 import type { IngredientScanResult } from '@/services/types';
 import { track } from '@/services/analytics';
 import { fileToBase64 } from '@/utils/file';
@@ -13,12 +13,32 @@ import { Photograph, BulbOutlined, InfoOutlined } from '@taroify/icons';
 import './index.scss';
 
 type ScanState = 'idle' | 'scanning' | 'done' | 'failed';
+type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+const MEALS: { key: Meal; label: string }[] = [
+  { key: 'breakfast', label: '早餐' },
+  { key: 'lunch', label: '午餐' },
+  { key: 'dinner', label: '晚餐' },
+  { key: 'snack', label: '加餐' }
+];
+
+function defaultMealByHour(): Meal {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 10) return 'breakfast';
+  if (h >= 10 && h < 15) return 'lunch';
+  if (h >= 15 && h < 20) return 'dinner';
+  return 'snack';
+}
 
 export default function Ingredient() {
   const [state, setState] = useState<ScanState>('idle');
   const [result, setResult] = useState<IngredientScanResult | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [shot, setShot] = useState<string>(''); // 最近一次拍摄的本地预览路径
+  const [portionFactor, setPortionFactor] = useState<number>(1);
+  const [meal, setMeal] = useState<Meal>(() => defaultMealByHour());
+  const [savingFood, setSavingFood] = useState(false);
+  const [loggedFood, setLoggedFood] = useState(false);
 
   const scan = async (sourceType: 'camera' | 'album') => {
     try {
@@ -36,8 +56,13 @@ export default function Ingredient() {
       const base64 = await fileToBase64(file);
       const r = await ingredientApi.scanIngredients(base64);
       setResult(r);
+      setPortionFactor(1);
+      setLoggedFood(false);
       setState('done');
-      track('ingredient_scan_done', 'other', { count: r.ingredients.length });
+      track('ingredient_scan_done', 'other', {
+        count: r.ingredients.length,
+        hasNutrition: Boolean(r.nutritionPer100g)
+      });
     } catch (e) {
       const msg = (e as { message?: string })?.message;
       if (msg?.includes('cancel') || msg?.includes('fail cancel')) return; // 用户取消选图
@@ -50,7 +75,44 @@ export default function Ingredient() {
     setResult(null);
     setShot('');
     setErrorMsg('');
+    setLoggedFood(false);
     setState('idle');
+  };
+
+  const quickLogNutrition = async () => {
+    const nut = result?.nutritionPer100g;
+    if (!nut || savingFood) return;
+    const baseG = nut.servingG && nut.servingG > 0 ? nut.servingG : 100;
+    const grams = Math.round(baseG * portionFactor);
+    const ratio = grams / 100;
+    const cal = Math.round(nut.calories * ratio);
+    const pro = Math.round(nut.proteinG * ratio * 10) / 10;
+    const carb = Math.round(nut.carbG * ratio * 10) / 10;
+    const fat = Math.round(nut.fatG * ratio * 10) / 10;
+    const foodName = nut.name?.trim() || (result.ingredients[0] ? `${result.ingredients[0]}等包装食品` : '包装食品');
+    setSavingFood(true);
+    try {
+      await foodApi.createFoodLog({
+        meal,
+        items: [{
+          name: foodName,
+          amount: `${grams}g`,
+          calories: cal,
+          proteinG: pro,
+          carbG: carb,
+          fatG: fat,
+          grams
+        }],
+        source: 'ai_image'
+      });
+      track('ingredient_log_food', 'record', { meal, calories: cal, grams });
+      setLoggedFood(true);
+      toast(`已记入${MEALS.find((m) => m.key === meal)?.label ?? '今日饮食'}（${cal} kcal）`, 'success');
+    } catch {
+      toast('记餐失败，请稍后重试', 'error');
+    } finally {
+      setSavingFood(false);
+    }
   };
 
   return (
@@ -91,22 +153,95 @@ export default function Ingredient() {
 
       {state === 'done' && result && (
         <>
-          <View className="card">
-            <View className="between">
-              <Text className="fs-h1">配料清单</Text>
-              <Text className="fs-mini text-secondary">共 {result.ingredients.length} 项</Text>
-            </View>
-            <Text className="fs-mini text-secondary">按包装上的排列顺序列出，越靠前含量越高。</Text>
-            <View className="ing-list">
-              {result.ingredients.map((name, i) => (
-                <View key={`${i}-${name}`} className="ing-row">
-                  <Text className={`ing-no${i < 3 ? ' is-top' : ''}`}>{i + 1}</Text>
-                  <Text className="ing-name">{name}</Text>
-                  {i === 0 && <Text className="ing-flag">含量最高</Text>}
+          {result.nutritionPer100g && (() => {
+            const nut = result.nutritionPer100g;
+            const baseG = nut.servingG && nut.servingG > 0 ? nut.servingG : 100;
+            const grams = Math.round(baseG * portionFactor);
+            const ratio = grams / 100;
+            const estCal = Math.round(nut.calories * ratio);
+            const estPro = Math.round(nut.proteinG * ratio * 10) / 10;
+            const estCarb = Math.round(nut.carbG * ratio * 10) / 10;
+            const estFat = Math.round(nut.fatG * ratio * 10) / 10;
+            return (
+              <View className="card ing-nut-card">
+                <View className="between">
+                  <Text className="fs-h1">营养成分 · 一键记餐</Text>
+                  <Text className="fs-mini text-secondary">{nut.name || '每 100g'}</Text>
                 </View>
-              ))}
+                <View className="ing-nut-grid">
+                  <View className="ing-nut-cell">
+                    <Text className="ing-nut-val">{estCal}</Text>
+                    <Text className="ing-nut-lbl">kcal</Text>
+                  </View>
+                  <View className="ing-nut-cell">
+                    <Text className="ing-nut-val">{estPro}g</Text>
+                    <Text className="ing-nut-lbl">蛋白</Text>
+                  </View>
+                  <View className="ing-nut-cell">
+                    <Text className="ing-nut-val">{estCarb}g</Text>
+                    <Text className="ing-nut-lbl">碳水</Text>
+                  </View>
+                  <View className="ing-nut-cell">
+                    <Text className="ing-nut-val">{estFat}g</Text>
+                    <Text className="ing-nut-lbl">脂肪</Text>
+                  </View>
+                </View>
+                <View className="ing-chips">
+                  {[
+                    { f: 0.5, label: `半份 (${Math.round(baseG * 0.5)}g)` },
+                    { f: 1, label: `1 份 (${baseG}g)` },
+                    { f: 1.5, label: `1.5 份 (${Math.round(baseG * 1.5)}g)` }
+                  ].map((opt) => (
+                    <Text
+                      key={opt.f}
+                      className={`ing-chip${portionFactor === opt.f ? ' is-on' : ''}`}
+                      onClick={() => setPortionFactor(opt.f)}
+                    >
+                      {opt.label}
+                    </Text>
+                  ))}
+                </View>
+                <View className="ing-chips">
+                  {MEALS.map((m) => (
+                    <Text
+                      key={m.key}
+                      className={`ing-chip${meal === m.key ? ' is-on' : ''}`}
+                      onClick={() => setMeal(m.key)}
+                    >
+                      {m.label}
+                    </Text>
+                  ))}
+                </View>
+                <Button
+                  className="btn btn--primary btn--block"
+                  loading={savingFood}
+                  disabled={savingFood || loggedFood}
+                  onClick={quickLogNutrition}
+                >
+                  {loggedFood ? '已记入今日饮食 ✓' : `记入${MEALS.find((m) => m.key === meal)?.label ?? ''}（${estCal} kcal）`}
+                </Button>
+              </View>
+            );
+          })()}
+
+          {result.ingredients.length > 0 && (
+            <View className="card">
+              <View className="between">
+                <Text className="fs-h1">配料清单</Text>
+                <Text className="fs-mini text-secondary">共 {result.ingredients.length} 项</Text>
+              </View>
+              <Text className="fs-mini text-secondary">按包装上的排列顺序列出，越靠前含量越高。</Text>
+              <View className="ing-list">
+                {result.ingredients.map((name, i) => (
+                  <View key={`${i}-${name}`} className="ing-row">
+                    <Text className={`ing-no${i < 3 ? ' is-top' : ''}`}>{i + 1}</Text>
+                    <Text className="ing-name">{name}</Text>
+                    {i === 0 && <Text className="ing-flag">含量最高</Text>}
+                  </View>
+                ))}
+              </View>
             </View>
-          </View>
+          )}
 
           {result.notes.length > 0 && (
             <View className="card">

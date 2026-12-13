@@ -73,6 +73,8 @@ model UserProfile {
   waterGoalMl     Int      @default(1500)
   /// 每日步数目标。以前写死 8000:老人小孩练家子全一个数,进度条天天差一截还以为是自己懒
   stepGoal        Int      @default(8000)
+  /// 自适应热量校准覆盖值(为空时按公式自动算)
+  customCalorieTarget Int?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }

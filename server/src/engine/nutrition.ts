@@ -56,7 +56,8 @@ export interface MacroTargetView {
 export function macroTargetView(
   energyProfile: { gender: string; age: number | null; heightCm: number | null; weightKg: number | null },
   activityLevel: string,
-  goalType: string
+  goalType: string,
+  customCalorieTarget?: number | null
 ): MacroTargetView | null {
   if (!hasEnergyProfile(energyProfile)) return null;
   const tdee = calcTDEE(
@@ -64,6 +65,17 @@ export function macroTargetView(
     activityLevel
   );
   const t = calcMacroTarget({ tdee, goalType, weightKg: energyProfile.weightKg as number });
+  if (customCalorieTarget && customCalorieTarget >= 800 && customCalorieTarget <= 6000) {
+    const split = MACRO_SPLIT[goalType] ?? MACRO_SPLIT.maintain;
+    const proteinKcal = t.targetProteinG * KCAL_PER_GRAM.protein;
+    const remainingKcal = Math.max(0, customCalorieTarget - proteinKcal);
+    return {
+      calories: Math.round(customCalorieTarget),
+      proteinG: Math.round(t.targetProteinG),
+      carbG: Math.round((remainingKcal * split.carb) / KCAL_PER_GRAM.carb),
+      fatG: Math.round((remainingKcal * split.fat) / KCAL_PER_GRAM.fat)
+    };
+  }
   return {
     calories: Math.round(t.targetCalories),
     proteinG: Math.round(t.targetProteinG),

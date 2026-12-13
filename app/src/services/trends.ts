@@ -35,6 +35,11 @@ export interface WeightPoint {
   weightKg: number;
 }
 
+export interface WaistPoint {
+  date: string;
+  waistCm: number;
+}
+
 /** 平台期判定(纯规则,见 server engine/plateau.ts):只在「最近三周称得够勤且体重没动」时非空 */
 export interface PlateauInfo {
   days: number;
@@ -42,13 +47,29 @@ export interface PlateauInfo {
   changeKg: number;
 }
 
+export interface CalibrationSuggestion {
+  status: 'stall' | 'too_fast' | 'gain_slow' | 'gain_fast';
+  title: string;
+  reason: string;
+  currentTargetKcal: number;
+  suggestedTargetKcal: number;
+  deltaKcal: number;
+  weeklySlopeKg: number;
+  avgIntakeKcal: number;
+  isCustomActive: boolean;
+}
+
 export interface TrendResult {
   range: number;
   summaries: TrendDay[];
   weights: WeightPoint[];
+  waists?: WaistPoint[];
   macroTarget: MacroTarget | null;
   /** 进行中的目标下「体重三周没动」的判定;没卡住或数据不够时为 null(不下结论) */
   plateau: PlateauInfo | null;
+  /** 自适应热量校准建议 */
+  calibration?: CalibrationSuggestion | null;
+  customCalorieTarget?: number | null;
   /** 进行中的目标 —— 趋势页按它的方向判断「掉秤」是好事还是坏事 */
   goal: { type: 'fat_loss' | 'muscle_gain' | 'maintain' | 'endurance'; unit: string; targetValue: number } | null;
   /** 近 N 天有氧合计(力量训练回写的不算)。null = 一条都没有;可空:老服务端还没这个字段 */

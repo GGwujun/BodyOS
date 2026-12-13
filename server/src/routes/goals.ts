@@ -82,4 +82,24 @@ router.delete('/:id', wrap(async (req, res) => {
   return ok(res, { archived: true });
 }));
 
+const CalibrateSchema = z.object({
+  /** 目标热量(kcal),传 null 表示恢复公式自动计算 */
+  calories: z.number().int().min(1000).max(5000).nullable()
+});
+
+/** POST /goals/calibrate — 应用或重置自适应热量校准目标 */
+router.post('/calibrate', wrap(async (req, res) => {
+  const parsed = CalibrateSchema.safeParse(req.body);
+  if (!parsed.success) return err(res, 400, '校准热量须在 1000-5000 kcal 之间');
+  const userId = getUserId(res);
+  const updated = await prisma.userProfile.upsert({
+    where: { userId },
+    update: { customCalorieTarget: parsed.data.calories },
+    create: { userId, customCalorieTarget: parsed.data.calories },
+    select: { customCalorieTarget: true }
+  });
+  await recomputeDaily(userId);
+  return ok(res, { customCalorieTarget: updated.customCalorieTarget });
+}));
+
 export default router;

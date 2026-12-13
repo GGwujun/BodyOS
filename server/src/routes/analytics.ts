@@ -106,7 +106,10 @@ router.get('/metrics', wrap(async (req, res) => {
     recordViews, trainingViews, trendsViews, profileViews, weeklyReportViews,
     copyYesterdayMeals, freeWorkouts, liveTrackViews, trendsSwitches,
     planCardShares, planCardOpens, planCardImports, stagePosterViews,
-    recentLaunches,
+    starterStepClicks, starterCompletes, ingredientLogFoods, waterQuickAdds,
+    calibrationApplies, calibrationResets, weeklyBudgetViews,
+    trendsDualCurveToggles, workoutPrHits,
+    recentLaunches, recentClientErrors,
     topEventsRaw
   ] = await Promise.all([
     count('onboarding_complete'),
@@ -136,10 +139,24 @@ router.get('/metrics', wrap(async (req, res) => {
     countSince('plan_card_open', weekAgo),
     countSince('plan_card_import', weekAgo),
     countSince('daily_share_stage_view', weekAgo),
+    countSince('home_starter_step_click', weekAgo),
+    countSince('home_starter_complete', weekAgo),
+    countSince('ingredient_log_food', weekAgo),
+    countSince('record_water_quick', weekAgo),
+    countSince('calibration_apply', weekAgo),
+    countSince('calibration_reset', weekAgo),
+    countSince('record_weekly_budget_view', weekAgo),
+    countSince('trends_dual_curve_toggle', weekAgo),
+    countSince('workout_pr_hit', weekAgo),
     prisma.analyticsEvent.findMany({
       where: { name: 'app_launch', occurredAt: { gte: weekAgo }, ...scope },
       select: { props: true },
       take: 2000
+    }),
+    prisma.analyticsEvent.findMany({
+      where: { name: 'client_error', occurredAt: { gte: weekAgo } },
+      select: { props: true },
+      take: 1000
     }),
     prisma.analyticsEvent.groupBy({
       by: ['name'],
@@ -168,6 +185,14 @@ router.get('/metrics', wrap(async (req, res) => {
     if (!byRef[ref]) byRef[ref] = { launches: 0, newUsers: 0 };
     byRef[ref].launches += 1;
     if (p.newUser === true) byRef[ref].newUsers += 1;
+  }
+
+  // 近 7 天客户端报错与接口卡点按类型聚合
+  const errorByKind: Record<string, number> = {};
+  for (const row of recentClientErrors) {
+    const p = (row.props && typeof row.props === 'object' ? row.props : {}) as Record<string, unknown>;
+    const k = typeof p.kind === 'string' && p.kind ? p.kind : 'unknown';
+    errorByKind[k] = (errorByKind[k] ?? 0) + 1;
   }
 
   const metrics = {
@@ -201,6 +226,23 @@ router.get('/metrics', wrap(async (req, res) => {
       planCardImports,
       stagePosterViews,
       byRef
+    },
+    /** v1.4.0 激活、工具闭环与自适应校准 7 日漏斗 */
+    v14Funnel7d: {
+      starterStepClicks,
+      starterCompletes,
+      ingredientLogFoods,
+      waterQuickAdds,
+      calibrationApplies,
+      calibrationResets,
+      weeklyBudgetViews,
+      trendsDualCurveToggles,
+      workoutPrHits
+    },
+    /** 近 7 天客户端异常与接口卡点分布（js / promise / api / ux_block / page_not_found） */
+    clientErrorStats7d: {
+      total: recentClientErrors.length,
+      byKind: errorByKind
     },
     /** 近 7 天全站事件 Top 30（含各工具点击、训练、饮食、分享分布） */
     topEvents7d: topEventsRaw.map((e) => ({ name: e.name, count: e._count._all })),

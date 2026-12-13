@@ -38,3 +38,11 @@ export const updateGoal = (id: string, data: Partial<GoalInput>) =>
 /** DELETE /goals/:id — 归档 */
 export const archiveGoal = (id: string) =>
   request<{ archived: boolean }>({ url: `/goals/${id}`, method: 'DELETE' });
+
+/** POST /goals/calibrate — 应用或重置自适应热量校准目标 */
+export const calibrateCalories = (calories: number | null) =>
+  request<{ customCalorieTarget: number | null }>({
+    url: '/goals/calibrate',
+    method: 'POST',
+    data: { calories }
+  });

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>轻身记 v1.4.0 增量 UI 设计稿（严格基于 v1.3.0 现网底板 + Diff 标注）</title>
+<link rel="stylesheet" href="../../design/app-ui.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #eef3ef;
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+    color: #16241f;
+    padding: 28px 24px 48px;
+  }
+  .board-head {
+    max-width: 1460px;
+    margin: 0 auto 24px;
+    background: #fff;
+    border-radius: 18px;
+    padding: 20px 24px;
+    border: 1px solid #d9e5de;
+  }
+  .board-head h1 { font-size: 20px; font-weight: 800; color: #0b3c2d; }
+  .board-head p { font-size: 13px; color: #546960; margin-top: 6px; line-height: 1.6; }
+  .legend { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .lg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; }
+  .lg-new { background: #fff1f0; color: #cf1322; border: 1px dashed #ff4d4f; }
+  .lg-mod { background: #e6f4ff; color: #0958d9; border: 1px dashed #1677ff; }
+  .lg-keep { background: #f2f6f3; color: #546960; border: 1px solid #d9e5de; }
+
+  .grid {
+    max-width: 1460px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 340px);
+    gap: 24px;
+    justify-content: center;
+  }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .col-title { font-size: 14px; font-weight: 800; color: #0b3c2d; text-align: center; }
+  .col-sub { font-size: 11px; color: #546960; text-align: center; margin-top: -8px; }
+
+  .phone {
+    width: 340px;
+    height: 700px;
+    background: #f4f7f4;
+    border-radius: 34px;
+    border: 6px solid #16241f;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 18px 40px rgba(14, 46, 36, 0.14);
+  }
+  .wx-cap {
+    position: absolute; top: 10px; right: 12px; z-index: 9;
+    width: 74px; height: 26px; border-radius: 99px;
+    background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.35);
+    display: flex; align-items: center; justify-content: space-around; padding: 0 8px;
+    color: #fff; font-size: 11px; font-weight: 700;
+  }
+  .wx-cap.dark { background: rgba(0,0,0,0.06); border-color: rgba(0,0,0,0.12); color: #16241f; }
+  .scr { flex: 1; overflow-y: auto; padding-bottom: 14px; }
+
+  /* Diff 标注框 */
+  .diff-new {
+    position: relative;
+    outline: 2px dashed #ff4d4f;
+    outline-offset: 2px;
+    border-radius: 14px;
+  }
+  .diff-mod {
+    position: relative;
+    outline: 2px dashed #1677ff;
+    outline-offset: 2px;
+    border-radius: 14px;
+  }
+  .tag {
+    position: absolute; top: -9px; right: 8px; z-index: 5;
+    font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 99px;
+  }
+  .tag-new { background: #ff4d4f; color: #fff; }
+  .tag-mod { background: #1677ff; color: #fff; }
+
+  /* 通用卡片 */
+  .hero {
+    background: linear-gradient(150deg, #0e7a5d 0%, #09523e 100%);
+    padding: 42px 16px 16px;
+    color: #fff;
+  }
+  .hero-k { font-size: 11px; opacity: 0.8; }
+  .hero-t { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: #fff; border-radius: 16px; padding: 12px 14px;
+    border: 1px solid #e3ece6;
+  }
+  .c-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .c-t { font-size: 14px; font-weight: 800; color: #16241f; }
+  .c-s { font-size: 11px; color: #5f756b; }
+  .c-link { font-size: 11px; font-weight: 700; color: #0e7a5d; }
+
+  /* 首页沿用左环右数 */
+  .hm-ring-row { display: flex; align-items: center; gap: 14px; }
+  .ring {
+    width: 88px; height: 88px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(#0e7a5d 0 210deg, #e5efe9 210deg 360deg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ring-in {
+    width: 70px; height: 70px; border-radius: 50%; background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ring-v { font-size: 18px; font-weight: 800; color: #0b3c2d; font-variant-numeric: tabular-nums; }
+  .ring-k { font-size: 10px; color: #5f756b; }
+  .hm-nums { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: #475e54; }
+  .hm-nums b { color: #16241f; font-size: 13px; }
+
+  /* 首日 3 步轻清单 */
+  .step-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid #eef3ef; font-size: 12px;
+  }
+  .step-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .st-left { display: flex; align-items: center; gap: 8px; }
+  .st-dot {
+    width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800;
+  }
+  .st-dot.done { background: #0e7a5d; color: #fff; }
+  .st-dot.todo { border: 1.5px solid #b8c9bf; color: #5f756b; }
+  .st-go { font-size: 11px; font-weight: 700; color: #0e7a5d; background: #e8f5ef; padding: 3px 9px; border-radius: 99px; }
+
+  /* 记录页周预算 + 饮水+250ml */
+  .wk-bud {
+    margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.14); font-size: 11px; color: #f4fbf7;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .w-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .w-bar { height: 7px; border-radius: 99px; background: #e6f2fa; overflow: hidden; margin-top: 8px; }
+  .w-fill { width: 62%; height: 100%; background: #1976d2; border-radius: 99px; }
+  .w-quick {
+    background: #1976d2; color: #fff; font-size: 12px; font-weight: 700;
+    padding: 6px 12px; border-radius: 99px; flex-shrink: 0;
+  }
+
+  /* 趋势校准 + 双曲线 */
+  .cal-card {
+    background: linear-gradient(145deg, #f0f9f4 0%, #e4f4ec 100%);
+    border: 1px solid #bfe0cf; border-radius: 16px; padding: 12px 14px;
+  }
+  .cal-nums { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .cal-box { flex: 1; background: #fff; border-radius: 10px; padding: 8px; text-align: center; }
+  .cal-box .k { font-size: 10px; color: #5f756b; }
+  .cal-box .v { font-size: 16px; font-weight: 800; color: #0e7a5d; font-variant-numeric: tabular-nums; }
+  .cal-btn {
+    width: 100%; text-align: center; background: #0e7a5d; color: #fff;
+    font-size: 12px; font-weight: 700; padding: 8px 0; border-radius: 99px;
+  }
+  .chart-svg { width: 100%; height: 84px; display: block; margin-top: 6px; }
+
+  /* 配料表直记 + PR 徽章 */
+  .nut-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  .nut-c { background: #f4f7f4; border-radius: 10px; padding: 6px 4px; text-align: center; }
+  .nut-c .v { font-size: 13px; font-weight: 800; color: #16241f; }
+  .nut-c .k { font-size: 10px; color: #5f756b; }
+  .chips { display: flex; gap: 6px; margin: 8px 0; }
+  .chip { flex: 1; text-align: center; padding: 5px 0; border-radius: 99px; font-size: 11px; background: #f2f6f3; color: #475e54; }
+  .chip.on { background: #0e7a5d; color: #fff; font-weight: 700; }
+  .pr-badge {
+    background: linear-gradient(135deg, #fff8e6 0%, #ffefc7 100%);
+    border: 1px solid #f0cf7b; border-radius: 14px; padding: 10px 12px;
+  }
+  .pr-t { font-size: 12px; font-weight: 800; color: #8c5a00; }
+  .pr-s { font-size: 11px; color: #7a5718; margin-top: 3px; }
+  .diff-note {
+    background: #fff; border-radius: 12px; padding: 10px 12px; border: 1px solid #d9e5de;
+    font-size: 11px; line-height: 1.55; color: #475e54;
+  }
+  .diff-note b { color: #0b3c2d; }
+</style>
+</head>
+<body>
+  <div class="board-head">
+    <h1>轻身记（BodyOS）v1.4.0 增量 UI 设计稿（基于 v1.3.0 锁定底板）</h1>
+    <p>基线锁定：五大主 Tab（首页 · 记录 · 运动 · 趋势 · 我的）与首页「左环右数」核心布局 100% 沿用 v1.3.0 不动。下方仅展示 v1.4.0 四处增量改动（红虚线=新增模块，蓝虚线=现有模块轻升级）。</p>
+    <div class="legend">
+      <span class="lg lg-new">红虚线 · v1.4.0 新增</span>
+      <span class="lg lg-mod">蓝虚线 · v1.4.0 轻升级</span>
+      <span class="lg lg-keep">无框线 · 100% 沿用 v1.3.0</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- 屏 1：首页（严格沿用 v1.3 左环右数，底部仅新手前 3 天叠加 3 步清单） -->
+    <div class="col">
+      <div class="col-title">1. 首页 · 新手首日 3 步清单</div>
+      <div class="col-sub">老用户完全无感知 · 完成后自动收起</div>
+      <div class="phone">
+        <div class="wx-cap">··· | ◎</div>
+        <div class="scr">
+          <div class="hero">
+            <div class="hero-k">轻身记 · 连续 1 天</div>
+            <div class="hero-t">今天状态不错</div>
+          </div>
+          <div class="body">
+            <div class="card">
+              <div class="c-head">
+                <span class="c-t">今日热量预算</span>
+                <span class="c-s">100% 沿用 v1.3 左环右数</span>
+              </div>
+              <div class="hm-ring-row">
+                <div class="ring"><div class="ring-in"><span class="ring-v">1,240</span><span class="ring-k">还可吃</span></div></div>
+                <div class="hm-nums">
+                  <div>已吃 <b>560</b> / 1,800 kcal</div>
+                  <div>蛋白 <b>38</b> / 120 g</div>
+                  <div>运动消耗 <b>0</b> kcal</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card diff-new">
+              <span class="tag tag-new">v1.4 新增</span>
+              <div class="c-head">
+                <span class="c-t">快速上手（1/3）</span>
+                <span class="c-s">完成后自动隐藏</span>
+              </div>
+              <div class="step-row">
+                <div class="st-left"><span class="st-dot done">✓</span><span>记下第一餐</span></div>
+                <span class="c-s">已完成</span>
+              </div>
+              <div class="step-row">
+                <div class="st-left"><span class="st-dot todo">2</span><span>记一次初始体重</span></div>
+                <span class="st-go">去称重 ›</span>
+              </div>
+              <div class="step-row">
+                <div class="st-left"><span class="st-dot todo">3</span><span>挑一套起步运动计划</span></div>
+                <span class="st-go">去挑选 ›</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="diff-note">
+        <b>沿用：</b>首页顶部深绿卡、连续天数胶囊、左环右数预算卡、运动卡全部零挪动。<br/>
+        <b>新增：</b>仅注册前 3 天且未完成 3 步时在底部展示轻量上手清单，点「去称重」就地弹 <code>WeightSheet</code>。
+      </div>
+    </div>
+
+    <!-- 屏 2：记录页（周预算弹性提示 + 饮水一键 +250ml） -->
+    <div class="col">
+      <div class="col-title">2. 记录页 · 周预算 + 一键饮水</div>
+      <div class="col-sub">消除聚餐破功焦虑 · 降低日常微动作摩擦</div>
+      <div class="phone">
+        <div class="wx-cap">··· | ◎</div>
+        <div class="scr">
+          <div class="hero">
+            <div class="hero-k">12 月 10 日 · 周四</div>
+            <div class="hero-t">今日已超 360 kcal</div>
+            <div class="wk-bud diff-new" style="margin-top:10px;">
+              <span class="tag tag-new" style="top:-10px;">v1.4 新增</span>
+              <span>本周可控：未来 3 天每日少吃 120 kcal 即可拉平</span>
+            </div>
+          </div>
+          <div class="body">
+            <div class="card">
+              <div class="c-head">
+                <span class="c-t">三餐记录</span>
+                <span class="c-link">+ 加餐 · 食物库 ›</span>
+              </div>
+              <div style="font-size:12px;color:#5f756b;line-height:1.8;">
+                早餐 420 kcal · 午餐 740 kcal · 晚餐 1,000 kcal（沿用 v1.3 展开明细与照昨天记）
+              </div>
+            </div>
+
+            <div class="card diff-mod">
+              <span class="tag tag-mod">v1.4 升级</span>
+              <div class="w-row">
+                <div>
+                  <div class="c-t">今日饮水 · 1,250 / 2,000 ml</div>
+                  <div class="c-s">点右侧按钮 1 秒加一杯</div>
+                </div>
+                <div class="w-quick">+250ml</div>
+              </div>
+              <div class="w-bar"><div class="w-fill"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="diff-note">
+        <b>新增：</b>顶栏预算条下方增加一行「本周弹性余量」换算，超标不制造焦虑。<br/>
+        <b>升级：</b>饮水卡片新增 <code>+250ml</code> 直记胶囊，保留原有自定义弹层。
+      </div>
+    </div>
+
+    <!-- 屏 3：趋势页（自适应校准卡 + 体重×腰围双曲线对比） -->
+    <div class="col">
+      <div class="col-title">3. 趋势页 · 自适应校准 + 双曲线</div>
+      <div class="col-sub">数据反哺下周目标 · 破除体重平台焦虑</div>
+      <div class="phone">
+        <div class="wx-cap">··· | ◎</div>
+        <div class="scr">
+          <div class="hero">
+            <div class="hero-k">近 30 天趋势</div>
+            <div class="hero-t">体重 -0.4 kg · 腰围 -2.1 cm</div>
+          </div>
+          <div class="body">
+            <div class="cal-card diff-new">
+              <span class="tag tag-new">v1.4 新增</span>
+              <div class="c-head" style="margin-bottom:4px;">
+                <span class="c-t">热量目标校准建议</span>
+                <span class="c-s">基于近 21 天实测</span>
+              </div>
+              <div class="c-s">近 3 周体重进入平台期，建议温和微调每日预算（蛋白保持 125g 不降）：</div>
+              <div class="cal-nums">
+                <div class="cal-box"><div class="k">当前目标</div><div class="v" style="color:#475e54;">1,850</div></div>
+                <span style="font-weight:800;color:#0e7a5d;">→</span>
+                <div class="cal-box"><div class="k">建议目标</div><div class="v">1,720</div></div>
+              </div>
+              <div class="cal-btn">一键应用到每日预算</div>
+            </div>
+
+            <div class="card diff-mod">
+              <span class="tag tag-mod">v1.4 升级</span>
+              <div class="c-head">
+                <span class="c-t">体重 × 腰围双曲线</span>
+                <span class="c-link">双曲线对比中</span>
+              </div>
+              <svg class="chart-svg" viewBox="0 0 280 80">
+                <path d="M10 24 L65 26 L120 22 L175 23 L230 21 L270 20" fill="none" stroke="#0e7a5d" stroke-width="2.5" />
+                <path d="M10 28 L65 38 L120 46 L175 56 L230 62 L270 68" fill="none" stroke="#1976d2" stroke-width="2.5" stroke-dasharray="4 3" />
+              </svg>
+              <div class="c-s">绿线：体重（-0.4 kg） · 蓝虚线：腰围（-2.1 cm）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="diff-note">
+        <b>新增：</b>基于近 14–21 天真实体重斜率 + 饮食均值测算自适应 TDEE，一键微调每日热量目标。<br/>
+        <b>升级：</b>趋势页支持体重×腰围双曲线同窗对比；同步提供 30 天脱敏曲线对比海报。
+      </div>
+    </div>
+
+    <!-- 屏 4：配料表一键记餐 + 完课 PR 徽章 -->
+    <div class="col">
+      <div class="col-title">4. 工具闭环 · 配料记餐 & PR 徽章</div>
+      <div class="col-sub">孤立工具直通主链路 · 力量破纪录即时反馈</div>
+      <div class="phone">
+        <div class="wx-cap dark">··· | ◎</div>
+        <div class="scr" style="padding-top:44px;">
+          <div class="body">
+            <div class="card diff-new">
+              <span class="tag tag-new">v1.4 新增</span>
+              <div class="c-head">
+                <span class="c-t">营养成分表 · 一键记餐</span>
+                <span class="c-s">低脂即食鸡胸肉</span>
+              </div>
+              <div class="nut-grid">
+                <div class="nut-c"><div class="v">132</div><div class="k">kcal/100g</div></div>
+                <div class="nut-c"><div class="v">26.4g</div><div class="k">蛋白</div></div>
+                <div class="nut-c"><div class="v">2.1g</div><div class="k">碳水</div></div>
+                <div class="nut-c"><div class="v">1.8g</div><div class="k">脂肪</div></div>
+              </div>
+              <div class="chips">
+                <span class="chip">半份 50g</span>
+                <span class="chip on">1 份 100g</span>
+                <span class="chip">1.5 份</span>
+              </div>
+              <div class="cal-btn">记入今日晚餐（132 kcal）</div>
+            </div>
+
+            <div class="card">
+              <div class="c-head">
+                <span class="c-t">完课汇总 · PR 里程碑</span>
+                <span class="c-s">workout 弹窗内叠加</span>
+              </div>
+              <div class="pr-badge diff-new">
+                <span class="tag tag-new">v1.4 新增</span>
+                <div class="pr-t">本场刷新 2 项个人纪录（PR）</div>
+                <div class="pr-s">· 杠铃卧推：75kg × 8（刷新历史最佳）</div>
+                <div class="pr-s">· 哑铃划船：27.5kg × 10（刷新最大重量）</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="diff-note">
+        <b>新增（配料表）：</b>拍包装营养成分表直接提取每 100g 热量与三大营养素，选份量 1 键记入三餐。<br/>
+        <b>新增（完课 PR）：</b>力量完课自动检测个人最佳纪录并点亮徽章条。
+      </div>
+    </div>
+  </div>
+</body>
+</html>

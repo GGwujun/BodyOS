@@ -621,6 +621,8 @@ export interface Stage30CardData {
   headline: string;
   /** 2x2 客观指标格(只显示变化量与频次,不暴露绝对体重隐私) */
   cells: Array<{ label: string; value: string; unit?: string; tone?: 'ok' | 'sky' | 'neutral' }>;
+  /** 近 30 天体重序列(仅用于绘制脱敏变化折线,不打印任何绝对体重数字) */
+  weightSeries?: number[];
   summaryLine: string;
   recordDays: number;
 }
@@ -639,11 +641,12 @@ export function drawStage30(ctx: Ctx2D, data: Stage30CardData, imgs: CardImages,
   ctx.fillText(zh(data.headline), DAILY_W / 2, 248);
   tick(ctx, DAILY_W / 2, 286, 30, STATUS_COLOR.ok);
 
-  // 2x2 阶段指标格
+  // 2x2 阶段指标格(若有 >=3 个体重采样点,格高略收紧,下方留出脱敏走势折线区)
+  const hasCurve = (data.weightSeries?.length ?? 0) >= 3;
   const gx0 = 99;
-  const gy0 = 330;
+  const gy0 = 324;
   const cellW = 266;
-  const cellH = 176;
+  const cellH = hasCurve ? 136 : 176;
   const gap = 20;
   data.cells.slice(0, 4).forEach((c, idx) => {
     const col = idx % 2;
@@ -661,23 +664,68 @@ export function drawStage30(ctx: Ctx2D, data: Stage30CardData, imgs: CardImages,
     ctx.textAlign = 'left';
     ctx.fillStyle = SUB;
     ctx.font = '400 24px sans-serif';
-    ctx.fillText(c.label, x + 24, y + 48);
+    ctx.fillText(c.label, x + 24, y + (hasCurve ? 40 : 48));
 
     ctx.fillStyle = c.tone === 'sky' ? '#175987' : c.tone === 'ok' ? INK_STRONG : COMMENT;
-    ctx.font = '700 46px sans-serif';
-    ctx.fillText(c.value, x + 24, y + 114);
+    ctx.font = hasCurve ? '700 40px sans-serif' : '700 46px sans-serif';
+    ctx.fillText(c.value, x + 24, y + (hasCurve ? 92 : 114));
 
-    if (c.unit) {
+    if (c.unit && !hasCurve) {
       ctx.fillStyle = EYEBROW;
       ctx.font = '400 22px sans-serif';
       ctx.fillText(c.unit, x + 24, y + 150);
     }
   });
 
+  // 脱敏变化折线:纵轴只画趋势走向,绝对体重完全隐藏
+  if (hasCurve && data.weightSeries) {
+    const ws = data.weightSeries;
+    const minW = Math.min(...ws);
+    const maxW = Math.max(...ws);
+    const span = Math.max(0.4, maxW - minW);
+    const boxX = 99;
+    const boxY = 636;
+    const boxW = 552;
+    const boxH = 104;
+    ctx.fillStyle = 'rgba(29,122,94,0.05)';
+    roundRect(ctx, boxX, boxY, boxW, boxH, 16);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = SUB;
+    ctx.font = '400 20px sans-serif';
+    ctx.fillText('近 30 天变化走势（数值已脱敏）', boxX + 20, boxY + 30);
+
+    const padX = boxX + 24;
+    const plotW = boxW - 48;
+    const plotTop = boxY + 44;
+    const plotH = 44;
+
+    ctx.save();
+    ctx.strokeStyle = STATUS_COLOR.ok;
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ws.forEach((v, i) => {
+      const px = padX + (ws.length === 1 ? plotW / 2 : (i / (ws.length - 1)) * plotW);
+      const norm = (v - minW) / span;
+      const py = plotTop + (1 - norm) * plotH;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    // 末点高亮圆点
+    const lastV = ws[ws.length - 1];
+    const lx = padX + plotW;
+    const ly = plotTop + (1 - (lastV - minW) / span) * plotH;
+    dot(ctx, lx, ly, 6.5, STATUS_COLOR.ok);
+    ctx.restore();
+  }
+
   // 底部客观摘要条
   const lines = wrapLines(ctx, zh(data.summaryLine), 484, 2);
   const bandH = 40 + lines.length * 42;
-  const bandY = 724 + Math.round((168 - bandH) / 2);
+  const bandY = (hasCurve ? 756 : 724) + Math.round(((hasCurve ? 136 : 168) - bandH) / 2);
   ctx.fillStyle = 'rgba(29,122,94,0.07)';
   roundRect(ctx, 99, bandY, 552, bandH, 18);
   ctx.fillStyle = STATUS_COLOR.ok;

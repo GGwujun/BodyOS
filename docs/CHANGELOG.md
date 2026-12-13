@@ -4,8 +4,24 @@
 
 ---
 
-## v1.3.0（2026-12-09 · 开发完成待发版 · 粘性、留存与自然增长）
+## v1.4.0（2026-12-11 · 开发完成待发版 · 数据反哺决策与全场景低摩擦闭环）
 
+- **基线版本**：基于 `v1.3.0`（Commit `5c1db74`）增量演进，已上线 5 大主 Tab 与首页「左环右数」核心布局默认锁定不变
+- **设计档案目录**：[docs/releases/v1.4.0/](file:///e:/gwj/BodyOS/docs/releases/v1.4.0/)
+  - 产品与技术方案：[01-产品与技术方案.md](file:///e:/gwj/BodyOS/docs/releases/v1.4.0/01-产品与技术方案.md)
+  - 增量 UI 画板：[ui-diff.html](file:///e:/gwj/BodyOS/docs/releases/v1.4.0/ui-diff.html)（预览图：[ui-diff-preview.png](file:///e:/gwj/BodyOS/docs/releases/v1.4.0/ui-diff-preview.png)）
+- **核心迭代范围（Batch A + B + C 已全部完工）**：
+  - **Batch A · 首日激活 & 记餐降摩擦 & 卡点监控**：全站接口卡点/报错上报加强（`client_error` `kind='api'`）、首页新手前 3 天 3 步轻清单（完成后自动隐藏）、拍配料表/营养成分表一键记入三餐、饮水 `+250ml` 直记
+  - **Batch B · 周期复盘与自适应校准**：自适应热量校准引擎（`Adaptive TDEE`，平台期/过快掉秤安全微调 + 一键应用）、周报行动卡、记录页「周预算弹性视角（聚餐不崩盘）」
+  - **Batch C · 正向反馈与深度对比**：趋势页「体重 × 腰围」双曲线同窗对比、近 30 天脱敏曲线变化海报、力量完课 PR 个人纪录徽章
+- **数据库迁移清单（上线前 `prisma migrate deploy` 自动执行）**：
+  - `20261211000000_add_custom_calorie_target`（`UserProfile` 新增 `customCalorieTarget Int?`）
+
+---
+
+## v1.3.0（2026-12-09 · 已提审 · 粘性、留存与自然增长）
+
+- **代码里程碑**：Commit `5c1db74`（已推送触发服务端自动部署与 3 条 Prisma 迁移；小程序 `1.3.0` 已提交微信审核，`pkg-exercise` 分包 `1,678.0 KB`）
 - **基线版本**：基于 `v1.2.0`（Commit `3a4b743`）增量演进，已上线 5 大主 Tab 主布局默认锁定不变
 - **设计档案目录**：[docs/releases/v1.3.0/](file:///e:/gwj/BodyOS/docs/releases/v1.3.0/)
   - 产品与技术方案：[01-产品与技术方案.md](file:///e:/gwj/BodyOS/docs/releases/v1.3.0/01-产品与技术方案.md)

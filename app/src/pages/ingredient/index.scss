@@ -138,4 +138,55 @@
     text-align: center;
     margin-top: 4px;
   }
+
+  .ing-nut-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ing-nut-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .ing-nut-cell {
+    background: $color-bg-soft;
+    border-radius: $radius-md;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .ing-nut-val {
+    font-size: $fs-body;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    font-variant-numeric: tabular-nums;
+  }
+  .ing-nut-lbl {
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
+  }
+  .ing-chips {
+    display: flex;
+    gap: 8px;
+  }
+  .ing-chip {
+    flex: 1;
+    text-align: center;
+    padding: 6px 4px;
+    border-radius: $radius-pill;
+    font-size: $fs-mini;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    border: 1px solid transparent;
+
+    &.is-on {
+      background: $color-primary-bg;
+      border-color: $color-primary;
+      color: $color-primary-dark;
+      font-weight: $fw-bold;
+    }
+  }
 }

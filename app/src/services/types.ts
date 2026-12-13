@@ -258,6 +258,14 @@ export interface WaterStatus {
 export interface IngredientScanResult {
   ingredients: string[];
   notes: { level: 'info' | 'warn'; text: string }[];
+  nutritionPer100g?: {
+    name?: string;
+    calories: number;
+    proteinG: number;
+    carbG: number;
+    fatG: number;
+    servingG?: number;
+  };
 }
 
 /* ============ 常用食物库 ============ */

@@ -37,10 +37,14 @@ function toText(v: unknown, max: number): string {
   return s.length > max ? `${s.slice(0, max)}…` : s;
 }
 
-function report(kind: 'js' | 'promise' | 'page_not_found', raw: unknown): void {
+function report(
+  kind: 'js' | 'promise' | 'page_not_found' | 'api' | 'ux_block',
+  raw: unknown,
+  extra?: Record<string, unknown>
+): void {
   const msg = toText(raw, MSG_MAX);
   if (!msg) return;
-  const key = `${kind}:${msg.slice(0, 80)}`;
+  const key = `${kind}:${String(extra?.url || '').slice(0, 40)}:${msg.slice(0, 60)}`;
   const n = (counts.get(key) ?? 0) + 1;
   if (n > PER_KEY) return;
   counts.set(key, n);
@@ -66,13 +70,21 @@ function report(kind: 'js' | 'promise' | 'page_not_found', raw: unknown): void {
   trackNow('client_error', 'other', {
     kind,
     msg,
-    // onError 传进来的字符串本身就带 stack(weapp 把 message 和 stack 拼成一段),
-    // Error 对象才需要单独取 —— 两处都只留一段,免得整份存两遍
     stack: raw instanceof Error ? toText(raw.stack ?? '', STACK_MAX) : undefined,
     page,
     v: appVersion,
-    sdk
+    sdk,
+    ...extra
   });
+}
+
+/** 供请求层或页面关键卡点主动上报（已内置防刷屏限流，且忽略埋点自身接口防止死循环） */
+export function reportClientIssue(
+  kind: 'api' | 'ux_block',
+  msg: unknown,
+  extra?: Record<string, unknown>
+): void {
+  report(kind, msg, extra);
 }
 
 /** 挂全局钩子(在 app.tsx 的 useLaunch 里调一次,重复调用不会重复挂) */

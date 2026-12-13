@@ -4,6 +4,7 @@ import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro';
 import { useAsync } from '@/hooks/useAsync';
 import Screen from '@/components/Screen';
 import LineChart from '@/components/LineChart';
+import CalibrateCard from '@/components/CalibrateCard';
 import { trendsApi } from '@/services';
 import { track } from '@/services/analytics';
 import type { TrendDay } from '@/services/trends';
@@ -46,6 +47,7 @@ interface BarBucket {
 export default function Trends() {
   const today = todayStr();
   const [range, setRange] = useState<number>(7);
+  const [dualCurve, setDualCurve] = useState(false);
   const { data, loading, error, refresh } = useAsync(() => trendsApi.getTrends(range), [range]);
   const [progress, setProgress] = useState<TrainingProgress | null>(null);
   const [dailyNotes, setDailyNotes] = useState<Record<string, DailyNote>>({});
@@ -76,6 +78,8 @@ export default function Trends() {
   });
 
   const weights = data?.weights ?? [];
+  const waists = data?.waists ?? [];
+  const canDualCurve = weights.length >= 2 && waists.length >= 2;
   const summaries = data?.summaries ?? [];
   const stats = data?.stats;
   const change = stats?.weightChange;
@@ -241,15 +245,54 @@ export default function Trends() {
               </View>
 
               {weights.length > 0 ? (
-                <LineChart
-                  canvasId="weight-trend"
-                  height={176}
-                  color={THEME.primary}
-                  unit="kg"
-                  hint={false}
-                  target={targetWeight}
-                  points={weights.map((w) => ({ label: w.date.slice(5), value: w.weightKg }))}
-                />
+                <>
+                  {canDualCurve && (
+                    <View className="trd-dual-bar">
+                      <Text className="trd-dual-hint">
+                        {dualCurve ? '同窗对比：体重（绿）与腰围（蓝）变化' : '支持与腰围同窗对比'}
+                      </Text>
+                      <Text
+                        className={`trd-dual-btn${dualCurve ? ' is-on' : ''}`}
+                        onClick={() => {
+                          const next = !dualCurve;
+                          setDualCurve(next);
+                          track('trends_dual_curve_toggle', 'other', { on: next, range });
+                        }}
+                      >
+                        {dualCurve ? '收起腰围曲线' : '体重×腰围对比'}
+                      </Text>
+                    </View>
+                  )}
+                  <LineChart
+                    canvasId="weight-trend"
+                    height={dualCurve && canDualCurve ? 132 : 176}
+                    color={THEME.primary}
+                    unit="kg"
+                    hint={false}
+                    target={targetWeight}
+                    points={weights.map((w) => ({ label: w.date.slice(5), value: w.weightKg }))}
+                  />
+                  {dualCurve && canDualCurve && (
+                    <View className="trd-waist-chart">
+                      <View className="trd-dual-sub">
+                        <Text className="trd-dual-sub__t">腰围曲线（cm）</Text>
+                        {stats?.waistChange != null && (
+                          <Text className="trd-dual-sub__d">
+                            区间 {stats.waistChange > 0 ? `+${stats.waistChange}` : stats.waistChange} cm
+                          </Text>
+                        )}
+                      </View>
+                      <LineChart
+                        canvasId="waist-trend"
+                        height={128}
+                        color={THEME.sky}
+                        unit="cm"
+                        hint={false}
+                        points={waists.map((w) => ({ label: w.date.slice(5), value: w.waistCm }))}
+                      />
+                    </View>
+                  )}
+                </>
               ) : (
                 <View className="trd-empty-box" onClick={() => switchTab(`/${RoutePath.Record}`)}>
                   <Text className="fs-mini text-secondary">所选时间内暂无体重记录 · 去记一次 ›</Text>
@@ -284,6 +327,13 @@ export default function Trends() {
                   </Text>
                 </View>
               )}
+
+              <CalibrateCard
+                calibration={data?.calibration}
+                customCalorieTarget={data?.customCalorieTarget}
+                source="trends"
+                onUpdated={() => { void refresh(); }}
+              />
 
               {/* 底栏直透腰围与体脂率区间变化 */}
               <View className="trd-girth-bar" onClick={() => drillTo('measure', '/pages/measure/index')}>

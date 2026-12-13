@@ -6,6 +6,7 @@ import { toDate, todayStr, toDateStr, addDays, ageFromBirth } from '../lib/date'
 import { recomputeDaily } from '../engine';
 import { macroTargetView } from '../engine/nutrition';
 import { detectPlateau } from '../engine/plateau';
+import { evaluateCalibration } from '../engine/calibration';
 import { countRecordedDays } from '../lib/recordedDays';
 import { observedWeightChange } from '../lib/weightChange';
 import { measurementWindow } from '../lib/trendWindow';
@@ -37,7 +38,7 @@ trendsRouter.get('/', async (req, res, next) => {
   // 确保今天有汇总
   await recomputeDaily(getUserId(res), end);
 
-  const [summaries, measurements, foodDates, activityDates, latestWeight, profile, goal, plateauWeights, cardioRows] = await Promise.all([
+  const [summaries, measurements, foodDates, activityDates, latestWeight, profile, goal, plateauWeights, cardioRows, recent21Summaries] = await Promise.all([
     prisma.dailySummary.findMany({
       where: { userId: getUserId(res), date: { in: days } },
       orderBy: { date: 'asc' }
@@ -55,7 +56,7 @@ trendsRouter.get('/', async (req, res, next) => {
     }),
     prisma.userProfile.findUnique({
       where: { userId: getUserId(res) },
-      select: { weightKg: true, heightCm: true, gender: true, birthDate: true, activityLevel: true }
+      select: { weightKg: true, heightCm: true, gender: true, birthDate: true, activityLevel: true, customCalorieTarget: true }
     }),
     // 宏量目标跟目标类型走(减脂的蛋白要求比维持高,见 engine/constants.PROTEIN_PER_KG)
     prisma.goal.findFirst({
@@ -74,13 +75,24 @@ trendsRouter.get('/', async (req, res, next) => {
     prisma.activityRecord.findMany({
       where: { userId: getUserId(res), deletedAt: null, date: { in: days }, type: { not: '力量训练' } },
       select: { durationMin: true, distanceM: true }
+    }),
+    // 近 21 天每日摄入热量,专供自适应热量校准引擎评估
+    prisma.dailySummary.findMany({
+      where: {
+        userId: getUserId(res),
+        date: { gte: toDate(addDays(end, -20)), lte: toDate(end) }
+      },
+      select: { intakeCalories: true }
     })
   ]);
 
   const weights = measurements
     .filter((m) => m.weightKg != null)
     .map((m) => ({ date: toDateStr(m.measuredAt), weightKg: m.weightKg as number }));
-  const waistList = measurements.filter((m) => m.waistCm != null).map((m) => m.waistCm as number);
+  const waists = measurements
+    .filter((m) => m.waistCm != null)
+    .map((m) => ({ date: toDateStr(m.measuredAt), waistCm: m.waistCm as number }));
+  const waistList = waists.map((w) => w.waistCm);
   const fatList = measurements.filter((m) => m.bodyFatPct != null).map((m) => m.bodyFatPct as number);
   const deltaOf = (arr: number[]) =>
     arr.length >= 2 ? Math.round((arr[arr.length - 1] - arr[0]) * 10) / 10 : null;
@@ -89,7 +101,7 @@ trendsRouter.get('/', async (req, res, next) => {
    * 每日宏量目标(该吃多少蛋白/碳水/脂肪)—— 公式收在 engine/nutrition.macroTargetView,
    * daily-summary 也返回同一份,两条路由不能各算各的(口径注释见那边)。
    */
-  const macroTarget = goal
+  const formulaMacroTarget = goal
     ? macroTargetView(
         {
           gender: (profile?.gender ?? '') as string,
@@ -100,6 +112,29 @@ trendsRouter.get('/', async (req, res, next) => {
         profile?.activityLevel ?? 'moderate',
         goal.type
       )
+    : null;
+  const macroTarget = goal
+    ? macroTargetView(
+        {
+          gender: (profile?.gender ?? '') as string,
+          age: ageFromBirth(profile?.birthDate ?? null),
+          heightCm: profile?.heightCm ?? null,
+          weightKg: profile?.weightKg ?? null
+        },
+        profile?.activityLevel ?? 'moderate',
+        goal.type,
+        profile?.customCalorieTarget ?? null
+      )
+    : null;
+  const calibration = goal && macroTarget && formulaMacroTarget
+    ? evaluateCalibration({
+        goalType: goal.type,
+        gender: profile?.gender ?? 'male',
+        currentTargetKcal: macroTarget.calories,
+        formulaTargetKcal: formulaMacroTarget.calories,
+        weights: plateauWeights.map((m) => ({ date: toDateStr(m.measuredAt), weightKg: m.weightKg as number })),
+        dailyIntakes: recent21Summaries.map((s) => s.intakeCalories)
+      })
     : null;
 
   // 聚合统计
@@ -134,6 +169,7 @@ trendsRouter.get('/', async (req, res, next) => {
       nutrition: macroOf(s.nutrition)
     })),
     weights,
+    waists,
     macroTarget,
     // 趋势页要按目标方向决定「掉秤」是好事还是坏事(增肌掉秤不该标绿)
     goal,
@@ -146,6 +182,9 @@ trendsRouter.get('/', async (req, res, next) => {
       plateauWeights.map((m) => ({ date: toDateStr(m.measuredAt), weightKg: m.weightKg as number })),
       goal?.type ?? null
     ),
+    /** 自适应热量校准建议(纯规则判定,见 engine/calibration.ts) */
+    calibration,
+    customCalorieTarget: profile?.customCalorieTarget ?? null,
     stats: {
       avgScore: avgScore == null ? null : Math.round(avgScore),
       currentWeight,

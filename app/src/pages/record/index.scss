@@ -141,6 +141,19 @@
   gap: 8px;
 }
 
+.rc-week-flex {
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: $radius-md;
+  background: rgba(247, 251, 246, .09);
+}
+
+.rc-wf-t {
+  font-size: 11px;
+  color: rgba(247, 251, 246, .9);
+  font-variant-numeric: tabular-nums;
+}
+
 .rc-bb-main {
   font-size: $fs-small;
   font-weight: $fw-bold;

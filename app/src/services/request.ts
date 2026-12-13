@@ -2,6 +2,7 @@ import Taro from '@tarojs/taro';
 import { config } from '@/config';
 import type { ApiResponse, ApiError } from './types';
 import { responseError } from './responseError';
+import { reportClientIssue } from './errorReport';
 
 /**
  * 统一请求封装
@@ -49,6 +50,7 @@ function buildHeader(custom?: Record<string, string>): Record<string, string> {
 
 export async function request<T = unknown>(opts: RequestOptions): Promise<T> {
   const { url, method = 'GET', data, header, ai = false, raw = false } = opts;
+  const t0 = Date.now();
   try {
     // 小程序端无 token 时先等静默登录完成(去重,首屏并发请求只触发一次),
     // 避免启动瞬间带着空 token 请求而读到开发用户的数据
@@ -91,6 +93,15 @@ export async function request<T = unknown>(opts: RequestOptions): Promise<T> {
     const err = (e as ApiError)?.message
       ? (e as ApiError)
       : { code: -1, message: '网络异常,请稍后重试' };
+    // 非埋点接口异常自动上报至 client_error(kind='api'),提前感知真机接口卡点与超时
+    if (!url.startsWith('/analytics')) {
+      reportClientIssue('api', err.message, {
+        url: url.split('?')[0],
+        method,
+        code: err.code ?? -1,
+        ms: Date.now() - t0
+      });
+    }
     throw err;
   }
 }

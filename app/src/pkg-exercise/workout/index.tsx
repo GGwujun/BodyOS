@@ -169,6 +169,7 @@ export default function Workout() {
      * 汇总页要拿它点名说一句,见下面那段注释
      */
     progOff: string[];
+    prs: string[];
     sets: number; reps: number; volume: number; holdSec: number; sec: number; avgRir: number | null; sessionNote: string | null; noProg: boolean;
   } | null>(null);
   /**
@@ -1155,6 +1156,25 @@ export default function Workout() {
       // 开了「练完自动同步」就顺手传一次(静默,失败不打断刚练完的人)
       autoSync().catch(() => undefined);
       // 汇总页刚开出来,时长是墙钟那个数(还没人改过)
+      const prevLogs = loadLogs().filter((l) => l.id !== result.log.id);
+      const prs: string[] = [];
+      for (const entry of result.log.entries) {
+        if (!entry.sets.length) continue;
+        const histEntries = prevLogs.flatMap((l) => l.entries.filter((e) => e.exerciseId === entry.exerciseId));
+        if (!histEntries.length) continue; // 至少有一次历史记录才算打破个人纪录
+        const histMaxW = Math.max(0, ...histEntries.flatMap((e) => e.sets.map((s) => s.weightKg ?? 0)));
+        const histMaxR = Math.max(0, ...histEntries.flatMap((e) => e.sets.map((s) => s.reps ?? 0)));
+        const bestSet = [...entry.sets].sort((a, b) => ((b.weightKg ?? 0) - (a.weightKg ?? 0)) || (b.reps - a.reps))[0];
+        if (!bestSet) continue;
+        const w = bestSet.weightKg ?? 0;
+        if (w > histMaxW && w > 0) {
+          prs.push(`${entry.nameZh}：${w}kg × ${bestSet.reps}`);
+        } else if (histMaxW === 0 && w === 0 && bestSet.reps > histMaxR && bestSet.reps > 0) {
+          prs.push(`${entry.nameZh}：单组 ${bestSet.reps} 次`);
+        }
+      }
+      if (prs.length > 0) track('workout_pr_hit', 'other', { count: prs.length });
+
       setDurMin(null);
       setSummary({
         logId: result.log.id,
@@ -1162,6 +1182,7 @@ export default function Workout() {
         // 从**落下来的那条日志**里读,不从 rows 里读:用户看到的这一句要和他以后回看这条日志
         // 时看到的一致(rows 是内存里那一刻的样子,日志才是存下来的那一份)
         progOff: result.log.entries.filter((e) => e.noProg).map((e) => e.nameZh),
+        prs,
         sets: result.log.totalSets,
         reps: result.log.totalReps,
         volume: result.log.totalVolumeKg,
@@ -2198,6 +2219,14 @@ export default function Workout() {
                 <Text className="fs-mini wk-sheet-eff-t">
                   {summary.progOff.join(' · ')} 这次不算进步:记录留着,下次目标没动。
                 </Text>
+              </View>
+            )}
+            {summary.prs.length > 0 && (
+              <View className="wk-sheet-pr">
+                <Text className="wk-sheet-pr-title">本场刷新 {summary.prs.length} 项个人纪录（PR）</Text>
+                {summary.prs.slice(0, 4).map((p, i) => (
+                  <Text className="wk-sheet-pr-item" key={i}>· {p}</Text>
+                ))}
               </View>
             )}
             {summary.notes.length > 0 && (

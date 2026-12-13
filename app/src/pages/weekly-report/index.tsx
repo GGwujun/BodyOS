@@ -5,6 +5,7 @@ import Taro from '@tarojs/taro';
 import { ArrowLeft, ArrowRight, Replay } from '@taroify/icons';
 import { useAsync } from '@/hooks/useAsync';
 import Screen from '@/components/Screen';
+import CalibrateCard from '@/components/CalibrateCard';
 import { summaryApi, trendsApi, weeklyPushApi } from '@/services';
 import { track } from '@/services/analytics';
 import { onIf } from '@/utils/taro-events';
@@ -41,7 +42,7 @@ export default function WeeklyReport() {
   );
 
   // V1.0 确定性 SQL 实数秒开：本周打开立即展示均重、腰围、热量达标与有氧汇总，绝不因点评慢而白屏
-  const { data: instantTrend } = useAsync(
+  const { data: instantTrend, refresh: refreshInstantTrend } = useAsync(
     () => (weekOffset === 0 ? trendsApi.getTrends(7).catch(() => null) : Promise.resolve(null)),
     [weekOffset]
   );
@@ -290,6 +291,15 @@ export default function WeeklyReport() {
               <Text key={i} className="fs-caption">{i + 1}. {a}</Text>
             ))}
           </View>
+
+          {weekOffset === 0 && (
+            <CalibrateCard
+              calibration={instantTrend?.calibration}
+              customCalorieTarget={instantTrend?.customCalorieTarget}
+              source="weekly_report"
+              onUpdated={() => { void refreshInstantTrend(); }}
+            />
+          )}
         </>
       )}
 

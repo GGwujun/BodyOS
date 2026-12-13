@@ -170,6 +170,52 @@
     color: $color-text-secondary;
     font-variant-numeric: tabular-nums;
   }
+  .trd-dual-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .trd-dual-hint {
+    font-size: 11px;
+    color: $color-text-tertiary;
+  }
+  .trd-dual-btn {
+    padding: 3px 9px;
+    border-radius: $radius-pill;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+    &.is-on {
+      background: $color-sky-bg;
+      border-color: $color-sky-border;
+      color: $color-sky;
+    }
+  }
+  .trd-waist-chart {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px dashed $color-divider;
+  }
+  .trd-dual-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2px;
+  }
+  .trd-dual-sub__t {
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: $color-sky;
+  }
+  .trd-dual-sub__d {
+    font-size: 11px;
+    color: $color-sky;
+    font-variant-numeric: tabular-nums;
+  }
   .trd-range-foot {
     display: flex;
     justify-content: space-between;

@@ -988,4 +988,65 @@
     font-weight: $fw-bold;
     color: $color-primary-dark;
   }
+
+  /* v1.4.0 新手前 3 天 3 步轻清单 */
+  .hm-starter {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hm-starter-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .hm-starter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid $color-divider;
+    &:last-child { border-bottom: none; padding-bottom: 2px; }
+  }
+  .hm-st-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hm-st-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid $color-border-strong;
+    color: $color-text-secondary;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &.is-done {
+      background: $color-primary;
+      border-color: $color-primary;
+      color: $color-text-inverse;
+    }
+  }
+  .hm-st-name {
+    font-size: $fs-small;
+    color: $color-text-primary;
+    &.is-done {
+      color: $color-text-tertiary;
+      text-decoration: line-through;
+    }
+  }
+  .hm-st-done {
+    font-size: $fs-mini;
+    color: $color-text-tertiary;
+  }
+  .hm-st-go {
+    padding: 3px 10px;
+    border-radius: $radius-pill;
+    background: $color-primary-bg;
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
 }

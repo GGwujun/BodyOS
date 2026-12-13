@@ -127,6 +127,7 @@ function buildStage30Data(today: string, t: TrendResult | null, recordDays: numb
       }
     ],
     summaryLine,
+    weightSeries: (t?.weights ?? []).map((w) => w.weightKg),
     recordDays
   };
 }

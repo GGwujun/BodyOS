@@ -6,11 +6,11 @@ import { useAsync } from '@/hooks/useAsync';
 import { useTabBarMask } from '@/hooks/useTabBarMask';
 import { RoutePath } from '@/constants/routes';
 import {
-  activityApi, bodyApi, dataSourceApi, foodApi, mealComboApi, sleepApi, summaryApi, waterApi
+  activityApi, bodyApi, dataSourceApi, foodApi, mealComboApi, sleepApi, summaryApi, trendsApi, waterApi
 } from '@/services';
 import type { BodyMeasurement, FoodItem, FoodLog } from '@/services/types';
 import { track } from '@/services/analytics';
-import { addDays, dayDiff, localDayOf, parseDay, todayStr } from '@/utils/date';
+import { addDays, dayDiff, localDayOf, mondayOf, parseDay, todayStr } from '@/utils/date';
 import { getNavMetrics } from '@/utils/status-bar';
 import { SLEEP_HOURS, fmtHours, sleepLabel } from '@/utils/sleep';
 import {
@@ -106,16 +106,17 @@ export default function Record() {
 
   /* ---------- 按 activeDate 拉取当日 + 昨日三餐 + 身体测量 ---------- */
   const { data, loading, refresh } = useAsync(async () => {
-    const [summary, food, foodPrev, acts, water, sleep, body] = await Promise.all([
+    const [summary, food, foodPrev, acts, water, sleep, body, trend7] = await Promise.all([
       summaryApi.getDailySummary(activeDate).catch(() => null),
       foodApi.listFoodLogs(activeDate).catch(() => null),
       foodApi.listFoodLogs(prevDate).catch(() => null),
       activityApi.listActivities(activeDate).catch(() => null),
       waterApi.getWater(activeDate).catch(() => null),
       sleepApi.getSleep(activeDate).catch(() => null),
-      bodyApi.listBodyMeasurements({ pageSize: 30 }).catch(() => null)
+      bodyApi.listBodyMeasurements({ pageSize: 30 }).catch(() => null),
+      trendsApi.getTrends(7).catch(() => null)
     ]);
-    return { summary, food, foodPrev, acts, water, sleep, body };
+    return { summary, food, foodPrev, acts, water, sleep, body, trend7 };
   }, [activeDate]);
 
   const loadLocalTrains = () => {
@@ -165,6 +166,31 @@ export default function Record() {
   const macroTarget = data?.summary?.macroTarget ?? null;
   const budgetKcal = macroTarget?.calories ?? null;
   const remainKcal = budgetKcal != null ? Math.round(budgetKcal - intakeKcal) : null;
+
+  // v1.4.0 周预算弹性视角：仅本周视图且本周已记 >= 2 天时展示，消除单日超标破罐破摔焦虑
+  const weekFlexText = useMemo(() => {
+    if (!isToday || !budgetKcal || !data?.trend7?.summaries?.length) return '';
+    const mon = mondayOf(today);
+    const logged = data.trend7.summaries.filter((s) => s.date >= mon && s.date <= today && s.intakeCalories > 0);
+    if (logged.length < 2) return '';
+    const sumIntake = logged.reduce((a, b) => a + b.intakeCalories, 0);
+    const weekDiff = Math.round(budgetKcal * logged.length - sumIntake);
+    const dow = parseDay(today).getDay(); // 0=周日, 1..6=周一..六
+    const daysLeft = dow === 0 ? 0 : 7 - dow;
+    if (remainKcal != null && remainKcal < 0) {
+      if (weekDiff >= 0) {
+        return `今日虽超 ${format(Math.abs(remainKcal))} kcal，本周仍有余量 +${format(weekDiff)} kcal · 节奏稳健`;
+      }
+      if (daysLeft > 0) {
+        const perDay = Math.max(30, Math.round(Math.abs(weekDiff) / daysLeft));
+        return `今日超 ${format(Math.abs(remainKcal))} kcal · 未来 ${daysLeft} 天每日少吃 ${format(perDay)} kcal 即可拉平`;
+      }
+    }
+    if (weekDiff > 60) {
+      return `本周累计余量 +${format(weekDiff)} kcal · 偶有聚餐也从容`;
+    }
+    return '';
+  }, [isToday, budgetKcal, data?.trend7, today, remainKcal]);
 
   const logsByMeal = (m: Meal) => foodLogs.filter((l) => l.meal === m);
   const prevByMeal = (m: Meal) => prevFoodLogs.filter((l) => l.meal === m);
@@ -407,6 +433,14 @@ export default function Record() {
             已吃 {format(intakeKcal)}{budgetKcal ? `/${format(budgetKcal)}` : ''} · 蛋白 {proteinG}{macroTarget ? `/${macroTarget.proteinG}g` : 'g'}
           </Text>
         </View>
+        {weekFlexText && (
+          <View
+            className="rc-week-flex"
+            onClick={() => track('record_weekly_budget_view', 'record')}
+          >
+            <Text className="rc-wf-t">{weekFlexText}</Text>
+          </View>
+        )}
       </View>
 
       <View className="rc-body">

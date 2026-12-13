@@ -86,6 +86,26 @@ export default function Home() {
   /* ---------- 周报微信订阅续航状态 ---------- */
   const [weeklyPush, setWeeklyPush] = useState<WeeklyPushState | null>(null);
 
+  /* ---------- 新手前 3 天 3 步轻清单（完成后永久隐藏） ---------- */
+  const [starterDismissed, setStarterDismissed] = useState<boolean>(() => {
+    try {
+      return Boolean(Taro.getStorageSync('bodyos.starter.done'));
+    } catch {
+      return false;
+    }
+  });
+  const firstSeenDate = (() => {
+    try {
+      const k = 'bodyos.first_seen_date';
+      const v = String(Taro.getStorageSync(k) || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+      Taro.setStorageSync(k, today);
+      return today;
+    } catch {
+      return today;
+    }
+  })();
+
   const loadLocal = () => {
     const raw = Taro.getStorageSync('bodyos.training.logs');
     setLogs(Array.isArray(raw) ? (raw as StoredLog[]) : []);
@@ -794,6 +814,76 @@ export default function Home() {
             </View>
           </View>
         )}
+
+        {/* v1.4.0 新手前 3 天 3 步轻清单（全部完成后永久自动收起，老用户零感知） */}
+        {(() => {
+          if (starterDismissed || !data) return null;
+          const ageDays = Math.round(
+            (new Date(`${today}T00:00:00`).getTime() - new Date(`${firstSeenDate}T00:00:00`).getTime()) / 86400000
+          );
+          if (ageDays > 3 || (data.streak?.longestDays ?? 0) >= 3) return null;
+          const stepFood = (data.intakeCalories ?? 0) > 0 || (data.streak?.currentDays ?? 0) > 0;
+          const stepWeight = todayWeight != null || latestWeight != null;
+          const stepPlan = Boolean(digest && digest.state !== 'none');
+          const doneCount = (stepFood ? 1 : 0) + (stepWeight ? 1 : 0) + (stepPlan ? 1 : 0);
+          if (doneCount === 3) {
+            try { Taro.setStorageSync('bodyos.starter.done', 1); } catch { /* ignore */ }
+            track('home_starter_complete', 'activation');
+            return null;
+          }
+          return (
+            <View className="hm-card hm-starter">
+              <View className="hm-card-head">
+                <Text className="hm-card-title">快速上手（{doneCount}/3）</Text>
+                <Text className="hm-card-sub">完成后自动隐藏</Text>
+              </View>
+              <View className="hm-starter-list">
+                <View
+                  className="hm-starter-row"
+                  onClick={() => {
+                    if (stepFood) return;
+                    track('home_starter_step_click', 'activation', { step: 'food' });
+                    navigate(`/${RoutePath.Food}?date=${today}`);
+                  }}
+                >
+                  <View className="hm-st-left">
+                    <Text className={`hm-st-dot${stepFood ? ' is-done' : ''}`}>{stepFood ? '✓' : '1'}</Text>
+                    <Text className={`hm-st-name${stepFood ? ' is-done' : ''}`}>记下第一餐</Text>
+                  </View>
+                  <Text className={stepFood ? 'hm-st-done' : 'hm-st-go'}>{stepFood ? '已完成' : '去记餐 ›'}</Text>
+                </View>
+                <View
+                  className="hm-starter-row"
+                  onClick={() => {
+                    if (stepWeight) return;
+                    track('home_starter_step_click', 'activation', { step: 'weight' });
+                    setWeightOpen(true);
+                  }}
+                >
+                  <View className="hm-st-left">
+                    <Text className={`hm-st-dot${stepWeight ? ' is-done' : ''}`}>{stepWeight ? '✓' : '2'}</Text>
+                    <Text className={`hm-st-name${stepWeight ? ' is-done' : ''}`}>记一次初始体重</Text>
+                  </View>
+                  <Text className={stepWeight ? 'hm-st-done' : 'hm-st-go'}>{stepWeight ? '已完成' : '去称重 ›'}</Text>
+                </View>
+                <View
+                  className="hm-starter-row"
+                  onClick={() => {
+                    if (stepPlan) return;
+                    track('home_starter_step_click', 'activation', { step: 'plan' });
+                    openTraining(PLAN_BUILD_URL);
+                  }}
+                >
+                  <View className="hm-st-left">
+                    <Text className={`hm-st-dot${stepPlan ? ' is-done' : ''}`}>{stepPlan ? '✓' : '3'}</Text>
+                    <Text className={`hm-st-name${stepPlan ? ' is-done' : ''}`}>挑一套起步运动计划</Text>
+                  </View>
+                  <Text className={stepPlan ? 'hm-st-done' : 'hm-st-go'}>{stepPlan ? '已完成' : '去挑选 ›'}</Text>
+                </View>
+              </View>
+            </View>
+          );
+        })()}
       </View>
 
       {/* ---------- 底部快捷弹层 ---------- */}

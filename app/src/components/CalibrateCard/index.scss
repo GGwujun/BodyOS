@@ -1,0 +1,129 @@
+@import '../../styles/variables.scss';
+
+.cal-card {
+  padding: 13px 14px;
+  border-radius: $radius-card;
+  background: $color-primary-bg;
+  border: 1px solid $color-primary-border;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cal-title {
+  font-size: $fs-body;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+}
+
+.cal-badge {
+  padding: 2px 8px;
+  border-radius: $radius-pill;
+  background: $color-bg-card;
+  font-size: $fs-nano;
+  color: $color-primary-dark;
+}
+
+.cal-reason {
+  font-size: $fs-mini;
+  line-height: 1.5;
+  color: $color-text-secondary;
+}
+
+.cal-nums {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cal-box {
+  flex: 1;
+  background: $color-bg-card;
+  border-radius: $radius-md;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.cal-box-k {
+  font-size: $fs-nano;
+  color: $color-text-tertiary;
+}
+
+.cal-box-v {
+  font-size: $fs-body;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+  font-variant-numeric: tabular-nums;
+
+  &.is-old {
+    color: $color-text-secondary;
+  }
+}
+
+.cal-arrow {
+  font-size: $fs-body;
+  font-weight: $fw-bold;
+  color: $color-primary;
+}
+
+.cal-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cal-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: $radius-pill;
+  background: $color-primary;
+  color: $color-text-inverse;
+  font-size: $fs-small;
+  font-weight: $fw-bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &.is-busy {
+    opacity: 0.6;
+  }
+}
+
+.cal-reset {
+  flex-shrink: 0;
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+  padding: 6px 4px;
+}
+
+.cal-chip-bar {
+  padding: 8px 12px;
+  border-radius: $radius-md;
+  background: $color-bg-soft;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cal-chip-t {
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-chip-op {
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+}
