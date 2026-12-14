@@ -101,4 +101,15 @@
     background: $color-primary !important; color: $color-text-inverse !important;
     border-radius: $radius-md !important; font-size: $fs-medium !important;
   }
+
+  .recipe-quick-log {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: $radius-pill;
+    background: $color-primary-bg;
+    border: 1px solid $color-primary-border;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
 }

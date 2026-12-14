@@ -32,6 +32,7 @@ const OUTDOOR: { label: string; kind: string }[] = [
   { label: '骑行', kind: 'ride' },
   { label: '跑步机', kind: 'tm' }
 ];
+const QUICK_SPORTS = ['跳绳', '瑜伽', '球类', '游泳', '徒步', '骑行'];
 
 const HUB_LINKS: { name: string; desc: string; url: string; icon: string; tone: 'green' | 'sky' }[] = [
   { name: '运动历史', desc: '力量 · 有氧 · 轨迹', url: '/pages/exercise/index', icon: logIcon, tone: 'sky' },
@@ -57,6 +58,9 @@ export default function Training() {
   const [draft, setDraft] = useState<WorkoutDraft | null>(null);
   const [prog, setProg] = useState<TrainingProgress | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [quickType, setQuickType] = useState<string | undefined>(undefined);
+  const [quickDate, setQuickDate] = useState<string | undefined>(undefined);
+  const [selectedDay, setSelectedDay] = useState<string>(today);
   const [liveDraft, setLiveDraft] = useState<LiveDraft | null>(null);
   const [kindIdx, setKindIdx] = useState(0);
 
@@ -163,6 +167,12 @@ export default function Training() {
   // 无计划或首次尚未生成小抄时，均进入温和有氧居首态，不向新手展示空的「看今天的计划」大绿卡
   const isNoPlan = !digest || digest.state === 'none';
 
+  const openQuick = (type?: string, date?: string) => {
+    setQuickType(type);
+    setQuickDate(date);
+    setQuickOpen(true);
+  };
+
   const cardioCard = (
     <View className="card tr-cardio">
       <View className="tr-cd-head">
@@ -174,7 +184,7 @@ export default function Training() {
           className="tr-cd-manual"
           onClick={() => {
             track('cardio_quick_open', 'record', { from: 'sport' });
-            setQuickOpen(true);
+            openQuick(undefined, undefined);
           }}
         >
           + 手动补记
@@ -374,6 +384,15 @@ export default function Training() {
           </View>
         )}
 
+        {/* 阶段里程碑进度条（纯客观天数，零鸡汤） */}
+        <View className="tr-milestone">
+          <Text className="tr-ms-t">
+            {weekActiveDays >= 3
+              ? `本周已运动 ${weekActiveDays} 天 · 已达成本周 3 练目标`
+              : `本周已运动 ${weekActiveDays}/3 天 · 再动 ${3 - weekActiveDays} 天达成「本周三练」`}
+          </Text>
+        </View>
+
         {/* 有计划时力量主卡居首，无计划时有氧卡居首 */}
         {isNoPlan ? (
           <>
@@ -387,10 +406,32 @@ export default function Training() {
           </>
         )}
 
-        {/* 本周运动双色 7 日条 + 肌群恢复直通 */}
+        {/* 热门轻运动快记条（1 点预选打开记时长） */}
+        <View className="card tr-quick-sports">
+          <View className="tr-qs-head">
+            <Text className="tr-qs-title">热门轻运动快记</Text>
+            <Text className="tr-qs-sub">点一下直接记时长</Text>
+          </View>
+          <View className="tr-qs-grid">
+            {QUICK_SPORTS.map((sp) => (
+              <Text
+                key={sp}
+                className="tr-qs-pill"
+                onClick={() => {
+                  track('training_quick_sport_click', 'record', { type: sp });
+                  openQuick(sp, undefined);
+                }}
+              >
+                {sp}
+              </Text>
+            ))}
+          </View>
+        </View>
+
+        {/* 本周运动双色可点周日历 + 补卡 + 选中日明细 + 肌群恢复直通 */}
         <View className="card tr-week">
           <View className="tr-sw-head">
-            <Text className="tr-sw-title">本周运动</Text>
+            <Text className="tr-sw-title">本周运动（点选日期看明细/补卡）</Text>
             <View className="tr-sw-legend">
               <View className="tr-sw-lg">
                 <View className="tr-sw-lg-dot is-str" />
@@ -407,6 +448,8 @@ export default function Training() {
               const hasStr = dots[d] === 'done';
               const hasCar = cardioDays.has(d);
               const isToday = d === today;
+              const isPastEmpty = d < today && !hasStr && !hasCar;
+              const isSel = d === selectedDay;
               const cls = hasStr && hasCar
                 ? 'is-both'
                 : hasStr
@@ -417,16 +460,38 @@ export default function Training() {
                       ? 'is-today-ring'
                       : '';
               return (
-                <View className={`tr-sw-d${isToday ? ' is-today' : ''}`} key={d}>
+                <View
+                  className={`tr-sw-d${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}`}
+                  key={d}
+                  onClick={() => {
+                    setSelectedDay(d);
+                    track('training_day_tap', 'other', { date: d, isPastEmpty });
+                    if (isPastEmpty) openQuick(undefined, d);
+                  }}
+                >
                   <Text className="tr-sw-d-lbl">{WEEK_LABELS[i]}</Text>
                   <View className={`tr-sw-dot ${cls}`}>
                     {hasStr && <View className="tr-sw-core is-str" />}
                     {hasCar && <View className="tr-sw-core is-car" />}
                   </View>
+                  {isPastEmpty && <Text className="tr-sw-miss">补</Text>}
                 </View>
               );
             })}
           </View>
+          {(() => {
+            const selActs = (sum?.weekActs ?? []).filter((a) => a.source !== 'wechat_run' && localDateOf(a.startedAt) === selectedDay);
+            return (
+              <View className="tr-sw-detail" onClick={() => navigate('/pages/exercise/index')}>
+                <Text className="tr-sw-detail-t">
+                  {selActs.length > 0
+                    ? `${fmtDay(selectedDay)}：${selActs.map((a) => `${a.type}${a.durationMin ? ` ${a.durationMin}分` : ''}`).join(' · ')}`
+                    : `${fmtDay(selectedDay)}暂无记录 · 点此去记或补卡`}
+                </Text>
+                <Text className="tr-sw-rec-go">明细 ›</Text>
+              </View>
+            );
+          })()}
           <View className="tr-sw-rec" onClick={() => navigate('/pkg-exercise/muscles/index')}>
             <Text className="tr-sw-rec-t">
               {cumulative ? `肌群恢复与平衡 · ${cumulative}` : '肌群恢复与平衡 · 查看各部位状态'}
@@ -454,6 +519,8 @@ export default function Training() {
       <CardioQuickAdd
         open={quickOpen}
         from="sport"
+        defaultType={quickType}
+        defaultDate={quickDate}
         onClose={() => setQuickOpen(false)}
         onSaved={() => void refreshDaily()}
       />

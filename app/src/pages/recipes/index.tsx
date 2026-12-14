@@ -31,6 +31,25 @@ export default function Recipes() {
     setMeal(r.mealType);
   };
 
+  const logRecipeDirect = async (r: Recipe, e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    if (saving) return;
+    setSaving(true);
+    try {
+      await foodApi.createFoodLog({
+        meal: r.mealType,
+        items: [{ name: r.name, amount: '1 份', calories: r.calories, proteinG: r.proteinG, carbG: r.carbG, fatG: r.fatG }],
+        source: 'manual',
+      });
+      track('recipe_log_food', 'record', { id: r.id, name: r.name, meal: r.mealType, direct: true });
+      toast(`已照吃记入${mealLabel(r.mealType)}（${r.calories} kcal）`);
+    } catch (err) {
+      toast((err as { message?: string })?.message || '记录失败，请重试', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const logRecipe = async () => {
     if (!detail || saving) return;
     setSaving(true);
@@ -71,6 +90,9 @@ export default function Recipes() {
           <View className="recipe-tags">
             {r.tags.map((t) => <Text key={t} className="recipe-tag">{t}</Text>)}
             <Text className="recipe-tag tag-meal">{mealLabel(r.mealType)}</Text>
+            <Text className="recipe-quick-log" onClick={(e) => { void logRecipeDirect(r, e); }}>
+              一键照吃 ›
+            </Text>
           </View>
         </View>
       ))}

@@ -70,7 +70,10 @@ export default function ExerciseLibrary() {
     const raw = param(params.eq);
     return raw ? (EQ_ALIAS[raw] ?? raw) : '';
   })();
-  const [bp, setBp] = useState(param(params.bp));
+  const [bp, setBp] = useState(() => {
+    const raw = param(params.bp);
+    return raw || 'chest';
+  });
   /**
    * 七大肌群(`?mg=back`)—— 入口只有一个:肌群页点开某个部位时那条「练得到它的动作」。
    *
@@ -405,6 +408,57 @@ export default function ExerciseLibrary() {
   const eqName = (e: ExerciseEntry) => zh(EQUIPMENT_ZH, e.equipment);
   const muName = (k: string) => zh(MUSCLE_ZH, k);
 
+  const card = (e: ExerciseEntry) => {
+    const fav = favs.includes(e.id);
+    const bestText = best[e.id];
+    const url = demoUrl(e.id);
+    return (
+      <View className="ex-grid-card" key={e.id} onClick={() => open(e)}>
+        <View
+          className={`ex-grid-fav${fav ? ' is-on' : ''}`}
+          onClick={(ev) => { ev.stopPropagation(); toggleStar(e); }}
+        >
+          <Text>{fav ? '♥' : '♡'}</Text>
+        </View>
+        {url ? (
+          <Image className="ex-grid-img" src={mediaUrl(url)} mode="aspectFit" lazyLoad />
+        ) : (
+          <View className="ex-grid-img ex-grid-img--none"><Text className="ex-thumb-t">＋</Text></View>
+        )}
+        <Text className="ex-grid-name">{e.nameZh}</Text>
+        <Text className="ex-grid-sub">
+          {eqName(e)}{bestText ? ` · ${bestText}` : ''}
+        </Text>
+      </View>
+    );
+  };
+
+  const sideTabs: { key: string; label: string; kind: 'fav' | 'mine' | 'bp' }[] = [
+    ...(favCount > 0 ? [{ key: '__fav', label: `收藏(${favCount})`, kind: 'fav' as const }] : []),
+    ...(mineExCount > 0 ? [{ key: '__mine', label: `自建(${mineExCount})`, kind: 'mine' as const }] : []),
+    ...BODYPART_ORDER.filter((k) => k !== 'neck').map((k) => ({ key: k, label: zh(BODYPART_ZH, k), kind: 'bp' as const }))
+  ];
+
+  const selectSide = (t: { key: string; kind: 'fav' | 'mine' | 'bp' }) => {
+    setMg('');
+    if (t.kind === 'fav') {
+      setFavOnly(true);
+      setMineExOnly(false);
+      setBp('');
+    } else if (t.kind === 'mine') {
+      setMineExOnly(true);
+      setFavOnly(false);
+      setBp('');
+    } else {
+      setFavOnly(false);
+      setMineExOnly(false);
+      setBp(t.key);
+    }
+    track('library_grid_view', 'other', { part: t.key });
+  };
+
+  const activeSideKey = favOnly ? '__fav' : mineExOnly ? '__mine' : bp;
+
   const row = (e: ExerciseEntry) => {
     const fav = favs.includes(e.id);
     const use = usageText(usage[e.id]);
@@ -639,82 +693,62 @@ export default function ExerciseLibrary() {
       </View>
     )}
 
-    {!filtering && favCount === 0 && (
-      <Text className="ex-fav-tip">
-        点右侧的 ☆ 收藏,常练的动作会排到最上面
-      </Text>
-    )}
-
-    {!filtering && <View className="card ex-groups">
-      {BODYPART_ORDER.map((k) => {
-        const list = EXERCISES.filter((e) => e.bodyPart === k);
-        if (!list.length) return null;
-        return <View className="ex-group" key={k}>
-          <View className="ex-group-head">
-            <View className="ex-group-name">
-              <View className="ex-group-mark" />
-              <Text className="ex-group-title">{zh(BODYPART_ZH, k)}</Text>
-            </View>
-            <Text className="ex-group-count">{list.length} 个动作</Text>
+    {/* 左部位竖栏 + 右 2 列动作大图网格（对标 FIT 健身记，盘活 1,324 张真实 GIF） */}
+    <View className="ex-split-shell">
+      <ScrollView scrollY className="ex-side-nav" showScrollbar={false}>
+        {sideTabs.map((t) => (
+          <View
+            key={t.key}
+            className={`ex-side-item${activeSideKey === t.key ? ' is-on' : ''}`}
+            onClick={() => selectSide(t)}
+          >
+            <Text className="ex-side-t">{t.label}</Text>
           </View>
-          {list.slice(0, GROUP_PREVIEW).map(row)}
-          {list.length > GROUP_PREVIEW && (
-            <Text className="ex-group-more" onClick={() => setBp(k)}>
-              查看全部 {list.length} 个 ›
-            </Text>
-          )}
-        </View>;
-      })}
-    </View>}
+        ))}
+      </ScrollView>
 
-    {filtering && <View className="card">
-      <View className="ex-result-head">
-        <View className="ex-result-copy">
-          <Text className="ex-result-t">{kwTrim ? `「${kwTrim}」的结果` : '筛选结果'}</Text>
-          <Text className="ex-result-n">{filtered.length} 个动作</Text>
-        </View>
-        <Text className="ex-result-reset" onClick={resetAll}>重置</Text>
-      </View>
-      {filtered.slice(0, shown).map(row)}
-      {/* 后面还有 → 给一个「加载更多」而不是一句「仅显示前 80 个」。铺到上限还嫌多的话,
-          那就不是翻能解决的事(见 PAGE_MAX 那段),这时候才把话换回「去筛」 */}
-      {/* 「还能翻」和「翻到头了」合成**同一个** Text:两个分支同标签、一个有 onClick 一个没有,
-          React 会当成同一个节点改 props,翻到上限那一刻 onClick 被摘掉 ——
-          那一步会让整棵子树崩掉(见 utils/taro-events)。
-          差别只在 className 和那句文案上,能不能点写在函数体里。 */}
-      {rest > 0 && (
-        <Text
-          className={shown < PAGE_MAX ? 'ex-result-more ex-result-more--tap' : 'ex-result-more'}
-          onClick={onIf(shown < PAGE_MAX, () => setMore({ key: filterKey, n: Math.min(shown + PAGE_STEP, PAGE_MAX) }))}
-        >
-          {shown < PAGE_MAX
-            ? `还有 ${rest} 个,加载更多 ›`
-            : `还有 ${rest} 个没显示,加个器械或部位筛得更快`}
-        </Text>
-      )}
-      {!filtered.length && (
-        <View className="ex-empty">
-          <Image className="ex-empty-icon" src={dumbbellIcon} mode="aspectFit" />
-          <Text className="ex-empty-text">
-            {nearList.length
-              ? `「${kwTrim}」一个都没对上。这几个最像:`
-              : '没有匹配的动作,换个关键词或放宽筛选试试'}
+      <ScrollView scrollY className="ex-main-col" showScrollbar={false}>
+        <View className="ex-main-head">
+          <Text className="ex-main-title">
+            {kwTrim ? `「${kwTrim}」` : favOnly ? '我的收藏' : mineExOnly ? '我建的动作' : zh(BODYPART_ZH, bp || 'chest')}
           </Text>
-          {/* 差一个字的几个 —— 摆在「重置/自己建」上面:一眼看得出是它的话,点开就完事了,
-              用不着去重置或者建一个新的 */}
-          {nearList.length > 0 && <View className="ex-near">{nearList.map(row)}</View>}
-          <View className="ex-empty-ops">
-            <Text className="ex-empty-reset" onClick={resetAll}>重置筛选</Text>
-            {/* 搜不到的时候就是「库里没有」最该被接住的地方 —— 搜的那个词直接当名字带过去 */}
-            {!!kwTrim && (
-              <Text className="ex-empty-create" onClick={() => goNew(kwTrim)}>
-                把「{kwTrim}」建成我的动作 ›
-              </Text>
-            )}
-          </View>
+          <Text className="ex-main-count">{filtered.length} 个动作</Text>
         </View>
-      )}
-    </View>}
+
+        <View className="ex-grid-2col">
+          {filtered.slice(0, shown).map(card)}
+        </View>
+
+        {rest > 0 && (
+          <Text
+            className={shown < PAGE_MAX ? 'ex-result-more ex-result-more--tap' : 'ex-result-more'}
+            onClick={onIf(shown < PAGE_MAX, () => setMore({ key: filterKey, n: Math.min(shown + PAGE_STEP, PAGE_MAX) }))}
+          >
+            {shown < PAGE_MAX
+              ? `还有 ${rest} 个，加载更多 ›`
+              : `还有 ${rest} 个没显示，加个器械筛得更快`}
+          </Text>
+        )}
+
+        {!filtered.length && (
+          <View className="ex-empty">
+            <Image className="ex-empty-icon" src={dumbbellIcon} mode="aspectFit" />
+            <Text className="ex-empty-text">
+              {nearList.length ? `「${kwTrim}」没对上，这几个最像:` : '没有匹配的动作，换个条件试试'}
+            </Text>
+            {nearList.length > 0 && <View className="ex-near">{nearList.map(row)}</View>}
+            <View className="ex-empty-ops">
+              <Text className="ex-empty-reset" onClick={resetAll}>重置筛选</Text>
+              {!!kwTrim && (
+                <Text className="ex-empty-create" onClick={() => goNew(kwTrim)}>
+                  把「{kwTrim}」建成我的动作 ›
+                </Text>
+              )}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </View>
 
     {/* 动作详情弹层(fixed 样式在页面类作用域外,见 recipes 先例) */}
     {detail && <>

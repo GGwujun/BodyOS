@@ -11,6 +11,22 @@
     flex-direction: column;
     gap: 4px;
   }
+  .ob-head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ob-skip {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+    font-size: 12px;
+    font-weight: $fw-bold;
+    color: $color-text-secondary;
+  }
   .ob-title {
     font-size: 22px;
     font-weight: $fw-bold;

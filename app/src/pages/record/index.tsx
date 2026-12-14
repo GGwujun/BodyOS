@@ -431,6 +431,7 @@ export default function Record() {
           )}
           <Text className="rc-bb-sub">
             已吃 {format(intakeKcal)}{budgetKcal ? `/${format(budgetKcal)}` : ''} · 蛋白 {proteinG}{macroTarget ? `/${macroTarget.proteinG}g` : 'g'}
+            {data?.summary?.burnCalories != null ? ` · 运动消耗 ${Math.round(data.summary.burnCalories)}` : ''}
           </Text>
         </View>
         {weekFlexText && (
@@ -445,6 +446,26 @@ export default function Record() {
 
       <View className="rc-body">
         {isToday && logsByMeal('dinner').length > 0 && <ReminderTopUpBar source="dinner" />}
+        {/* v1.5.0 零门槛查食物 / 防踩坑工具直达条（对标薄荷健康） */}
+        <View className="rc-food-tools">
+          {[
+            { label: '搜食物热量', url: `/${RoutePath.Food}?date=${activeDate}`, key: 'food' },
+            { label: '热量红黑榜', url: '/pages/food-rank/index', key: 'rank' },
+            { label: '减脂食谱', url: `/${RoutePath.Recipes}`, key: 'recipes' },
+            { label: '拍配料表', url: '/pages/ingredient/index', key: 'ingredient' }
+          ].map((t) => (
+            <Text
+              key={t.key}
+              className="rc-ft-pill"
+              onClick={() => {
+                track('record_tool_shortcut', 'record', { tool: t.key });
+                navigate(t.url);
+              }}
+            >
+              {t.label}
+            </Text>
+          ))}
+        </View>
         {/* ---------- 主区 1：三餐记录（内嵌快记 + 展开明细 + 照昨天记） ---------- */}
         <View className="rc-card">
           <View className="rc-card-head">

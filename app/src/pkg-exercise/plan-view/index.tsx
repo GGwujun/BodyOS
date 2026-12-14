@@ -17,6 +17,8 @@ import LogCard from '../log-card';
 import { loadMaxes, pctOfWeight, tmOf, type MaxMap } from '../engine/max';
 import { loadKit, loadHint, missingKitOf, type Kit } from '../engine/kit';
 import { findExercise } from '../engine/generator';
+import { TEMPLATES, templateToPlan, type PlanTemplate } from '../engine/templates';
+import { savePrev } from '../engine/planprev';
 
 import {
   assignOf, clearDayAssign, loadDayAssigns, resolveDayKey, setDayAssign, type DayAssigns
@@ -80,10 +82,12 @@ const GOAL_SHORT: Record<Goal, string> = { fatloss: '减脂', muscle: '增肌', 
 
 /** 计划页上次看的是日程还是日常 —— 只记在这台设备上,不参与同步 */
 const TAB_KEY = 'bodyos.training.planTab';
-type Tab = 'schedule' | 'routines';
+type Tab = 'schedule' | 'routines' | 'templates';
 const readTab = (): Tab => {
   try {
-    return Taro.getStorageSync(TAB_KEY) === 'routines' ? 'routines' : 'schedule';
+    const v = Taro.getStorageSync(TAB_KEY);
+    if (v === 'routines' || v === 'templates') return v;
+    return 'schedule';
   } catch {
     return 'schedule';
   }
@@ -133,6 +137,7 @@ export default function PlanView() {
   const [addLoop, setAddLoop] = useState(false);
   /** 日常列表的编辑模式(上移/下移/复制/删除) */
   const [editDays, setEditDays] = useState(false);
+  const [tplPreviewId, setTplPreviewId] = useState<string | null>(null);
   /** 换计划前留的底还在不在 —— 在,就给一条「撤回上一次换计划」 */
   const [canUndo, setCanUndo] = useState(false);
   /** 本机没计划时先别把「还没有计划」摆出来:云端可能有一份正在拉回来 */
@@ -469,19 +474,25 @@ export default function PlanView() {
         </View>
       )}
 
-      {/* 日程 / 日常 —— 两个视图管的是两件事:什么时候练,和练什么 */}
+      {/* 日程 / 日常 / 官方模板 —— 三段式清晰分流 */}
       <View className="pv-tabs">
         <Text
           className={`pv-tab${tab === 'schedule' ? ' on' : ''}`}
           onClick={() => setTab('schedule')}
         >
-          日程
+          当前排期
         </Text>
         <Text
           className={`pv-tab${tab === 'routines' ? ' on' : ''}`}
           onClick={() => setTab('routines')}
         >
-          日常运动
+          日常模板
+        </Text>
+        <Text
+          className={`pv-tab${tab === 'templates' ? ' on' : ''}`}
+          onClick={() => setTab('templates')}
+        >
+          官方模板
         </Text>
       </View>
 
@@ -570,19 +581,54 @@ export default function PlanView() {
 
         <View className="pv-sched-head">
           <Text className="pv-sec-title">安排</Text>
-          <View className="pv-seg">
-            <Text
-              className={`pv-seg-item${sched.mode === 'week' ? ' on' : ''}`}
-              onClick={() => mutate((p) => setScheduleMode(p, 'week'))}
-            >
-              固定周
-            </Text>
-            <Text
-              className={`pv-seg-item${sched.mode === 'rotation' ? ' on' : ''}`}
-              onClick={() => mutate((p) => setScheduleMode(p, 'rotation'))}
-            >
-              轮转
-            </Text>
+          <View className="pv-sched-ops">
+            {sched.mode === 'week' && plan.days.length > 0 && (
+              <Text
+                className="pv-batch-btn"
+                onClick={() => {
+                  void Taro.showActionSheet({
+                    itemList: ['练 1 休 1 铺满本周', '周一 / 三 / 五 隔天练', '清空本周排期']
+                  }).then((res) => {
+                    const keys = plan.days.map((d) => d.key);
+                    mutate((p) => {
+                      let next = p;
+                      if (res.tapIndex === 0) {
+                        [0, 2, 4, 6].forEach((dow, idx) => {
+                          next = setWeekday(next, dow, [keys[idx % keys.length]]);
+                        });
+                        [1, 3, 5].forEach((dow) => { next = setWeekday(next, dow, []); });
+                      } else if (res.tapIndex === 1) {
+                        [0, 2, 4].forEach((dow, idx) => {
+                          next = setWeekday(next, dow, [keys[idx % keys.length]]);
+                        });
+                        [1, 3, 5, 6].forEach((dow) => { next = setWeekday(next, dow, []); });
+                      } else {
+                        [0, 1, 2, 3, 4, 5, 6].forEach((dow) => { next = setWeekday(next, dow, []); });
+                      }
+                      return next;
+                    });
+                    track('plan_batch_fill', 'other', { mode: res.tapIndex });
+                    toast('本周排期已更新', 'none');
+                  }).catch(() => undefined);
+                }}
+              >
+                批量填入
+              </Text>
+            )}
+            <View className="pv-seg">
+              <Text
+                className={`pv-seg-item${sched.mode === 'week' ? ' on' : ''}`}
+                onClick={() => mutate((p) => setScheduleMode(p, 'week'))}
+              >
+                固定周
+              </Text>
+              <Text
+                className={`pv-seg-item${sched.mode === 'rotation' ? ' on' : ''}`}
+                onClick={() => mutate((p) => setScheduleMode(p, 'rotation'))}
+              >
+                轮转
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -726,6 +772,34 @@ export default function PlanView() {
           </>
         )}
 
+        {/* 未来 14 天排期预览条 */}
+        <View className="card pv-p14">
+          <View className="pv-p14-head">
+            <Text className="pv-sec-title">未来 14 天预览</Text>
+            <Text className="fs-mini text-secondary">左右滑动查看排期</Text>
+          </View>
+          <ScrollView className="pv-p14-scroll" scrollX enhanced showScrollbar={false}>
+            <View className="pv-p14-track">
+              {Array.from({ length: 14 }, (_, offset) => {
+                const d = addDays(today, offset);
+                const keys = scheduleDayKeys(plan, logs, d);
+                const dObj = dayForKeys(plan, keys);
+                const isCardio = dObj?.kind === 'cardio';
+                return (
+                  <View
+                    key={d}
+                    className={`pv-p14-cell${offset === 0 ? ' is-today' : ''}${isCardio ? ' is-cardio' : dObj ? ' is-str' : ''}`}
+                    onClick={() => { if (offset === 0 && dObj) start(keys); }}
+                  >
+                    <Text className="pv-p14-d">{offset === 0 ? '今天' : d.slice(5)}</Text>
+                    <Text className="pv-p14-t">{dObj ? dObj.title : '休息'}</Text>
+                  </View>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </View>
+
         {/* 本周周期 */}
         {view.cycle && (
           <View className="card pv-cycle">
@@ -739,6 +813,71 @@ export default function PlanView() {
             </Button>
           </View>
         )}
+      </> : tab === 'templates' ? <>
+        {/* ================= 官方模板库（就地展开预览 & 直开练） ================= */}
+        <View className="pv-tpl-list">
+          {TEMPLATES.map((t: PlanTemplate) => {
+            const open = tplPreviewId === t.id;
+            const previewPlan = open ? templateToPlan(t) : null;
+            const exCount = t.days.reduce((a, d) => a + d.slots.length, 0);
+            const applyOfficial = (goStart: boolean) => {
+              const next = templateToPlan(t);
+              if (!next.days.length) { toast('这套模板暂无可用动作', 'none'); return; }
+              savePrev(plan);
+              savePlan(next);
+              setPlan(next);
+              setCanUndo(true);
+              void autoSync().catch(() => undefined);
+              track(goStart ? 'tpl_direct_start' : 'training_tpl_apply', 'other', { id: t.id, from: 'plan-view' });
+              if (goStart) {
+                start([next.days[0].key]);
+              } else {
+                setTab('schedule');
+                toast(`已套用「${t.name}」`);
+              }
+            };
+            return (
+              <View key={t.id} className="card pv-tpl-card">
+                <View
+                  className="pv-tpl-head"
+                  onClick={() => {
+                    const nextId = open ? null : t.id;
+                    setTplPreviewId(nextId);
+                    if (nextId) track('tpl_preview_expand', 'other', { id: t.id, from: 'plan-view' });
+                  }}
+                >
+                  <View className="pv-tpl-copy">
+                    <Text className="pv-tpl-name">{t.name}</Text>
+                    <Text className="fs-mini text-secondary">
+                      {ACCESS_ZH[t.access]} · 每周 {t.days.length} 练 · {exCount} 个动作 · 约 {t.sessionMin} 分
+                    </Text>
+                  </View>
+                  <Text className="pv-tpl-tog">{open ? '收起 ▴' : '查看动作 ▾'}</Text>
+                </View>
+                {open && previewPlan && (
+                  <View className="pv-tpl-body">
+                    {previewPlan.days.map((pd) => (
+                      <View key={pd.key} className="pv-tpl-day">
+                        <Text className="pv-tpl-day-t">{pd.title}</Text>
+                        <Text className="fs-mini text-secondary">
+                          {pd.items.map((it) => `${it.nameZh} ${it.sets}×${it.holdSec ? `${it.holdSec.min}s` : `${it.repsMin}-${it.repsMax}`}`).join(' · ')}
+                        </Text>
+                      </View>
+                    ))}
+                    <View className="pv-tpl-ops">
+                      <Button className="btn btn--secondary pv-tpl-btn" onClick={() => applyOfficial(false)}>
+                        套用这套
+                      </Button>
+                      <Button className="btn btn--primary pv-tpl-btn" onClick={() => applyOfficial(true)}>
+                        直接开练 ›
+                      </Button>
+                    </View>
+                  </View>
+                )}
+              </View>
+            );
+          })}
+        </View>
       </> : <>
         {/* ================= 日常:练什么 ================= */}
         <View className="pv-routines-head">

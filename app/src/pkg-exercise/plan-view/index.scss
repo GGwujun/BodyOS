@@ -775,3 +775,137 @@
   font-size: 11px;
   color: $color-text-secondary;
 }
+
+/* v1.5.0 批量填入 / 未来 14 天排期预览 / 官方模板卡 */
+.pv-sched-ops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pv-batch-btn {
+  padding: 4px 10px;
+  border-radius: $radius-pill;
+  background: $color-primary-bg;
+  border: 1px solid $color-primary-border;
+  font-size: 11px;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+}
+.pv-p14 {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pv-p14-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.pv-p14-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+.pv-p14-track {
+  display: inline-flex;
+  gap: 7px;
+  padding: 2px 0;
+}
+.pv-p14-cell {
+  min-width: 64px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+
+  &.is-today {
+    border-color: $color-primary;
+    background: $color-primary-bg;
+  }
+  &.is-cardio {
+    background: $color-sky-bg;
+    border-color: $color-sky-border;
+    .pv-p14-t { color: $color-sky; }
+  }
+  &.is-str .pv-p14-t {
+    color: $color-primary-dark;
+  }
+}
+.pv-p14-d {
+  font-size: 10px;
+  color: $color-text-tertiary;
+  font-variant-numeric: tabular-nums;
+}
+.pv-p14-t {
+  font-size: 11px;
+  font-weight: $fw-bold;
+  color: $color-text-secondary;
+}
+
+.pv-tpl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pv-tpl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pv-tpl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pv-tpl-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pv-tpl-name {
+  font-size: $fs-body;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.pv-tpl-tog {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+}
+.pv-tpl-body {
+  padding-top: 8px;
+  border-top: 1px dashed $color-divider;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pv-tpl-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pv-tpl-day-t {
+  font-size: 12px;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.pv-tpl-ops {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.pv-tpl-btn {
+  flex: 1;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  border-radius: $radius-pill;
+  padding: 0;
+}

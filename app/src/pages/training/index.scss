@@ -399,6 +399,78 @@
   .tr-sw-rec-t { font-size: 12px; color: $color-text-secondary; }
   .tr-sw-rec-go { font-size: 12px; font-weight: $fw-bold; color: $color-primary-dark; flex-shrink: 0; }
 
+  /* v1.5.0 阶段里程碑 / 热门轻运动快记 / 选中日明细 / 补卡 */
+  .tr-milestone {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: $color-warning-bg;
+    border: 1px solid $color-warning-border;
+  }
+  .tr-ms-t {
+    font-size: 12px;
+    font-weight: $fw-bold;
+    color: $color-amber-dark;
+    font-variant-numeric: tabular-nums;
+  }
+  .tr-quick-sports {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tr-qs-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .tr-qs-title { font-size: 14px; font-weight: $fw-bold; color: $color-text-primary; }
+  .tr-qs-sub { font-size: 11px; color: $color-text-tertiary; }
+  .tr-qs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .tr-qs-pill {
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 10px;
+    background: $color-sky-bg;
+    color: $color-sky;
+    font-size: 12px;
+    font-weight: $fw-bold;
+  }
+  .tr-sw-d.is-sel {
+    background: $color-primary-bg;
+    border-radius: 10px;
+    padding: 4px 2px;
+  }
+  .tr-sw-miss {
+    font-size: 9px;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+    background: $color-primary-bg;
+    padding: 0 5px;
+    border-radius: $radius-pill;
+  }
+  .tr-sw-detail {
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: $color-bg-soft;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tr-sw-detail-t {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    color: $color-text-primary;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* ---- 2×2 核心宫格 ---- */
   .tr-hub-grid {
     display: grid;

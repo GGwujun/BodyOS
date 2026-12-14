@@ -882,4 +882,130 @@
   }
   .ex-mode-t { font-size: 13px; color: $color-text-secondary; }
   .ex-mode-item.is-on .ex-mode-t { color: $color-primary-dark; font-weight: $fw-bold; }
+
+  /* v1.5.0 左部位竖栏 + 右 2 列动作大图网格 */
+  .ex-split-shell {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    height: calc(100vh - 245px);
+    min-height: 380px;
+    border-radius: $radius-card;
+    overflow: hidden;
+    background: $color-bg-card;
+    border: 1px solid $color-border;
+  }
+  .ex-side-nav {
+    width: 78px;
+    flex-shrink: 0;
+    height: 100%;
+    background: $color-bg-soft;
+    border-right: 1px solid $color-border;
+  }
+  .ex-side-item {
+    padding: 12px 6px;
+    text-align: center;
+    border-left: 3px solid transparent;
+    &.is-on {
+      background: $color-bg-card;
+      border-left-color: $color-primary;
+      .ex-side-t {
+        color: $color-primary-dark;
+        font-weight: $fw-bold;
+      }
+    }
+  }
+  .ex-side-t {
+    font-size: 12px;
+    color: $color-text-secondary;
+  }
+  .ex-main-col {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 10px 10px 14px;
+    box-sizing: border-box;
+  }
+  .ex-main-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .ex-main-title {
+    font-size: $fs-body;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+  .ex-main-count {
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
+    font-variant-numeric: tabular-nums;
+  }
+  .ex-grid-2col {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .ex-grid-card {
+    position: relative;
+    padding: 8px 6px 9px;
+    border-radius: $radius-md;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .ex-grid-fav {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    z-index: 2;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: $color-text-tertiary;
+    &.is-on {
+      color: $color-primary;
+    }
+  }
+  .ex-grid-img {
+    width: 100%;
+    height: 82px;
+    border-radius: 8px;
+    background: #fff;
+    &--none {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+  .ex-grid-name {
+    font-size: 12px;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    text-align: center;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ex-grid-sub {
+    font-size: 10px;
+    color: $color-text-tertiary;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
 }

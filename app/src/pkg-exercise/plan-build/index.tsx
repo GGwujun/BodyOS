@@ -210,6 +210,7 @@ export default function PlanBuild() {
   const [pickerOpen, setPickerOpen] = useState(false);
   /** null = 加动作;数字 = 换掉这一天第几个动作 */
   const [pickFor, setPickFor] = useState<number | null>(null);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const [bp, setBp] = useState('all');
   const [eq, setEq] = useState('all');
@@ -398,10 +399,47 @@ export default function PlanBuild() {
 
   const openPicker = (ii: number | null) => {
     setPickFor(ii);
+    setPickedIds([]);
     setQ('');
     setBp('all');
     setEq('all');
     setPickerOpen(true);
+  };
+
+  const togglePickCard = (ex: ExerciseEntry) => {
+    if (pickFor != null) {
+      addExercise(ex);
+      return;
+    }
+    if (E.dayHasExercise(plan, cur, ex.id)) {
+      toast('这天已经有这个动作了', 'none');
+      return;
+    }
+    setPickedIds((prev) => (prev.includes(ex.id) ? prev.filter((x) => x !== ex.id) : [...prev, ex.id]));
+  };
+
+  const commitBatchAdd = () => {
+    if (!pickedIds.length) {
+      setPickerOpen(false);
+      return;
+    }
+    const byId = new Map(pool.map((e) => [e.id, e]));
+    let next = plan;
+    let addedN = 0;
+    for (const id of pickedIds) {
+      const ex = byId.get(id) ?? findExercise(id);
+      if (!ex) continue;
+      if (E.dayHasExercise(next, cur, ex.id)) continue;
+      next = E.addExerciseToDay(next, day.key, ex);
+      addedN++;
+    }
+    if (addedN > 0) {
+      setPlan(next);
+      track('plan_build_batch_add', 'other', { count: addedN });
+      toast(`已加入 ${addedN} 个动作`, 'none');
+    }
+    setPickedIds([]);
+    setPickerOpen(false);
   };
 
   const addExercise = (ex: ExerciseEntry) => {
@@ -455,6 +493,27 @@ export default function PlanBuild() {
     setTplOpen(false);
     track('training_tpl_apply', 'other', { id: t.id });
     toast(`已套用「${t.name}」`, 'none');
+  };
+
+  const directStartTemplate = async (t: PlanTemplate) => {
+    if (!(await confirmReplace(t.name))) return;
+    const next = templateToPlan(t);
+    if (!next.days.length) {
+      toast('这套模版暂时没有可用动作', 'none');
+      return;
+    }
+    const old = loadPlan();
+    if (old) savePrev(old);
+    savePlan(next);
+    void autoSync().catch(() => undefined);
+    clearDraft();
+    saved.current = true;
+    setLeaveGuard(null);
+    syncNativeGuard(false);
+    track('tpl_direct_start', 'other', { id: t.id });
+    setTplOpen(false);
+    const firstDay = next.days[0];
+    navigate(`/pkg-exercise/workout/index?key=${encodeURIComponent(firstDay.key)}`, { replace: true });
   };
 
   const applyTune = async () => {
@@ -711,6 +770,36 @@ export default function PlanBuild() {
               {plan.days.length > 1 && <Text className="pb-op danger" onClick={removeDay}>删除</Text>}
             </View>
           </View>
+
+          {/* v1.5.0 当天训练 4 项实时统计面板（动作 / 总组数 / 预估次数 / 总容量 kg） */}
+          {!isCardioDay && day.items.length > 0 && (() => {
+            const dSets = day.items.reduce((s, it) => s + it.sets, 0);
+            const dReps = day.items.reduce((s, it) => s + it.sets * Math.round((it.repsMin + it.repsMax) / 2), 0);
+            const dVol = Math.round(day.items.reduce((s, it) => {
+              const avgR = (it.repsMin + it.repsMax) / 2;
+              return s + (it.weightKg ? it.sets * avgR * it.weightKg : 0);
+            }, 0));
+            return (
+              <View className="pb-kpis4">
+                <View className="pb-kpi4">
+                  <Text className="pb-kpi4-v">{day.items.length}</Text>
+                  <Text className="pb-kpi4-k">动作</Text>
+                </View>
+                <View className="pb-kpi4">
+                  <Text className="pb-kpi4-v">{dSets}</Text>
+                  <Text className="pb-kpi4-k">组数</Text>
+                </View>
+                <View className="pb-kpi4">
+                  <Text className="pb-kpi4-v">{dReps}</Text>
+                  <Text className="pb-kpi4-k">次数</Text>
+                </View>
+                <View className="pb-kpi4">
+                  <Text className="pb-kpi4-v">{dVol >= 1000 ? `${(dVol / 1000).toFixed(1)}t` : dVol}</Text>
+                  <Text className="pb-kpi4-k">容量kg</Text>
+                </View>
+              </View>
+            );
+          })()}
         </>
       )}
 
@@ -879,7 +968,11 @@ export default function PlanBuild() {
                         <View className={`pb-tpl-wrap${isOpen ? ' is-open' : ''}`} key={t.id}>
                           <View
                             className="pb-tpl"
-                            onClick={() => setPreviewTplId(isOpen ? null : t.id)}
+                            onClick={() => {
+                              const openNext = !isOpen;
+                              setPreviewTplId(openNext ? t.id : null);
+                              if (openNext) track('tpl_preview_expand', 'other', { id: t.id });
+                            }}
                           >
                             <View className={`pb-tpl-tile t-${t.type}`}>
                               <Text className="pb-tpl-tile-t">{TPL_TYPE_ZH[t.type]}</Text>
@@ -899,18 +992,26 @@ export default function PlanBuild() {
                             <View className="pb-tpl-preview">
                               {previewPlan.days.map((pd) => (
                                 <View key={pd.key} className="pb-tpl-pday">
-                                  <Text className="pb-tpl-pday-t">{pd.title}</Text>
+                                  <Text className="pb-tpl-pday-t">{pd.title}（{pd.items.length} 个动作 · 约 {pd.estMin} 分）</Text>
                                   <Text className="pb-tpl-pday-ex">
-                                    {pd.items.map((it) => it.nameZh).join(' · ') || '空'}
+                                    {pd.items.map((it) => `${it.nameZh} ${it.sets}×${it.holdSec ? `${it.holdSec.min}s` : `${it.repsMin}-${it.repsMax}`}`).join(' · ') || '空'}
                                   </Text>
                                 </View>
                               ))}
-                              <Button
-                                className="btn btn--primary btn--block pb-tpl-use"
-                                onClick={() => { void applyTemplate(t); }}
-                              >
-                                用这套做底稿
-                              </Button>
+                              <View className="pb-tpl-btns">
+                                <Button
+                                  className="btn btn--secondary pb-tpl-btn"
+                                  onClick={() => { void applyTemplate(t); }}
+                                >
+                                  套用并编辑
+                                </Button>
+                                <Button
+                                  className="btn btn--primary pb-tpl-btn"
+                                  onClick={() => { void directStartTemplate(t); }}
+                                >
+                                  直接开练 ›
+                                </Button>
+                              </View>
                             </View>
                           )}
                         </View>
@@ -1117,18 +1218,37 @@ export default function PlanBuild() {
               )}
 
               <ScrollView scrollY className="pb-picklist" enhanced showScrollbar={false}>
-                <View className="pb-picker-list">
+                <View className={pickItem ? 'pb-picker-list' : 'pb-picker-grid'}>
                   {results.map((ex) => {
                     const current = pickItem?.exerciseId === ex.id;
                     const added = !pickItem && E.dayHasExercise(plan, cur, ex.id);
-                    return (
-                      <View key={ex.id} className={`pb-prow${added || current ? ' added' : ''}`} onClick={() => addExercise(ex)}>
-                        <Thumb id={ex.id} />
-                        <View className="pb-prow-copy">
-                          <Text className="pb-prow-name">{ex.nameZh}</Text>
-                          <Text className="pb-prow-sub">{BODYPART_ZH[ex.bodyPart as keyof typeof BODYPART_ZH] ?? ex.bodyPart} · {EQUIPMENT_ZH[ex.equipment as keyof typeof EQUIPMENT_ZH] ?? ex.equipment}</Text>
+                    const picked = !pickItem && pickedIds.includes(ex.id);
+                    if (pickItem) {
+                      return (
+                        <View key={ex.id} className={`pb-prow${current ? ' added' : ''}`} onClick={() => addExercise(ex)}>
+                          <Thumb id={ex.id} />
+                          <View className="pb-prow-copy">
+                            <Text className="pb-prow-name">{ex.nameZh}</Text>
+                            <Text className="pb-prow-sub">{BODYPART_ZH[ex.bodyPart as keyof typeof BODYPART_ZH] ?? ex.bodyPart} · {EQUIPMENT_ZH[ex.equipment as keyof typeof EQUIPMENT_ZH] ?? ex.equipment}</Text>
+                          </View>
+                          <Text className="pb-prow-add">{current ? '当前' : '换它'}</Text>
                         </View>
-                        <Text className="pb-prow-add">{current ? '当前' : added ? '已加' : '＋'}</Text>
+                      );
+                    }
+                    return (
+                      <View
+                        key={ex.id}
+                        className={`pb-pcard${added ? ' is-added' : picked ? ' is-picked' : ''}`}
+                        onClick={() => togglePickCard(ex)}
+                      >
+                        <Text className={`pb-pcard-check${picked ? ' is-on' : ''}`}>
+                          {added ? '✓' : picked ? '✓' : '＋'}
+                        </Text>
+                        <Thumb id={ex.id} />
+                        <Text className="pb-pcard-name">{ex.nameZh}</Text>
+                        <Text className="pb-pcard-sub">
+                          {EQUIPMENT_ZH[ex.equipment as keyof typeof EQUIPMENT_ZH] ?? ex.equipment}
+                        </Text>
                       </View>
                     );
                   })}
@@ -1143,10 +1263,17 @@ export default function PlanBuild() {
 
               <View className="pb-pickfoot">
                 <Text className="pb-pickfoot-t">
-                  {pickItem ? '挑一个替上' : `「${day.title}」已有 ${day.items.length} 个动作`}
+                  {pickItem
+                    ? '挑一个替上'
+                    : pickedIds.length > 0
+                      ? `已选 ${pickedIds.length} 个动作`
+                      : `「${day.title}」已有 ${day.items.length} 个动作`}
                 </Text>
-                <Text className="pb-pickfoot-btn" onClick={() => setPickerOpen(false)}>
-                  {pickItem ? '取消' : '完成'}
+                <Text
+                  className="pb-pickfoot-btn"
+                  onClick={() => (pickItem ? setPickerOpen(false) : commitBatchAdd())}
+                >
+                  {pickItem ? '取消' : pickedIds.length > 0 ? `确认添加 (${pickedIds.length})` : '完成'}
                 </Text>
               </View>
             </View>

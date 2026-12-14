@@ -85,6 +85,9 @@ export default function Home() {
 
   /* ---------- 周报微信订阅续航状态 ---------- */
   const [weeklyPush, setWeeklyPush] = useState<WeeklyPushState | null>(null);
+  const [addFavTip, setAddFavTip] = useState<boolean>(() => {
+    try { return !Taro.getStorageSync('bodyos.home.addfav_seen'); } catch { return false; }
+  });
 
   /* ---------- 新手前 3 天 3 步轻清单（完成后永久隐藏） ---------- */
   const [starterDismissed, setStarterDismissed] = useState<boolean>(() => {
@@ -436,6 +439,17 @@ export default function Home() {
           style={{ height: `${NAV.menuHeight}px`, paddingRight: `${NAV.rightInset}px` }}
         >
           <Text className="hm-brand">轻身记</Text>
+          {addFavTip && (
+            <View
+              className="hm-addfav-tip"
+              onClick={() => {
+                try { Taro.setStorageSync('bodyos.home.addfav_seen', 1); } catch { /* ignore */ }
+                setAddFavTip(false);
+              }}
+            >
+              <Text>点右侧 ··· 添加到我的小程序 ✕</Text>
+            </View>
+          )}
         </View>
 
         <View className="hm-hero-main">

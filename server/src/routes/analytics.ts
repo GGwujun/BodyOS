@@ -109,6 +109,7 @@ router.get('/metrics', wrap(async (req, res) => {
     starterStepClicks, starterCompletes, ingredientLogFoods, waterQuickAdds,
     calibrationApplies, calibrationResets, weeklyBudgetViews,
     trendsDualCurveToggles, workoutPrHits,
+    libraryGridViews, planBatchAdds, tplDirectStarts, trainingDayTaps, quickSportClicks, onboardingSkips, recipeLogFoods, recordToolShortcuts,
     recentLaunches, recentClientErrors,
     topEventsRaw
   ] = await Promise.all([
@@ -148,6 +149,14 @@ router.get('/metrics', wrap(async (req, res) => {
     countSince('record_weekly_budget_view', weekAgo),
     countSince('trends_dual_curve_toggle', weekAgo),
     countSince('workout_pr_hit', weekAgo),
+    countSince('library_grid_view', weekAgo),
+    countSince('plan_build_batch_add', weekAgo),
+    countSince('tpl_direct_start', weekAgo),
+    countSince('training_day_tap', weekAgo),
+    countSince('training_quick_sport_click', weekAgo),
+    countSince('onboarding_skip', weekAgo),
+    countSince('recipe_log_food', weekAgo),
+    countSince('record_tool_shortcut', weekAgo),
     prisma.analyticsEvent.findMany({
       where: { name: 'app_launch', occurredAt: { gte: weekAgo }, ...scope },
       select: { props: true },
@@ -238,6 +247,17 @@ router.get('/metrics', wrap(async (req, res) => {
       weeklyBudgetViews,
       trendsDualCurveToggles,
       workoutPrHits
+    },
+    /** v1.5.0 运动计划体验与轻工具 7 日漏斗 */
+    v15Funnel7d: {
+      libraryGridViews,
+      planBatchAdds,
+      tplDirectStarts,
+      trainingDayTaps,
+      quickSportClicks,
+      onboardingSkips,
+      recipeLogFoods,
+      recordToolShortcuts
     },
     /** 近 7 天客户端异常与接口卡点分布（js / promise / api / ux_block / page_not_found） */
     clientErrorStats7d: {

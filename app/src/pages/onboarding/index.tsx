@@ -100,6 +100,14 @@ export default function Onboarding() {
 
   useDidShow(() => { track('onboarding_start', 'activation'); });
 
+  const skipOnboarding = () => {
+    try {
+      Taro.setStorageSync('bodyos.onboarding.skipped', 1);
+    } catch { /* ignore */ }
+    track('onboarding_skip', 'activation');
+    switchTab('/pages/home/index');
+  };
+
   const paceNote = useMemo(() => {
     const val = Number(target);
     if (!Number.isFinite(val) || val <= 0) return null;
@@ -176,7 +184,10 @@ export default function Onboarding() {
   return (
     <Screen className="onboarding-page">
       <View className="ob-head">
-        <Text className="ob-title">设定你的目标</Text>
+        <View className="ob-head-top">
+          <Text className="ob-title">设定你的目标</Text>
+          <Text className="ob-skip" onClick={skipOnboarding}>先逛逛，跳过 ›</Text>
+        </View>
         <Text className="ob-sub">选好方向、数值与周期，实时测算每周节奏</Text>
       </View>
 

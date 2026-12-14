@@ -82,9 +82,11 @@ function App({ children }: PropsWithChildren<unknown>) {
       // 静默登录(weapp):拿 token,失败不阻塞,后续请求走无 token 回落。
       await ensureLogin();
       // 新用户检测:无激活目标时进入引导页设置目标。
-      // 若好友点开的是「训练计划分享卡片」落地页,不强行打断去引导页,让其免注册直览并一键导入。
+      // 若好友点开的是「训练计划分享卡片」落地页,或用户主动点过「先逛逛，跳过」，不强行打断进首页。
+      let skippedOnboarding = false;
+      try { skippedOnboarding = Boolean(Taro.getStorageSync('bodyos.onboarding.skipped')); } catch { /* ignore */ }
       const goals = await userApi.listGoals().catch(() => null);
-      if (goals && goals.length === 0 && !isPlanShareEntry) {
+      if (goals && goals.length === 0 && !isPlanShareEntry && !skippedOnboarding) {
         await Taro.reLaunch({ url: '/pages/onboarding/index' }).catch(() => undefined);
       }
       // 启动归因:这条走 trackNow(不进队列),冷启动必达

@@ -21,6 +21,10 @@ interface CardioQuickAddProps {
   edit?: Activity | null;
   /** 埋点里记这扇门开在哪(exercise 页 / 运动 tab) */
   from?: string;
+  /** 预选运动类型(如「跳绳」「瑜伽」) */
+  defaultType?: string;
+  /** 补卡日期 YYYY-MM-DD(为空默认今天) */
+  defaultDate?: string;
 }
 
 /**
@@ -31,7 +35,7 @@ interface CardioQuickAddProps {
  * chips 把前两步点一下就完,消耗自动按体重估好预填 —— **三步记完一笔**:
  * 点类型、点时长、按保存。
  */
-export default function CardioQuickAdd({ open, onClose, onSaved, edit = null, from = 'exercise' }: CardioQuickAddProps) {
+export default function CardioQuickAdd({ open, onClose, onSaved, edit = null, from = 'exercise', defaultType, defaultDate }: CardioQuickAddProps) {
   const [typeIdx, setTypeIdx] = useState(0);
   const [duration, setDuration] = useState('');
   const [calories, setCalories] = useState('');
@@ -54,9 +58,11 @@ export default function CardioQuickAdd({ open, onClose, onSaved, edit = null, fr
       setDistance(edit.distanceM != null ? String(Math.round(edit.distanceM / 100) / 10) : '');
       setIncline(edit.inclinePct != null ? String(edit.inclinePct) : '');
     } else {
-      setTypeIdx(0); setDuration(''); setCalories(''); setDistance(''); setIncline('');
+      const idx = defaultType ? EX_TYPES.indexOf(defaultType) : -1;
+      setTypeIdx(idx >= 0 ? idx : 0);
+      setDuration(''); setCalories(''); setDistance(''); setIncline('');
     }
-  }, [open, edit]);
+  }, [open, edit, defaultType]);
 
   useEffect(() => {
     userApi.getProfile()
@@ -120,7 +126,7 @@ export default function CardioQuickAdd({ open, onClose, onSaved, edit = null, fr
           calories: cal,
           distanceM: distanceM ?? undefined,
           inclinePct: inclinePct ?? undefined,
-          startedAt: nowISO(),
+          startedAt: defaultDate ? `${defaultDate}T18:00:00+08:00` : nowISO(),
           source: 'manual'
         });
         toast('已添加');
