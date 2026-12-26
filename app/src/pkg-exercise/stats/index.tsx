@@ -413,18 +413,18 @@ export default function Stats() {
             </View>
             <Text className="fs-mini text-secondary st-foot">
               {mgPicked
-                ? `${GROUP_ZH[mgPicked]}:这段时间 ${setsOf(mgPicked)} 组(主动肌算 1 组、协同肌算半组)。`
-                : '点图上的部位,看它这段时间练了多少组。'}
+                ? `${GROUP_ZH[mgPicked]}：${setsOf(mgPicked)} 组`
+                : '点选部位查看组数'}
             </Text>
             <Text className="fs-mini st-bal-more" onClick={() => navigate('/pkg-exercise/muscles/index')}>
-              看每个部位缓过来没有 ›
+              查看肌群恢复 ›
             </Text>
           </View>
 
           {/* ===== 阶段汇总 ===== */}
           <View className="card st-block">
             <View className="st-head">
-              <Text className="fs-h1">练了多少</Text>
+              <Text className="fs-h1">训练量汇总</Text>
               <Text className="st-legend">{rangeLabel}</Text>
             </View>
             <View className="st-nums">
@@ -449,34 +449,24 @@ export default function Stats() {
                 </View>
               )}
             </View>
-            <Text className="fs-mini text-secondary st-foot">
-              {bestDay && bestDay.volumeKg > 0
-                ? `单次容量最大的是 ${bestDay.date.slice(5)},那天 ${Math.round(bestDay.volumeKg)} kg。`
-                : ''}
-              {sum.volumeKg <= 0 && sum.sets > 0
-                ? '这段时间练的都是自重动作 —— 容量只算负重,所以是「—」;组数和次数照常算。'
-                : '容量 = 重量 × 次数,涨得比体重快是正常的。'}
-            </Text>
+            {bestDay && bestDay.volumeKg > 0 && (
+              <Text className="fs-mini text-secondary st-foot">
+                单次最高容量：{bestDay.date.slice(5)} · {Math.round(bestDay.volumeKg)} kg
+              </Text>
+            )}
           </View>
 
-          {/* ===== 练得多狠 =====
-              「练了多少」答的是量,这一块答的是**狠** —— 一个人练得再勤,组组留三次余量
-              也长不了肌肉,而这件事以前这一页一个字都没有(整页只有组数、容量、次数这些量)。
-              数据一直有:每一组都能评「还剩几次」(sets.rir),只是从没被汇总过。
-              上面那排时间档管着这一块(range 是整页的,不另立一套窗口) */}
+          {/* ===== 训练强度 ===== */}
           <View className="card st-block">
             <View className="st-head">
-              <Text className="fs-h1">练得多狠</Text>
+              <Text className="fs-h1">训练强度</Text>
               <Text className="st-legend">{rangeLabel}</Text>
             </View>
             {eff.rated < MIN_RATED ? (
-              /* 少于 MIN_RATED 组就**不给结论**(见 effort.ts):「平均 RIR 1.0」只来自两组,
-                 读起来像结论其实是一次点击。这里给的是「去哪儿评」,不是「数据不够」 */
               <Text className="fs-mini text-secondary st-foot">
                 {eff.rated === 0
-                  ? '还没评过强度。练的时候每一组右边能点一下,选「还能再做几次」——'
-                    + '评过之后这里就能看出你这段时间的组离力竭有多远。'
-                  : `这段时间只有 ${eff.rated} 组评了强度,还看不出什么。多评几组(至少 ${MIN_RATED} 组)再来这里。`}
+                  ? '训练时点选每组「余力」，满 5 组展示强度分布'
+                  : `已评 ${eff.rated}/${MIN_RATED} 组，评满后展示强度分布`}
               </Text>
             ) : <>
               <View className="st-nums">
@@ -516,7 +506,7 @@ export default function Stats() {
                   只有一周数据就不画(那是一个点,不是走势) */}
               {effWeeks.length >= 2 && (
                 <View className="st-chart">
-                  <Text className="fs-mini text-secondary">每周平均 RIR —— 线往下走,说明组离力竭越来越近</Text>
+                  <Text className="fs-mini text-secondary">每周平均 RIR</Text>
                   <LineChart
                     canvasId="st-eff-chart"
                     points={effWeeks}
@@ -527,11 +517,7 @@ export default function Stats() {
                 </View>
               )}
               <Text className="fs-mini text-secondary st-foot">
-                {eff.hard} / {eff.rated} 组接近力竭(RIR {HARD_RIR} 以内)。{effortVerdict(eff.avgRir)}
-              </Text>
-              <Text className="fs-mini text-secondary st-foot">
-                RIR 是「这一组还能再做几次」:0 就是力竭。每组都留三次以上余量,刺激就一直在偏轻的那一档 ——
-                增肌通常把大部分组放在 0-3 之间。{eff.rated < eff.sets ? `这段时间做掉的 ${eff.sets} 组里有 ${eff.rated} 组评了强度,` : ''}没评的组不进这里的任何比例。
+                有效组（RIR ≤ {HARD_RIR}）：{eff.hard}/{eff.rated} 组 · {effortVerdict(eff.avgRir)}
               </Text>
             </>}
           </View>
@@ -544,7 +530,7 @@ export default function Stats() {
             </View>
             {prs.length === 0 && (
               <Text className="fs-mini text-secondary st-foot">
-                还没练出纪录。负重动作练过之后,这里会记下每个动作的最大重量与最佳单组估算。
+                完成负重训练后自动记录个人最佳成绩
               </Text>
             )}
             <View className="st-prs">
@@ -568,10 +554,6 @@ export default function Stats() {
                 </View>
               ))}
             </View>
-            <Text className="fs-mini text-secondary st-foot">
-              估算 1RM 是「这个重量你尽全力能做一次」的推算值,只取 12 次以内的组来算。
-              补录或事后改过的记录不计入纪录 —— 记得不准的成绩不该拿来当目标。
-            </Text>
           </View>
 
           {/* ===== 力量保持 =====
@@ -603,10 +585,6 @@ export default function Stats() {
                 ))}
               </View>
               <Text className="fs-mini text-secondary st-foot">{fadeVerdict}</Text>
-              <Text className="fs-mini text-secondary st-foot">
-                成绩按停练多久折算:两周以内不扣,之后每四周掉一半,最多按一半算 —— 是个起步参考,不是精确值。
-                一直有练的动作不会出现在这里。
-              </Text>
             </View>
           )}
 
@@ -623,9 +601,7 @@ export default function Stats() {
               <LineChart canvasId="st-weight-chart" points={weightPts} height={120} color={THEME.primary} unit=" kg" />
             ) : (
               <Text className="fs-mini text-secondary st-foot">
-                {weightPts.length === 1
-                  ? '只有一次体重记录,还连不成曲线。下次称完再来。'
-                  : '这段时间没有体重记录。称一次,就能把体重和训练量对着看。'}
+                {weightPts.length === 1 ? '再记一次体重即可生成趋势线' : '暂无体重记录'}
               </Text>
             )}
             <View className="st-links">
@@ -648,13 +624,6 @@ export default function Stats() {
             </View>
             {recent.map((l) => <LogCard log={l} key={l.id} />)}
           </View>
-
-          {/* 那两句「这一页怎么看」原先顶在最上面(一段话挡在所有数字前面),
-              搬到底下:进来先看见数,看完了才需要知道口径 */}
-          <Text className="fs-mini text-secondary st-foot">
-            打卡看的是「有没有练」,纪录看的是「练到什么程度」。次数上不去不是意志问题,
-            多数时候是重量、组数或恢复没安排对 —— 点开单个动作能看到它的每一次变化。
-          </Text>
         </>
       )}
     </Screen>

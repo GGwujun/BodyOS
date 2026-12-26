@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>轻身记 BodyOS — v1.6.0 Batch 1 力量训练中与完课战报增量 UI 画板</title>
+<style>
+  :root {
+    --day-bg: #F4F7F4;
+    --day-card: #FFFFFF;
+    --day-soft: #EEF3EE;
+    --day-border: #E2EAE3;
+    --day-divider: #EDF2ED;
+    --day-primary: #0E7A5D;
+    --day-primary-dark: #0A5E47;
+    --day-primary-bg: #E7F4EF;
+    --day-primary-border: #BFE2D4;
+    --day-sky: #2579CC;
+    --day-amber: #D97706;
+    --day-amber-bg: #FEF3C7;
+    --day-text-1: #14211B;
+    --day-text-2: #4E6057;
+    --day-text-3: #83948B;
+
+    --night-bg: #0B120F;
+    --night-card: #131D19;
+    --night-soft: #1A2722;
+    --night-border: #22332C;
+    --night-primary: #35E0A1;
+    --night-primary-bg: rgba(53, 224, 161, 0.14);
+    --night-primary-border: rgba(53, 224, 161, 0.34);
+    --night-text-1: #ECF6F0;
+    --night-text-2: #A0B5AA;
+    --night-text-3: #6D8277;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    background: #E8EEE9;
+    color: #14211B;
+    padding: 36px 40px 44px;
+    width: 1360px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* 画板头部 */
+  .board-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #D3DFD6;
+  }
+  .board-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0E7A5D;
+    margin-bottom: 6px;
+  }
+  .board-kicker span {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #DCF0E8;
+  }
+  .board-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; color: #102019; }
+  .board-sub { margin-top: 4px; font-size: 13px; color: #51635A; }
+  .diff-legend { display: flex; gap: 10px; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .tag.add { background: #E4F4EE; color: #0B6A50; border: 1px solid #B6E1D1; }
+  .tag.mod { background: #E9F2FD; color: #1E6BB8; border: 1px solid #C2DCF8; }
+  .tag.keep { background: #EEF2EF; color: #54665D; border: 1px solid #D8E1DB; }
+
+  /* 三屏网格 */
+  .screens-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 395px);
+    justify-content: space-between;
+    gap: 32px;
+    margin-bottom: 28px;
+  }
+  .screen-col { display: flex; flex-direction: column; gap: 12px; }
+  .screen-label { display: flex; align-items: center; justify-content: space-between; }
+  .screen-label h2 { font-size: 15px; font-weight: 800; color: #14211B; }
+  .screen-label span { font-size: 11px; color: #5A6D63; font-weight: 600; }
+
+  /* iPhone 机身 */
+  .phone {
+    width: 395px;
+    height: 844px;
+    border-radius: 42px;
+    background: #18221D;
+    padding: 10px;
+    box-shadow: 0 22px 48px rgba(14, 34, 24, 0.18), 0 4px 12px rgba(14, 34, 24, 0.08);
+  }
+  .screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 33px;
+    background: var(--day-bg);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen.night {
+    background: var(--night-bg);
+    color: var(--night-text-1);
+  }
+
+  /* 状态栏 + 微信胶囊 */
+  .status-bar {
+    height: 40px;
+    padding: 10px 22px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .island { width: 92px; height: 22px; background: #0B120F; border-radius: 999px; }
+  .screen.night .island { background: #000000; }
+
+  .wx-nav {
+    height: 44px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .nav-left { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; }
+  .wx-capsule {
+    width: 87px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid rgba(20, 33, 27, 0.14);
+    background: rgba(255, 255, 255, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: space-evenly;
+    flex-shrink: 0;
+  }
+  .screen.night .wx-capsule {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(19, 29, 25, 0.78);
+    color: #ECF6F0;
+  }
+  .cap-div { width: 1px; height: 14px; background: rgba(20, 33, 27, 0.15); }
+  .screen.night .cap-div { background: rgba(255, 255, 255, 0.2); }
+
+  /* 屏内微标签 */
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    vertical-align: middle;
+  }
+  .badge.add { background: #DCF0E8; color: #0B6A50; }
+  .badge.mod { background: #E3F0FC; color: #1E6BB8; }
+  .badge.keep { background: #E9EFEA; color: #54665D; }
+  .screen.night .badge.add { background: rgba(53, 224, 161, 0.22); color: #35E0A1; }
+  .screen.night .badge.mod { background: rgba(92, 179, 255, 0.22); color: #5CB3FF; }
+
+  /* ============ 屏 1：力量训练中 ============ */
+  .wk-hud {
+    background: #FFFFFF;
+    border-top: 1px solid var(--day-divider);
+    border-bottom: 1px solid var(--day-border);
+    padding: 8px 14px 10px;
+    flex-shrink: 0;
+  }
+  .wk-hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .wk-hud-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--day-text-2);
+  }
+  .wk-hud-stats b { color: var(--day-text-1); font-weight: 800; }
+  .wk-focus-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--day-primary-bg);
+    color: var(--day-primary);
+    border: 1px solid var(--day-primary-border);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .wk-prog-track {
+    margin-top: 8px;
+    height: 4px;
+    border-radius: 999px;
+    background: #E6EFE9;
+    overflow: hidden;
+  }
+  .wk-prog-fill { width: 44%; height: 100%; background: var(--day-primary); border-radius: 999px; }
+
+  .wk-body {
+    flex: 1;
+    padding: 10px 12px 132px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  /* 折叠已完成卡 */
+  .wk-done-card {
+    background: #FFFFFF;
+    border: 1px solid var(--day-border);
+    border-radius: 14px;
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wk-done-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .wk-done-ic {
+    width: 22px; height: 22px; border-radius: 999px;
+    background: var(--day-primary); color: #FFF;
+    font-size: 12px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .wk-done-title { font-size: 13px; font-weight: 800; color: var(--day-text-1); }
+  .wk-done-sub { font-size: 11px; color: var(--day-text-3); margin-top: 2px; }
+  .wk-done-expand { font-size: 11px; color: var(--day-primary); font-weight: 700; flex-shrink: 0; }
+
+  /* 进行中动作主卡 */
+  .wk-active-card {
+    background: #FFFFFF;
+    border: 1px solid var(--day-primary-border);
+    border-left: 4px solid var(--day-primary);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 6px 18px rgba(14, 122, 93, 0.06);
+  }
+  .wk-ex-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .wk-thumb {
+    width: 44px; height: 44px; border-radius: 10px;
+    background: linear-gradient(135deg, #E7F4EF, #D5EBE2);
+    border: 1px solid var(--day-primary-border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0; position: relative;
+  }
+  .wk-thumb-gif {
+    position: absolute; bottom: 2px; right: 2px;
+    background: rgba(14, 122, 93, 0.9); color: #FFF;
+    font-size: 8px; font-weight: 800; padding: 0 3px; border-radius: 3px;
+  }
+  .wk-ex-meta { flex: 1; min-width: 0; }
+  .wk-ex-name { font-size: 14px; font-weight: 800; color: var(--day-text-1); display: flex; align-items: center; gap: 6px; }
+  .wk-ex-ref { font-size: 11px; color: var(--day-text-2); margin-top: 2px; }
+  .wk-ex-more { font-size: 14px; color: var(--day-text-3); padding: 4px; }
+
+  .wk-plate-tip {
+    font-size: 11px; color: var(--day-primary);
+    background: var(--day-primary-bg);
+    padding: 4px 8px; border-radius: 7px;
+    margin-bottom: 9px; font-weight: 600;
+  }
+
+  .wk-sets { display: flex; flex-direction: column; gap: 7px; }
+  .wk-srow {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 7px; border-radius: 10px;
+    background: #F8FAF8; border: 1px solid #EDF2ED;
+  }
+  .wk-srow.done { background: #F0F9F5; border-color: #CFE9DE; }
+  .wk-srow.cur { background: #FFFFFF; border: 1.5px solid var(--day-primary); }
+  .wk-chk {
+    width: 24px; height: 24px; border-radius: 7px;
+    border: 1.5px solid #C2D0C7; background: #FFF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 800; color: #FFF; flex-shrink: 0;
+  }
+  .wk-chk.on { background: var(--day-primary); border-color: var(--day-primary); }
+  .wk-sno { width: 14px; font-size: 11px; font-weight: 800; color: var(--day-text-3); text-align: center; }
+  .wk-step {
+    flex: 1; height: 32px; border-radius: 8px;
+    background: #FFFFFF; border: 1px solid #DCE6DF;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 7px; font-size: 13px; font-weight: 800; color: var(--day-text-1);
+  }
+  .wk-step i { font-style: normal; color: var(--day-text-3); font-size: 14px; font-weight: 700; }
+  .wk-step small { font-size: 10px; color: var(--day-text-3); font-weight: 600; margin-left: 1px; }
+  .wk-rir {
+    padding: 5px 7px; border-radius: 8px;
+    font-size: 11px; font-weight: 700;
+    background: #EDF2EE; color: var(--day-text-2); flex-shrink: 0;
+  }
+  .wk-rir.on { background: #E3F3EC; color: var(--day-primary); }
+  .wk-rir.hard { background: #FEF3C7; color: #B45309; }
+
+  /* 新增：重量快调条 */
+  .wk-quick-bar {
+    margin-top: 8px;
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: #F4F9F6;
+    border: 1px dashed var(--day-primary-border);
+  }
+  .wk-qb-top {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--day-text-2); margin-bottom: 6px;
+  }
+  .wk-qb-chips { display: flex; gap: 6px; }
+  .wk-qb-chip {
+    flex: 1; text-align: center; padding: 5px 0;
+    border-radius: 7px; background: #FFFFFF;
+    border: 1px solid #CFE2D9; font-size: 11px; font-weight: 800; color: var(--day-primary);
+  }
+
+  /* 底部悬浮休息条 + 完成按钮 */
+  .wk-dock {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 10px 12px 18px;
+    background: linear-gradient(180deg, rgba(244,247,244,0) 0%, #F4F7F4 24%);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .wk-rest-pill {
+    background: #14211B; color: #ECF6F0;
+    border-radius: 14px; padding: 9px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 10px 24px rgba(14, 33, 25, 0.22);
+  }
+  .wr-clock { font-size: 20px; font-weight: 800; color: #35E0A1; line-height: 1; }
+  .wr-next { font-size: 11px; color: #A0B5AA; margin-top: 2px; }
+  .wr-ops { display: flex; gap: 6px; }
+  .wr-btn {
+    padding: 5px 9px; border-radius: 8px;
+    background: rgba(255,255,255,0.12); color: #ECF6F0;
+    font-size: 11px; font-weight: 700;
+  }
+  .wr-btn.skip { background: rgba(53,224,161,0.2); color: #35E0A1; }
+  .wk-fin-btn {
+    height: 44px; border-radius: 13px;
+    background: var(--day-primary); color: #FFF;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800;
+  }
+
+  /* ============ 屏 2：大字专注模式（A-Night） ============ */
+  .fc-subbar {
+    padding: 4px 14px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--night-border);
+  }
+  .fc-pill {
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--night-soft); border: 1px solid var(--night-border);
+    font-size: 11px; font-weight: 700; color: var(--night-text-2);
+  }
+  .fc-pill.green { color: var(--night-primary); border-color: var(--night-primary-border); background: var(--night-primary-bg); }
+
+  .fc-body {
+    flex: 1; padding: 14px 16px 20px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .fc-title { font-size: 22px; font-weight: 800; color: var(--night-text-1); letter-spacing: -0.01em; }
+  .fc-ref { font-size: 12px; color: var(--night-text-2); margin-top: 3px; }
+
+  .fc-gif-strip {
+    background: var(--night-card); border: 1px solid var(--night-border);
+    border-radius: 14px; padding: 10px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .fc-gif-left { display: flex; align-items: center; gap: 10px; }
+  .fc-gif-box {
+    width: 48px; height: 38px; border-radius: 8px;
+    background: #1C2E27; border: 1px solid var(--night-primary-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800; color: var(--night-primary);
+  }
+
+  /* 大字倒计时卡 */
+  .fc-timer-card {
+    background: linear-gradient(160deg, #13251E 0%, #0F1A16 100%);
+    border: 1px solid var(--night-primary-border);
+    border-radius: 20px; padding: 18px 16px;
+    text-align: center;
+  }
+  .fc-timer-lbl { font-size: 12px; color: var(--night-text-2); font-weight: 600; }
+  .fc-timer-num { font-size: 56px; font-weight: 800; color: var(--night-primary); letter-spacing: -0.03em; line-height: 1.1; margin: 4px 0 10px; }
+  .fc-timer-ops { display: flex; justify-content: center; gap: 10px; }
+  .fc-tbtn {
+    padding: 7px 14px; border-radius: 10px;
+    background: rgba(255,255,255,0.08); color: var(--night-text-1);
+    font-size: 12px; font-weight: 700;
+  }
+  .fc-tbtn.primary { background: var(--night-primary-bg); color: var(--night-primary); border: 1px solid var(--night-primary-border); }
+
+  /* 当前组大字卡片 */
+  .fc-set-card {
+    background: var(--night-card); border: 1px solid var(--night-border);
+    border-radius: 18px; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .fc-set-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+  .fc-big-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fc-big-box {
+    background: var(--night-soft); border: 1px solid var(--night-border);
+    border-radius: 14px; padding: 10px; text-align: center;
+  }
+  .fc-big-lbl { font-size: 11px; color: var(--night-text-3); }
+  .fc-big-val { font-size: 28px; font-weight: 800; color: var(--night-text-1); margin: 4px 0; }
+  .fc-big-pm { display: flex; justify-content: space-between; gap: 8px; }
+  .fc-big-pm span {
+    flex: 1; height: 32px; border-radius: 8px;
+    background: rgba(255,255,255,0.07); color: var(--night-text-1);
+    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800;
+  }
+  .fc-rir-row { display: flex; gap: 6px; }
+  .fc-rir-chip {
+    flex: 1; text-align: center; padding: 7px 0; border-radius: 9px;
+    background: var(--night-soft); border: 1px solid var(--night-border);
+    font-size: 11px; font-weight: 700; color: var(--night-text-2);
+  }
+  .fc-rir-chip.on { background: var(--night-primary-bg); border-color: var(--night-primary-border); color: var(--night-primary); }
+
+  .fc-done-btn {
+    height: 52px; border-radius: 14px;
+    background: var(--night-primary); color: #062117;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 800;
+  }
+  .fc-nav-row { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; }
+  .fc-nav-btn {
+    flex: 1; height: 40px; border-radius: 12px;
+    background: var(--night-card); border: 1px solid var(--night-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--night-text-2);
+  }
+
+  /* ============ 屏 3：完课战报结算页 ============ */
+  .sum-hero {
+    background: linear-gradient(155deg, #0D6B51 0%, #094D3B 100%);
+    color: #FFFFFF;
+    padding: 0 0 18px;
+    border-radius: 0 0 24px 24px;
+    flex-shrink: 0;
+  }
+  .sum-hero .wx-capsule {
+    border-color: rgba(255,255,255,0.28);
+    background: rgba(0,0,0,0.18);
+    color: #FFF;
+  }
+  .sum-hero .cap-div { background: rgba(255,255,255,0.28); }
+  .sum-title-wrap { padding: 4px 16px 0; }
+  .sum-kicker { font-size: 11px; color: rgba(255,255,255,0.78); font-weight: 600; }
+  .sum-h1 { font-size: 21px; font-weight: 800; margin-top: 2px; display: flex; align-items: center; gap: 8px; }
+
+  .sum-body {
+    flex: 1; padding: 12px 12px 84px;
+    display: flex; flex-direction: column; gap: 10px;
+    margin-top: -10px;
+  }
+  .sum-kpi-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .sum-kpi {
+    background: #FFFFFF; border: 1px solid var(--day-border);
+    border-radius: 14px; padding: 11px 12px;
+  }
+  .sum-kpi-lbl { font-size: 11px; color: var(--day-text-3); font-weight: 600; }
+  .sum-kpi-val { font-size: 20px; font-weight: 800; color: var(--day-text-1); margin-top: 2px; }
+  .sum-kpi-delta { font-size: 11px; color: var(--day-primary); font-weight: 700; margin-top: 2px; }
+
+  .sum-card {
+    background: #FFFFFF; border: 1px solid var(--day-border);
+    border-radius: 14px; padding: 12px;
+  }
+  .sum-card-h {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 800; color: var(--day-text-1); margin-bottom: 8px;
+  }
+  .pr-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 9px; border-radius: 10px;
+    background: #FFFBEB; border: 1px solid #FDE68A;
+  }
+  .pr-tag {
+    padding: 2px 6px; border-radius: 5px;
+    background: #D97706; color: #FFF; font-size: 10px; font-weight: 800;
+  }
+  .muscle-wrap {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .muscle-tags { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .m-line { font-size: 12px; color: var(--day-text-2); display: flex; align-items: center; gap: 6px; }
+  .m-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+  .next-row {
+    font-size: 12px; color: var(--day-text-2); line-height: 1.5;
+    padding: 7px 9px; border-radius: 9px; background: #F5F9F6;
+  }
+  .next-row b { color: var(--day-primary); }
+
+  .sum-dock {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 10px 12px 18px;
+    background: rgba(244,247,244,0.96);
+    border-top: 1px solid var(--day-border);
+    display: flex; gap: 10px;
+  }
+  .sum-btn-sec {
+    flex: 1; height: 44px; border-radius: 12px;
+    background: #FFFFFF; border: 1px solid var(--day-primary-border);
+    color: var(--day-primary); font-size: 13px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sum-btn-pri {
+    flex: 1.2; height: 44px; border-radius: 12px;
+    background: var(--day-primary); color: #FFFFFF;
+    font-size: 13px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* 底部 Diff 清单表 */
+  .diff-table-wrap {
+    background: #FFFFFF;
+    border: 1px solid #D5E0D8;
+    border-radius: 18px;
+    padding: 20px 24px;
+  }
+  .diff-table-wrap h3 { font-size: 15px; font-weight: 800; margin-bottom: 12px; color: #102019; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #EDF2ED; vertical-align: top; }
+  th { font-size: 11px; color: #5A6D63; font-weight: 800; background: #F7FAF8; }
+  tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+  <header class="board-head">
+    <div>
+      <div class="board-kicker"><span>v1.6.0 · Batch 1</span> 基于 V1.0 training.html 与 v1.5.1 增量演进</div>
+      <div class="board-title">力量训练中（workout）× 大字专注 × 完课战报 · 增量 UI 画板</div>
+      <div class="board-sub">严格避让微信右上角胶囊 · 双轨主题 Token（C-Day / A-Night）· 保留 1,324 动作 GIF 与 BodyMap 解剖图 · 零鸡汤文案</div>
+    </div>
+    <div class="diff-legend">
+      <span class="tag add">新增模块</span>
+      <span class="tag mod">交互改动</span>
+      <span class="tag keep">沿用基线</span>
+    </div>
+  </header>
+
+  <section class="screens-grid">
+
+    <!-- ==================== 屏 1：力量训练中（C-Day） ==================== -->
+    <div class="screen-col">
+      <div class="screen-label">
+        <h2>屏 1 · 力量训练中（C-Day）</h2>
+        <span>pkg-exercise/workout</span>
+      </div>
+      <div class="phone"><div class="screen">
+        <div class="status-bar">
+          <span class="num">17:58</span><span class="island"></span><span class="num">5G · 84%</span>
+        </div>
+        <div class="wx-nav">
+          <div class="nav-left">‹ 推日训练 <span class="badge keep">沿用</span></div>
+          <div class="wx-capsule">
+            <span style="font-size:12px;letter-spacing:1px">•••</span>
+            <span class="cap-div"></span>
+            <span style="font-size:12px">◎</span>
+          </div>
+        </div>
+
+        <!-- 吸顶 HUD -->
+        <div class="wk-hud">
+          <div class="wk-hud-row">
+            <div class="wk-hud-stats num">
+              <span>用时 <b>26:40</b></span>
+              <span>进度 <b>8/18组 ▾</b></span>
+              <span><b>135</b> kcal</span>
+            </div>
+            <span class="wk-focus-btn">大字专注 <span class="badge add">新</span></span>
+          </div>
+          <div class="wk-prog-track"><div class="wk-prog-fill"></div></div>
+        </div>
+
+        <div class="wk-body">
+          <!-- 已完成动作自动折叠 -->
+          <div class="wk-done-card">
+            <div class="wk-done-left">
+              <span class="wk-done-ic">✓</span>
+              <div>
+                <div class="wk-done-title">1. 杠铃平板卧推 <span class="badge add">新增折叠</span></div>
+                <div class="wk-done-sub num">已完成 3/3 组 · 最高 60kg×10 · 估 1RM 80kg</div>
+              </div>
+            </div>
+            <span class="wk-done-expand">展开 ▾</span>
+          </div>
+
+          <!-- 进行中动作高亮展开 -->
+          <div class="wk-active-card">
+            <div class="wk-ex-head">
+              <div class="wk-thumb">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0E7A5D" stroke-width="2">
+                  <path d="M6 12h12M4 9v6M20 9v6M7 8v8M17 8v8"/>
+                </svg>
+                <span class="wk-thumb-gif">GIF</span>
+              </div>
+              <div class="wk-ex-meta">
+                <div class="wk-ex-name">2. 上斜哑铃卧推 <span class="badge mod">改</span></div>
+                <div class="wk-ex-ref num">单只 · 上次 20kg×10,10,10 · 建议升 22kg</div>
+              </div>
+              <span class="wk-ex-more">⋯</span>
+            </div>
+
+            <div class="wk-plate-tip num">配片参考：单只哑铃 22kg（可调片 10+10+2）</div>
+
+            <div class="wk-sets">
+              <div class="wk-srow done">
+                <span class="wk-chk on">✓</span>
+                <span class="wk-sno num">1</span>
+                <div class="wk-step num"><i>−</i><span>8<small>次</small></span><i>+</i></div>
+                <div class="wk-step num"><i>−</i><span>22<small>kg</small></span><i>+</i></div>
+                <span class="wk-rir on">余力 2</span>
+              </div>
+              <div class="wk-srow cur">
+                <span class="wk-chk"></span>
+                <span class="wk-sno num">2</span>
+                <div class="wk-step num"><i>−</i><span>8<small>次</small></span><i>+</i></div>
+                <div class="wk-step num" style="border-color:#0E7A5D"><i>−</i><span>22<small>kg</small></span><i>+</i></div>
+                <span class="wk-rir hard">余力 1</span>
+              </div>
+              <div class="wk-srow">
+                <span class="wk-chk"></span>
+                <span class="wk-sno num">3</span>
+                <div class="wk-step num"><i>−</i><span>8<small>次</small></span><i>+</i></div>
+                <div class="wk-step num"><i>−</i><span>22<small>kg</small></span><i>+</i></div>
+                <span class="wk-rir">记余力</span>
+              </div>
+            </div>
+
+            <!-- 新增：快捷重量步进条 -->
+            <div class="wk-quick-bar">
+              <div class="wk-qb-top">
+                <span>快捷调重 <span class="badge add">新增</span></span>
+                <span style="color:#0E7A5D;font-weight:700">☑ 同步到剩余 2 组</span>
+              </div>
+              <div class="wk-qb-chips num">
+                <span class="wk-qb-chip">−5kg</span>
+                <span class="wk-qb-chip">−2.5kg</span>
+                <span class="wk-qb-chip">+2.5kg</span>
+                <span class="wk-qb-chip">+5kg</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 下一动作预告 -->
+          <div class="wk-done-card" style="opacity:0.86">
+            <div class="wk-done-left">
+              <span class="wk-done-ic" style="background:#E6EFE9;color:#4E6057">3</span>
+              <div>
+                <div class="wk-done-title">哑铃侧平举</div>
+                <div class="wk-done-sub num">待练 0/3 组 · 10kg × 12–15 次</div>
+              </div>
+            </div>
+            <span class="wk-done-expand" style="color:#83948B">展开 ▾</span>
+          </div>
+        </div>
+
+        <!-- 底部悬浮休息条 + 完成按钮 -->
+        <div class="wk-dock">
+          <div class="wk-rest-pill">
+            <div>
+              <div class="wr-clock num">01:14</div>
+              <div class="wr-next num">下一组：22kg × 8 次 <span class="badge mod">改</span></div>
+            </div>
+            <div class="wr-ops num">
+              <span class="wr-btn">−15s</span>
+              <span class="wr-btn">+15s</span>
+              <span class="wr-btn skip">跳过</span>
+            </div>
+          </div>
+          <div class="wk-fin-btn num">完成训练（已练 8 / 18 组）</div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ==================== 屏 2：大字专注模式（A-Night） ==================== -->
+    <div class="screen-col">
+      <div class="screen-label">
+        <h2>屏 2 · 大字专注模式（A-Night）</h2>
+        <span>workout · focus mode</span>
+      </div>
+      <div class="phone"><div class="screen night">
+        <div class="status-bar">
+          <span class="num">18:04</span><span class="island"></span><span class="num">5G · 82%</span>
+        </div>
+        <div class="wx-nav">
+          <div class="nav-left" style="font-size:14px;color:#A0B5AA">‹ 退出专注</div>
+          <div class="wx-capsule">
+            <span style="font-size:12px;letter-spacing:1px">•••</span>
+            <span class="cap-div"></span>
+            <span style="font-size:12px">◎</span>
+          </div>
+        </div>
+
+        <!-- 胶囊下沉信息条 -->
+        <div class="fc-subbar">
+          <span class="fc-pill num">第 2 / 5 个动作 · 28:14</span>
+          <span class="fc-pill green">超级组 · 第 2/3 轮 <span class="badge keep">沿用</span></span>
+        </div>
+
+        <div class="fc-body">
+          <div>
+            <div class="fc-title">上斜哑铃卧推</div>
+            <div class="fc-ref num">上次 20kg × 10, 10, 10 · 目标 22kg × 8–10</div>
+          </div>
+
+          <!-- 新增：小窗动图示范条 -->
+          <div class="fc-gif-strip">
+            <div class="fc-gif-left">
+              <div class="fc-gif-box">GIF</div>
+              <div>
+                <div style="font-size:12px;font-weight:700">查看动作示范与要点 <span class="badge add">新增</span></div>
+                <div style="font-size:11px;color:#6D8277;margin-top:1px">30° 凳面 · 手肘微内收 45°</div>
+              </div>
+            </div>
+            <span style="color:#35E0A1;font-size:12px;font-weight:700">展开 ›</span>
+          </div>
+
+          <!-- 超大倒计时 -->
+          <div class="fc-timer-card">
+            <div class="fc-timer-lbl">组间休息倒计时（剩 3 秒震动提醒）</div>
+            <div class="fc-timer-num num">01:14</div>
+            <div class="fc-timer-ops num">
+              <span class="fc-tbtn">−15s</span>
+              <span class="fc-tbtn">+15s</span>
+              <span class="fc-tbtn primary">跳过休息</span>
+            </div>
+          </div>
+
+          <!-- 当前组大热区操作 -->
+          <div class="fc-set-card">
+            <div class="fc-set-head num">
+              <span>当前：第 2 / 3 组 <span class="badge mod">大热区</span></span>
+              <span style="color:#35E0A1;font-size:12px">估 1RM 28kg</span>
+            </div>
+            <div class="fc-big-grid">
+              <div class="fc-big-box">
+                <div class="fc-big-lbl">重量 (kg)</div>
+                <div class="fc-big-val num">22</div>
+                <div class="fc-big-pm"><span>−</span><span>+</span></div>
+              </div>
+              <div class="fc-big-box">
+                <div class="fc-big-lbl">次数</div>
+                <div class="fc-big-val num">8</div>
+                <div class="fc-big-pm"><span>−</span><span>+</span></div>
+              </div>
+            </div>
+            <div class="fc-rir-row">
+              <span class="fc-rir-chip">力竭 0</span>
+              <span class="fc-rir-chip on">余 1</span>
+              <span class="fc-rir-chip">余 2</span>
+              <span class="fc-rir-chip">轻松 3+</span>
+            </div>
+            <div class="fc-done-btn">✓ 完成第 2 组并开始休息</div>
+          </div>
+
+          <!-- 新增：底部动作快切 -->
+          <div class="fc-nav-row">
+            <div class="fc-nav-btn">‹ 上一个：杠铃卧推</div>
+            <div class="fc-nav-btn" style="color:#35E0A1;border-color:rgba(53,224,161,0.3)">下一个：侧平举 › <span class="badge add">新</span></div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ==================== 屏 3：完课战报结算页（C-Day） ==================== -->
+    <div class="screen-col">
+      <div class="screen-label">
+        <h2>屏 3 · 完课战报结算（C-Day）</h2>
+        <span>workout · summary</span>
+      </div>
+      <div class="phone"><div class="screen">
+        <div class="sum-hero">
+          <div class="status-bar">
+            <span class="num">18:44</span><span class="island"></span><span class="num">5G · 78%</span>
+          </div>
+          <div class="wx-nav">
+            <div class="nav-left" style="color:#FFF;font-size:15px">训练完成</div>
+            <div class="wx-capsule">
+              <span style="font-size:12px;letter-spacing:1px">•••</span>
+              <span class="cap-div"></span>
+              <span style="font-size:12px">◎</span>
+            </div>
+          </div>
+          <div class="sum-title-wrap">
+            <div class="sum-kicker num">2026-12-25 · 推日训练 · 5 个动作全部打卡</div>
+            <div class="sum-h1">本次训练战报 <span class="badge add" style="background:rgba(255,255,255,0.2);color:#FFF">重构升级</span></div>
+          </div>
+        </div>
+
+        <div class="sum-body">
+          <!-- 4 格核心数据 + 对比上次 -->
+          <div class="sum-kpi-grid">
+            <div class="sum-kpi">
+              <div class="sum-kpi-lbl">总容量</div>
+              <div class="sum-kpi-val num">6,420 <small style="font-size:12px">kg</small></div>
+              <div class="sum-kpi-delta num">较上次 +240 kg ↑</div>
+            </div>
+            <div class="sum-kpi">
+              <div class="sum-kpi-lbl">实算消耗</div>
+              <div class="sum-kpi-val num">248 <small style="font-size:12px">kcal</small></div>
+              <div class="sum-kpi-delta" style="color:#4E6057">已同步至今日消耗</div>
+            </div>
+            <div class="sum-kpi">
+              <div class="sum-kpi-lbl">训练时长</div>
+              <div class="sum-kpi-val num">46 <small style="font-size:12px">分钟</small></div>
+              <div class="sum-kpi-delta num" style="color:#4E6057">平均组休 88 秒</div>
+            </div>
+            <div class="sum-kpi">
+              <div class="sum-kpi-lbl">完成组数</div>
+              <div class="sum-kpi-val num">18 <small style="font-size:12px">/ 18 组</small></div>
+              <div class="sum-kpi-delta num">有效组 16 组 (RIR≤3)</div>
+            </div>
+          </div>
+
+          <!-- 新增：破 PR 徽章区 -->
+          <div class="sum-card">
+            <div class="sum-card-h">
+              <span>本次刷新纪录（PR）</span>
+              <span class="badge add">新增</span>
+            </div>
+            <div class="pr-row">
+              <div>
+                <div style="font-size:13px;font-weight:800;color:#78350F">上斜哑铃卧推</div>
+                <div style="font-size:11px;color:#92400E" class="num">22kg × 8 次 · 估 1RM 28kg（原 26.5kg）</div>
+              </div>
+              <span class="pr-tag">NEW PR</span>
+            </div>
+          </div>
+
+          <!-- 新增：本次刺激肌群迷你 BodyMap -->
+          <div class="sum-card">
+            <div class="sum-card-h">
+              <span>本次刺激肌群分布</span>
+              <span class="badge add">复用 BodyMap</span>
+            </div>
+            <div class="muscle-wrap">
+              <svg width="78" height="92" viewBox="0 0 80 96" fill="none">
+                <circle cx="40" cy="11" r="7" fill="#D5E0D8"/>
+                <path d="M27 22 C27 19 53 19 53 22 L56 46 L24 46 Z" fill="#E3ECE6"/>
+                <!-- 胸肌高亮 -->
+                <path d="M28 24 L39 24 L39 35 L27 33 Z" fill="#0E7A5D"/>
+                <path d="M41 24 L52 24 L53 33 L41 35 Z" fill="#0E7A5D"/>
+                <!-- 前束/三头辅助高亮 -->
+                <ellipse cx="23" cy="27" rx="4.5" ry="6" fill="#4BA88D"/>
+                <ellipse cx="57" cy="27" rx="4.5" ry="6" fill="#4BA88D"/>
+                <rect x="19" y="34" width="5" height="17" rx="2.5" fill="#7AC7AF"/>
+                <rect x="56" y="34" width="5" height="17" rx="2.5" fill="#7AC7AF"/>
+                <!-- 下肢未刺激 -->
+                <rect x="27" y="48" width="11" height="40" rx="5" fill="#DFE7E1"/>
+                <rect x="42" y="48" width="11" height="40" rx="5" fill="#DFE7E1"/>
+              </svg>
+              <div class="muscle-tags">
+                <div class="m-line"><span class="m-dot" style="background:#0E7A5D"></span><b>主刺激</b>：胸大肌（9 组）</div>
+                <div class="m-line"><span class="m-dot" style="background:#4BA88D"></span><b>辅刺激</b>：三角肌前束（6 组）</div>
+                <div class="m-line"><span class="m-dot" style="background:#7AC7AF"></span><b>协同</b>：肱三头肌（3 组）</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 沿用：下次自动渐进预告 -->
+          <div class="sum-card">
+            <div class="sum-card-h">
+              <span>下次训练目标预告</span>
+              <span class="badge keep">沿用引擎</span>
+            </div>
+            <div class="next-row num">
+              上斜哑铃卧推已达标，下次自动升至 <b>22.5kg × 8–10 次</b>；杠铃卧推维持 <b>60kg</b> 巩固至 3×10。
+            </div>
+          </div>
+        </div>
+
+        <div class="sum-dock">
+          <div class="sum-btn-sec">生成分享战报</div>
+          <div class="sum-btn-pri">完成并返回</div>
+        </div>
+      </div></div>
+    </div>
+
+  </section>
+
+  <!-- 改动明细表 -->
+  <section class="diff-table-wrap">
+    <h3>v1.6.0 Batch 1 增量改动明细表（对照 V1.0 training.html 与现网 workout/index.tsx）</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:16%">所属屏幕</th>
+          <th style="width:10%">变更类型</th>
+          <th style="width:24%">模块 / 组件</th>
+          <th style="width:50%">具体改动与交互说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>屏 1 · 力量训练中</b></td>
+          <td><span class="tag add">新增</span></td>
+          <td>吸顶进度轨 + 动作快跳抽屉</td>
+          <td>在 HUD 底部加 4px 实时完成进度条；点击「进度 8/18 组 ▾」弹出动作列表抽屉，点选直接滚动定位。</td>
+        </tr>
+        <tr>
+          <td><b>屏 1 · 力量训练中</b></td>
+          <td><span class="tag add">新增</span></td>
+          <td>已完成动作自动折叠 + 快捷调重条</td>
+          <td>全部组勾完自动收起为单行摘要（可点展开）；展开态支持 `-5 / -2.5 / +2.5 / +5 kg` 步进并一键同步到剩余未做组。</td>
+        </tr>
+        <tr>
+          <td><b>屏 1 · 力量训练中</b></td>
+          <td><span class="tag mod">改动</span></td>
+          <td>动作头 GIF 缩略图 + 悬浮休息条</td>
+          <td>动作左侧新增 44×44 GIF 首帧缩略图（点图直看示范）；底部悬浮休息胶囊增加「下一组重量×次数」预告。</td>
+        </tr>
+        <tr>
+          <td><b>屏 2 · 大字专注模式</b></td>
+          <td><span class="tag add">新增</span></td>
+          <td>小窗动图示范条 + 底部动作快切</td>
+          <td>专注页顶部胶囊下沉区放进度/超级组；新增小窗 GIF 折叠条与底部「上一个 / 下一个动作」直切按钮。</td>
+        </tr>
+        <tr>
+          <td><b>屏 2 · 大字专注模式</b></td>
+          <td><span class="tag mod">改动</span></td>
+          <td>大热区步进 + RIR 四档色标</td>
+          <td>重量/次数步进与「✓ 完成本组」统一放大至 ≥ 44px–52px，RIR 四档色标单手一指直点。</td>
+        </tr>
+        <tr>
+          <td><b>屏 3 · 完课战报结算</b></td>
+          <td><span class="tag add">新增</span></td>
+          <td>容量对比 + PR 徽章 + 迷你 BodyMap</td>
+          <td>展示本次总容量较上次差值、本场新 PR 动作卡片、复用 `BodyMap.tsx` 渲染本次刺激肌群分布图。</td>
+        </tr>
+        <tr>
+          <td><b>全三屏</b></td>
+          <td><span class="tag keep">沿用</span></td>
+          <td>安全区、引擎与主题 Token</td>
+          <td>完整沿用微信右上胶囊避让、`engine/progression.ts` 自动渐进算法、`engine/rest.ts` 墙钟休息计时与 C-Day/A-Night 双轨 Token。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+</body>
+</html>

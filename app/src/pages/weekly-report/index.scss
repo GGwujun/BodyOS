@@ -121,3 +121,93 @@
   color: $color-text-primary;
   font-variant-numeric: tabular-nums;
 }
+
+.wr-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wr-score-pill {
+  padding: 3px 10px;
+  border-radius: $radius-pill;
+  background: $color-primary-bg;
+  color: $color-primary-dark;
+  font-size: 12px;
+  font-weight: $fw-bold;
+  font-variant-numeric: tabular-nums;
+}
+.wr-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wr-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  height: 124px;
+  padding-top: 8px;
+}
+.wr-bar-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.wr-bar-val {
+  font-size: 10px;
+  color: $color-text-secondary;
+  font-variant-numeric: tabular-nums;
+  min-height: 14px;
+}
+.wr-bar-track {
+  flex: 1;
+  width: 100%;
+  max-width: 24px;
+  border-radius: 6px;
+  background: $color-bg-soft;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.wr-bar-fill {
+  width: 100%;
+  border-radius: 6px;
+  &.is-ok { background: $color-primary; }
+  &.is-over { background: $color-warning; }
+  &.is-empty { background: $color-border; }
+}
+.wr-bar-day {
+  font-size: 10px;
+  color: $color-text-tertiary;
+  font-variant-numeric: tabular-nums;
+}
+.wr-review-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wr-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wr-tag {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: $fw-bold;
+  &.is-win { background: $color-primary-bg; color: $color-primary-dark; }
+  &.is-issue { background: $color-warning-bg; color: $color-warning; }
+  &.is-act { background: $color-info-bg; color: $color-info; }
+}
+.wr-line {
+  font-size: $fs-small;
+  color: $color-text-primary;
+  line-height: 1.55;
+}

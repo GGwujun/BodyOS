@@ -5,6 +5,67 @@
   background: $color-bg;
   gap: 12px;
 
+  .ps-seg {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border-radius: $radius-pill;
+    background: $color-bg-card;
+    border: 1px solid $color-border;
+  }
+  .ps-seg-item {
+    flex: 1;
+    height: 36px;
+    line-height: 36px;
+    text-align: center;
+    border-radius: $radius-pill;
+    font-size: $fs-caption;
+    font-weight: $fw-bold;
+    color: $color-text-secondary;
+    &.is-on {
+      background: $color-primary;
+      color: $color-text-inverse;
+    }
+  }
+
+  .ps-day-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .ps-day-chip {
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: $fw-medium;
+  }
+  .ps-privacy {
+    display: block;
+    text-align: center;
+    padding-top: 6px;
+  }
+  .ps-import-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .ps-import-ops {
+    display: flex;
+    gap: 10px;
+  }
+  .ps-mini-act {
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    background: $color-primary-bg;
+  }
+
   .ps-head { gap: 6px; }
 
   .ps-block { gap: 6px; }

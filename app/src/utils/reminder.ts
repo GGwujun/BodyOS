@@ -10,6 +10,7 @@
  * 都重新上报当前偏移。东八区 = 480,注意不是 `getTimezoneOffset()` 的 -480。
  */
 import Taro from '@tarojs/taro';
+import { parseDay } from './date';
 
 const K_REMINDER = 'bodyos.training.reminder';
 
@@ -121,7 +122,7 @@ export function shouldShowSoftTopUp(
   try {
     const last = String(Taro.getStorageSync(K_SOFT_TOPUP_SEEN) || '');
     if (/^\d{4}-\d{2}-\d{2}$/.test(last)) {
-      const diffMs = new Date(`${today}T00:00:00`).getTime() - new Date(`${last}T00:00:00`).getTime();
+      const diffMs = parseDay(today).getTime() - parseDay(last).getTime();
       if (Number.isFinite(diffMs) && diffMs < 7 * 86400000) return false;
     }
   } catch { /* ignore */ }

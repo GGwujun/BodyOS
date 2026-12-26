@@ -4,7 +4,7 @@
 .ms-page {
   background: $color-bg;
   gap: 12px;
-  padding-bottom: 30px;
+  padding-bottom: calc(30px + env(safe-area-inset-bottom));
 
   .ms-intro { display: flex; flex-direction: column; gap: 4px; }
   .ms-intro .fs-mini { line-height: 1.7; }
@@ -34,24 +34,24 @@
   .ms-foot { line-height: 1.7; padding-top: 2px; }
 
   /* 条形行 */
-  .ms-rows { display: flex; flex-direction: column; gap: 8px; }
+  .ms-rows { display: flex; flex-direction: column; gap: 11px; }
   .ms-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
   .ms-row-name {
-    width: 62px;
+    width: 56px;
     flex-shrink: 0;
-    font-size: $fs-small;
-    font-weight: $fw-medium;
+    font-size: 13px;
+    font-weight: $fw-bold;
     color: $color-text-primary;
   }
   .ms-bar {
     flex: 1;
     height: 8px;
     border-radius: $radius-pill;
-    background: $color-fill;
+    background: $color-bg-soft;
     overflow: hidden;
     min-width: 0;
   }
@@ -126,12 +126,18 @@
   .ms-modes { display: flex; gap: 6px; }
   .ms-mode {
     font-size: $fs-mini;
-    padding: 11px 16px;
+    padding: 6px 13px;
     border-radius: $radius-pill;
     background: $color-fill;
+    border: 1px solid transparent;
     color: $color-text-secondary;
 
-    &--on { background: $color-primary-bg; color: $color-primary-dark; font-weight: $fw-medium; }
+    &--on {
+      background: $color-primary-bg;
+      border-color: $color-primary-border;
+      color: $color-primary-dark;
+      font-weight: $fw-bold;
+    }
   }
 
   .bm-row {
@@ -223,5 +229,18 @@
     font-size: $fs-small;
     color: $color-text-secondary;
     padding: 4px 0;
+  }
+
+  .ms-summary-strip {
+    padding: 10px 12px;
+    gap: 4px;
+    border-left: 3px solid $color-primary;
+  }
+  .ms-ss-line {
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    line-height: 1.5;
+    &.is-ready { color: $color-primary-dark; }
+    &.is-rest { color: $color-text-secondary; font-weight: $fw-medium; }
   }
 }

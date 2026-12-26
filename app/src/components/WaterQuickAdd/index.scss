@@ -25,11 +25,11 @@
   letter-spacing: -.03em; color: var(--wq-ink);
   font-variant-numeric: tabular-nums;
 }
-.water-goal { font-size: 10px; color: var(--wq-ink3); font-variant-numeric: tabular-nums; }
+.water-goal { font-size: 11px; color: var(--wq-ink3); font-variant-numeric: tabular-nums; }
 .water-done {
   margin-left: auto;
   padding: 3px 8px; border-radius: $radius-pill;
-  font-size: 9px; font-weight: 700; line-height: 1.2;
+  font-size: 11px; font-weight: 700; line-height: 1.2;
   color: var(--wq-sky); background: var(--wq-sky-bg);
   font-variant-numeric: tabular-nums;
 }
@@ -43,15 +43,15 @@
   height: 100%; border-radius: $radius-pill;
   background: var(--wq-sky); transition: width .3s ease;
 }
-.water-pct { display: block; margin-top: 5px; font-size: 9px; color: var(--wq-ink3); }
+.water-pct { display: block; margin-top: 5px; font-size: 11px; color: var(--wq-ink3); }
 
-.water-label { display: block; margin: 12px 0 5px; font-size: 9px; color: var(--wq-ink3); letter-spacing: .03em; }
+.water-label { display: block; margin: 12px 0 5px; font-size: 11px; color: var(--wq-ink3); letter-spacing: .03em; }
 .water-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
 .water-chip {
   height: 38px; display: grid; place-items: center;
   background: var(--wq-card); color: var(--wq-ink2);
   border: 1px solid var(--wq-line); border-radius: $radius-md;
-  font-size: 10px; font-weight: 600;
+  font-size: 11px; font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition: background-color .12s ease, border-color .12s ease;
 }
@@ -82,6 +82,6 @@
 }
 .water-reset {
   display: block; margin-top: 12px; text-align: center;
-  font-size: 9px; color: var(--wq-ink3);
+  font-size: 11px; color: var(--wq-ink3);
   text-decoration: underline; text-underline-offset: 2px;
 }

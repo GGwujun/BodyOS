@@ -23,6 +23,8 @@ import { accessFor, kitEmpty, loadKit, type Kit } from '../engine/kit';
 import { setLeaveGuard, syncNativeGuard } from '@/utils/leave-guard';
 import { autoSync } from '../engine/sync';
 import { LEVEL_ZH, type CardioLiveKind, type EquipAccess, type Goal, type TrainingPlan } from '../engine/types';
+import { GROUP_ORDER, GROUP_ZH, groupsOf, type MuscleGroup } from '../engine/muscles';
+import ExercisePickerSheet from '../components/ExercisePickerSheet';
 import './index.scss';
 
 const CARDIO_TYPES: { type: string; kind: CardioLiveKind; desc: string }[] = [
@@ -187,6 +189,7 @@ export default function PlanBuild() {
     return blankPlan();
   });
   const [cur, setCur] = useState(0);
+  const [balOpen, setBalOpen] = useState(false);
   /** 自建动作也在这个池子里 —— 用户自己建的动作,加计划时找不到才是怪事 */
   const [mine, setMine] = useState(() => customEntries());
   const pool = useMemo(() => [...mine, ...EXERCISES], [mine]);
@@ -587,6 +590,66 @@ export default function PlanBuild() {
     setTuneOpen(true);
   };
 
+  const openAddDayMenu = () => {
+    void Taro.showActionSheet({
+      itemList: ['添加力量训练日', '添加有氧运动日']
+    }).then((res) => {
+      if (res.tapIndex === 0) addDay();
+      else addCardioDay();
+    }).catch(() => undefined);
+  };
+
+  const openManageMenu = () => {
+    const acts: { label: string; fn: () => void }[] = [
+      { label: '重命名这一天', fn: openRename }
+    ];
+    if (isCardioDay || day.items.length > 0) {
+      acts.push({ label: '复制这一天', fn: copyDay });
+    }
+    if (plan.days.length > 1) {
+      acts.push({ label: '删除这一天', fn: removeDay });
+    }
+    if (!isRoutine && totalItems > 0) {
+      const nextGoal: Goal = plan.goal === 'fatloss' ? 'muscle' : plan.goal === 'muscle' ? 'endurance' : 'fatloss';
+      acts.push({
+        label: `切换目标（当前${GOAL_CHIP[plan.goal]} → ${GOAL_CHIP[nextGoal]}）`,
+        fn: () => setGoal(nextGoal)
+      });
+    }
+    if (!isRoutine) {
+      acts.push({
+        label: `排程模式：${schedMode === 'week' ? '固定星期 → 切轮转' : '顺序轮转 → 切固定周'}`,
+        fn: () => {
+          setSchedMode((m) => (m === 'week' ? 'rotation' : 'week'));
+          toast(schedMode === 'week' ? '已切为顺序轮转' : '已切为固定星期', 'none');
+        }
+      });
+      acts.push({ label: '套用其他模板', fn: openTpl });
+      acts.push({ label: '按条件重新生成', fn: openTune });
+      if (startLabel === '按你的情况排的') {
+        acts.push({ label: '换一批同部位动作', fn: rerollTune });
+      }
+    }
+    void Taro.showActionSheet({
+      itemList: acts.map((a) => a.label)
+    }).then((res) => {
+      acts[res.tapIndex]?.fn();
+    }).catch(() => undefined);
+  };
+
+  const openItemMenu = (ii: number) => {
+    const acts: { label: string; fn: () => void }[] = [];
+    if (ii > 0) acts.push({ label: '上移一位', fn: () => moveItem(ii, -1) });
+    if (ii < day.items.length - 1) acts.push({ label: '下移一位', fn: () => moveItem(ii, 1) });
+    acts.push({ label: '替换成其他动作', fn: () => openPicker(ii) });
+    acts.push({ label: '删除这个动作', fn: () => removeItem(ii) });
+    void Taro.showActionSheet({
+      itemList: acts.map((a) => a.label)
+    }).then((res) => {
+      acts[res.tapIndex]?.fn();
+    }).catch(() => undefined);
+  };
+
   /* ---------- 保存 ---------- */
   const save = () => {
     const days = plan.days.filter((d) => d.kind === 'cardio' || d.items.length > 0);
@@ -696,12 +759,12 @@ export default function PlanBuild() {
         </Text>
       </View>
 
-      {/* 空态:两条起步路;有动作后收成一行,不占编辑的位置 */}
-      {isRoutine ? null : !hasContent ? (
+      {/* 空态：两条起步路；有内容后彻底收进「管理 ⋯」，避免顶部堆 5 排工具栏 */}
+      {!isRoutine && !hasContent && (
         <View className="card pb-start">
           <View className="pb-start-act" onClick={openTpl}>
             <View className="pb-start-copy">
-              <Text className="pb-start-act-t">选模版</Text>
+              <Text className="pb-start-act-t">选官方模板</Text>
               <Text className="pb-start-act-s">徒手 / 哑铃 / 居家 / 健身房 · {TEMPLATES.length} 套</Text>
             </View>
             <Text className="pb-start-arrow">›</Text>
@@ -715,33 +778,9 @@ export default function PlanBuild() {
             <Text className="pb-start-arrow">›</Text>
           </View>
         </View>
-      ) : (
-        <View className="pb-source">
-          <Text className="pb-source-t">{startLabel ? `起点 · ${startLabel}` : ''}</Text>
-          {startLabel === '按你的情况排的' && (
-            <Text className="pb-source-op" onClick={rerollTune}>↻ 换一批</Text>
-          )}
-          <Text className="pb-source-op" onClick={() => setSchedMode((m) => (m === 'week' ? 'rotation' : 'week'))}>
-            {schedMode === 'week' ? '固定星期' : '顺序轮转'}
-          </Text>
-          <Text className="pb-source-op" onClick={openTpl}>换模版</Text>
-          <Text className="pb-source-op" onClick={openTune}>重新生成</Text>
-        </View>
       )}
 
-      {/* 目标:整份计划的全局参数 —— 换一下重算组次,不动你挑的动作。
-          日常运动模式不摆它:一套日常改「目标」却只重算自己,会把计划整体口径
-          和这一套的组次拆成两套说法;要换目标请回完整计划里改。 */}
-      {!isRoutine && totalItems > 0 && (
-        <View className="pb-goalbar">
-          <Text className="pb-goalbar-label">目标</Text>
-          {GOALS.map((g) => (
-            <Text key={g} className={`pb-goalchip${plan.goal === g ? ' active' : ''}`} onClick={() => setGoal(g)}>{GOAL_CHIP[g]}</Text>
-          ))}
-        </View>
-      )}
-
-      {/* 训练日标签:横着滑,+ 日在末尾。日常运动模式只有一套,不摆这排 */}
+      {/* 排 1：清爽横滑训练日标签 + 「＋ 加一天」 */}
       {!isRoutine && (
         <>
           <ScrollView className="pb-tabs" scrollX enhanced showScrollbar={false}>
@@ -753,50 +792,78 @@ export default function PlanBuild() {
                   onClick={() => setCur(i)}
                 >{d.title}</Text>
               ))}
-              <Text className="pb-tab add" onClick={addDay}>＋ 加力量日</Text>
-              <Text className="pb-tab add-cardio" onClick={addCardioDay}>＋ 加有氧日</Text>
+              <Text className="pb-tab add" onClick={openAddDayMenu}>＋ 加一天</Text>
             </View>
           </ScrollView>
 
-          <View className="pb-daybar">
-            <Text className="fs-mini text-secondary">
-              {isCardioDay
-                ? `有氧日 · 目标 ${day.cardio?.targetMin ?? day.estMin} 分钟`
-                : (day.items.length ? `${day.items.length} 个动作 · 约 ${day.estMin} 分钟` : '还没加动作')}
-            </Text>
-            <View className="pb-daybar-ops">
-              <Text className="pb-op" onClick={openRename}>改名</Text>
-              {(isCardioDay || day.items.length > 0) && <Text className="pb-op" onClick={copyDay}>复制</Text>}
-              {plan.days.length > 1 && <Text className="pb-op danger" onClick={removeDay}>删除</Text>}
-            </View>
-          </View>
-
-          {/* v1.5.0 当天训练 4 项实时统计面板（动作 / 总组数 / 预估次数 / 总容量 kg） */}
-          {!isCardioDay && day.items.length > 0 && (() => {
+          {/* 排 2：1 行汇总统计 + 管理菜单 */}
+          {(() => {
             const dSets = day.items.reduce((s, it) => s + it.sets, 0);
-            const dReps = day.items.reduce((s, it) => s + it.sets * Math.round((it.repsMin + it.repsMax) / 2), 0);
             const dVol = Math.round(day.items.reduce((s, it) => {
               const avgR = (it.repsMin + it.repsMax) / 2;
               return s + (it.weightKg ? it.sets * avgR * it.weightKg : 0);
             }, 0));
             return (
-              <View className="pb-kpis4">
-                <View className="pb-kpi4">
-                  <Text className="pb-kpi4-v">{day.items.length}</Text>
-                  <Text className="pb-kpi4-k">动作</Text>
+              <View className="pb-summary-bar">
+                <View className="pb-sum-stats">
+                  {isCardioDay ? (
+                    <Text className="pb-sum-t">有氧日 · 目标 {day.cardio?.targetMin ?? day.estMin} 分钟</Text>
+                  ) : day.items.length > 0 ? (
+                    <Text className="pb-sum-t">
+                      {day.items.length} 动作 · {dSets} 组 · 约 {day.estMin} 分
+                      {dVol > 0 ? ` · ${dVol >= 1000 ? `${(dVol / 1000).toFixed(1)}t` : `${dVol}kg`}` : ''}
+                    </Text>
+                  ) : (
+                    <Text className="pb-sum-t">还没加动作 · 目标 {GOAL_CHIP[plan.goal]}</Text>
+                  )}
                 </View>
-                <View className="pb-kpi4">
-                  <Text className="pb-kpi4-v">{dSets}</Text>
-                  <Text className="pb-kpi4-k">组数</Text>
+                <Text className="pb-sum-more" onClick={openManageMenu}>管理 ⋯</Text>
+              </View>
+            );
+          })()}
+
+          {/* 实时本周肌群负荷平衡条（折叠态 1 行，展开看各肌群周有效组数） */}
+          {hasContent && (() => {
+            const totals: Partial<Record<MuscleGroup, number>> = {};
+            let totalSets = 0;
+            for (const d of plan.days) {
+              if (d.kind === 'cardio') continue;
+              for (const it of d.items) {
+                totalSets += it.sets;
+                for (const hit of groupsOf(it.exerciseId)) {
+                  totals[hit.group] = Math.round(((totals[hit.group] ?? 0) + it.sets * hit.w) * 10) / 10;
+                }
+              }
+            }
+            if (totalSets <= 0) return null;
+            const list = GROUP_ORDER.map((g) => ({ g, sets: Math.round(totals[g] ?? 0) }));
+            const maxS = Math.max(16, ...list.map((x) => x.sets));
+            const lowGroups = list.filter((x) => x.sets > 0 && x.sets < 6).map((x) => GROUP_ZH[x.g]);
+            return (
+              <View className="card pb-balance">
+                <View className="pb-bal-head" onClick={() => setBalOpen((v) => !v)}>
+                  <Text className="pb-bal-title">本周肌群负荷 · 共 {totalSets} 组</Text>
+                  <Text className="pb-bal-meta">
+                    {lowGroups.length > 0 ? `${lowGroups.slice(0, 2).join('/')}偏少` : '分配均衡'} {balOpen ? '▴' : '▾'}
+                  </Text>
                 </View>
-                <View className="pb-kpi4">
-                  <Text className="pb-kpi4-v">{dReps}</Text>
-                  <Text className="pb-kpi4-k">次数</Text>
-                </View>
-                <View className="pb-kpi4">
-                  <Text className="pb-kpi4-v">{dVol >= 1000 ? `${(dVol / 1000).toFixed(1)}t` : dVol}</Text>
-                  <Text className="pb-kpi4-k">容量kg</Text>
-                </View>
+                {balOpen && (
+                  <View className="pb-bal-list">
+                    {list.map((item) => {
+                      const tone = item.sets === 0 ? 'zero' : item.sets < 6 ? 'low' : item.sets > 18 ? 'high' : 'ok';
+                      const pct = item.sets > 0 ? Math.max(10, Math.min(100, Math.round((item.sets / maxS) * 100))) : 0;
+                      return (
+                        <View className="pb-bal-row" key={item.g}>
+                          <Text className="pb-bal-name">{GROUP_ZH[item.g]}</Text>
+                          <View className="pb-bal-track">
+                            <View className={`pb-bal-fill is-${tone}`} style={{ width: `${pct}%` }} />
+                          </View>
+                          <Text className={`pb-bal-val is-${tone}`}>{item.sets} 组</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
               </View>
             );
           })()}
@@ -844,61 +911,52 @@ export default function PlanBuild() {
             })}
           </View>
           <Text className="pb-cc-tip">
-            排进周计划后，到达当天运动页将直接展示蓝色有氧主卡，一键开启记录并点亮本周有氧蓝点。
+            保存后，当天运动页可直接开启记录
           </Text>
         </View>
       ) : (
         <>
           {day.items.length > 0 && (
-            <View className="card pb-items">
-              {day.items.map((it, ii) => (
-                <View key={it.exerciseId + ii} className="pb-item">
-                  <View className="pb-item-top">
-                    <Thumb id={it.exerciseId} />
-                    <View className="pb-item-copy">
-                      <Text className="pb-item-name">{it.nameZh}</Text>
-                      {/* 组次在下面步进器里已经有了,这一行只补步进器说不出来的:
-                          每侧多少、从多重起步 */}
-                      {(it.sided || it.weightKg != null) && (
-                        <Text className="pb-item-scheme">
-                          {it.sided
-                            ? (it.holdSec ? `每侧 ${it.holdSec.min}-${it.holdSec.max} 秒` : `每侧 ${it.repsMin}-${it.repsMax} 次`)
-                            : `${it.weightKg} kg 起`}
-                        </Text>
-                      )}
+            <View className="pb-items-cards">
+              {day.items.map((it, ii) => {
+                const exInfo = findExercise(it.exerciseId);
+                const bpLabel = exInfo?.bodyPart ? (BODYPART_ZH as Record<string, string>)[exInfo.bodyPart] ?? '' : '';
+                const eqLabel = exInfo?.equipment ? (EQUIPMENT_ZH as Record<string, string>)[exInfo.equipment] ?? '' : '';
+                const metaLine = [
+                  bpLabel,
+                  eqLabel,
+                  it.sided ? (it.holdSec ? `每侧 ${it.holdSec.min}-${it.holdSec.max}秒` : `每侧 ${it.repsMin}-${it.repsMax}次`) : ''
+                ].filter(Boolean).join(' · ');
+                return (
+                  <View key={it.exerciseId + ii} className="card pb-ex-card">
+                    <View className="pb-item-top">
+                      <Thumb id={it.exerciseId} />
+                      <View className="pb-item-copy">
+                        <Text className="pb-item-name">{it.nameZh}</Text>
+                        {metaLine && <Text className="pb-item-scheme">{metaLine}</Text>}
+                      </View>
+                      <Text className="pb-item-more" onClick={() => openItemMenu(ii)}>⋯</Text>
                     </View>
-                    <View className="pb-item-move">
-                      <Text
-                        className={`pb-item-up${ii === 0 ? ' off' : ''}`}
-                        onClick={() => moveItem(ii, -1)}
-                      >↑</Text>
-                      <Text
-                        className={`pb-item-down${ii === day.items.length - 1 ? ' off' : ''}`}
-                        onClick={() => moveItem(ii, 1)}
-                      >↓</Text>
+                    <View className="pb-item-steps">
+                      <Step text={`${it.sets} 组`} onStep={(d) => stepSets(ii, d)} />
+                      <Step
+                        text={it.holdSec ? `${it.holdSec.min}-${it.holdSec.max} 秒` : `${it.repsMin}-${it.repsMax} 次`}
+                        onStep={(d) => stepReps(ii, d)}
+                      />
+                      <Step
+                        text={it.weightKg != null ? `${it.weightKg} kg` : '自重'}
+                        onStep={(d) => stepWeight(ii, d)}
+                      />
+                      <Step text={`${it.restSec} 秒休`} onStep={(d) => stepRest(ii, d)} />
                     </View>
-                    <Text className="pb-item-swap" onClick={() => openPicker(ii)}>换</Text>
-                    <Text className="pb-item-del" onClick={() => removeItem(ii)}>✕</Text>
                   </View>
-                  <View className="pb-item-steps">
-                    <Step text={`${it.sets} 组`} onStep={(d) => stepSets(ii, d)} />
-                    <Step
-                      text={it.holdSec ? `${it.holdSec.min}-${it.holdSec.max} 秒` : `${it.repsMin}-${it.repsMax} 次`}
-                      onStep={(d) => stepReps(ii, d)}
-                    />
-                    <Step
-                      text={it.weightKg != null ? `${it.weightKg}kg` : '自重'}
-                      onStep={(d) => stepWeight(ii, d)}
-                    />
-                    <Step text={`${it.restSec} 秒休`} onStep={(d) => stepRest(ii, d)} />
-                  </View>
-                </View>
-              ))}
+                );
+              })}
             </View>
           )}
 
           <View className="pb-add" onClick={() => openPicker(null)}>
-            <Text className="pb-add-t">＋ 加动作</Text>
+            <Text className="pb-add-t">＋ 添加动作（支持多选）</Text>
           </View>
         </>
       )}
@@ -1160,126 +1218,32 @@ export default function PlanBuild() {
         </>
       )}
 
-      {/* ============ 动作挑选器 ============
-          根是固定高度的 View,不是 ScrollView:上面搜索/筛子/自建要留在原地,
-          只有下面那一摞结果滚动 —— 边挑边看中了什么,不用滑回顶部改条件。 */}
-      {pickerOpen && (
-        <>
-          <View className="pb-sheet-mask" onClick={() => setPickerOpen(false)} catchMove />
-          <View className="pb-sheet pb-sheet--pick" onClick={(e) => e.stopPropagation()}>
-            <View className="pb-sheet__inner pb-sheet__inner--pick">
-              <View className="pb-grab" />
-              <View className="pb-sheet-head">
-                <View className="pb-sheet-titlewrap">
-                  <Text className="pb-sheet-title">
-                    {pickItem ? `换掉「${pickItem.nameZh}」` : `加进「${day.title}」`}
-                  </Text>
-                  {pickItem && (
-                    <Text className="fs-mini text-secondary">组数、次数和休息会保留</Text>
-                  )}
-                </View>
-                <Text className="pb-sheet-close" onClick={() => setPickerOpen(false)}>✕</Text>
-              </View>
-
-              <View className="pb-picker-search">
-                <Input
-                  className="pb-picker-input"
-                  value={q}
-                  placeholder="搜动作,比如:哑铃 卧推"
-                  onInput={(e) => setQ(e.detail.value)}
-                />
-                <Text className="pb-picker-count">{results.length + more}</Text>
-              </View>
-              <ScrollView className="pb-chipscroll" scrollX enhanced showScrollbar={false}>
-                <View className="pb-chiprow">
-                  {BP_CHIPS.map((c) => (
-                    <Text key={c.v} className={`pb-pchip${bp === c.v ? ' active' : ''}`} onClick={() => setBp(c.v)}>{c.label}</Text>
-                  ))}
-                </View>
-              </ScrollView>
-              <ScrollView className="pb-chipscroll" scrollX enhanced showScrollbar={false}>
-                <View className="pb-chiprow">
-                  {EQ_CHIPS.map((c) => (
-                    <Text key={c.v} className={`pb-pchip${eq === c.v ? ' active' : ''}`} onClick={() => setEq(c.v)}>{c.label}</Text>
-                  ))}
-                </View>
-              </ScrollView>
-
-              {/* 库里没有的,就地自建 —— 换动作时不显示,免得丢了「换哪一项」的上下文 */}
-              {!pickItem && (
-                <View className="pb-new" onClick={goNewExercise}>
-                  <View className="pb-thumb pb-thumb--none"><Text className="pb-thumb-t">＋</Text></View>
-                  <View className="pb-new-copy">
-                    <Text className="pb-new-t">自建动作</Text>
-                    <Text className="fs-nano text-secondary">名字 + 部位</Text>
-                  </View>
-                  <Text className="pb-new-arrow">›</Text>
-                </View>
-              )}
-
-              <ScrollView scrollY className="pb-picklist" enhanced showScrollbar={false}>
-                <View className={pickItem ? 'pb-picker-list' : 'pb-picker-grid'}>
-                  {results.map((ex) => {
-                    const current = pickItem?.exerciseId === ex.id;
-                    const added = !pickItem && E.dayHasExercise(plan, cur, ex.id);
-                    const picked = !pickItem && pickedIds.includes(ex.id);
-                    if (pickItem) {
-                      return (
-                        <View key={ex.id} className={`pb-prow${current ? ' added' : ''}`} onClick={() => addExercise(ex)}>
-                          <Thumb id={ex.id} />
-                          <View className="pb-prow-copy">
-                            <Text className="pb-prow-name">{ex.nameZh}</Text>
-                            <Text className="pb-prow-sub">{BODYPART_ZH[ex.bodyPart as keyof typeof BODYPART_ZH] ?? ex.bodyPart} · {EQUIPMENT_ZH[ex.equipment as keyof typeof EQUIPMENT_ZH] ?? ex.equipment}</Text>
-                          </View>
-                          <Text className="pb-prow-add">{current ? '当前' : '换它'}</Text>
-                        </View>
-                      );
-                    }
-                    return (
-                      <View
-                        key={ex.id}
-                        className={`pb-pcard${added ? ' is-added' : picked ? ' is-picked' : ''}`}
-                        onClick={() => togglePickCard(ex)}
-                      >
-                        <Text className={`pb-pcard-check${picked ? ' is-on' : ''}`}>
-                          {added ? '✓' : picked ? '✓' : '＋'}
-                        </Text>
-                        <Thumb id={ex.id} />
-                        <Text className="pb-pcard-name">{ex.nameZh}</Text>
-                        <Text className="pb-pcard-sub">
-                          {EQUIPMENT_ZH[ex.equipment as keyof typeof EQUIPMENT_ZH] ?? ex.equipment}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                  {results.length === 0 && (
-                    <View className="pb-picker-none">
-                      <Text className="fs-small text-secondary">没找到,换个词或筛选</Text>
-                    </View>
-                  )}
-                  {more > 0 && <Text className="pb-picker-more">还有 {more} 条没列出 —— 再精确点搜</Text>}
-                </View>
-              </ScrollView>
-
-              <View className="pb-pickfoot">
-                <Text className="pb-pickfoot-t">
-                  {pickItem
-                    ? '挑一个替上'
-                    : pickedIds.length > 0
-                      ? `已选 ${pickedIds.length} 个动作`
-                      : `「${day.title}」已有 ${day.items.length} 个动作`}
-                </Text>
-                <Text
-                  className="pb-pickfoot-btn"
-                  onClick={() => (pickItem ? setPickerOpen(false) : commitBatchAdd())}
-                >
-                  {pickItem ? '取消' : pickedIds.length > 0 ? `确认添加 (${pickedIds.length})` : '完成'}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </>
-      )}
+      {/* ============ 统一动作挑选器（左部位纵栏 + 右 2 列 GIF 动图网格） ============ */}
+      <ExercisePickerSheet
+        open={pickerOpen}
+        title={pickItem ? `替换「${pickItem.nameZh}」` : `添加到「${day.title}」`}
+        multi={!pickItem}
+        activeIds={pickItem ? [pickItem.exerciseId] : day.items.map((it) => it.exerciseId)}
+        onClose={() => setPickerOpen(false)}
+        showNewCustom={!pickItem}
+        onNewCustom={goNewExercise}
+        onPick={(ex) => addExercise(ex)}
+        onConfirmMulti={(selectedList) => {
+          let next = plan;
+          let addedN = 0;
+          for (const ex of selectedList) {
+            if (E.dayHasExercise(next, cur, ex.id)) continue;
+            next = E.addExerciseToDay(next, day.key, ex);
+            addedN++;
+          }
+          if (addedN > 0) {
+            setPlan(next);
+            track('plan_build_batch_add', 'other', { count: addedN });
+            toast(`已加入 ${addedN} 个动作`, 'none');
+          }
+          setPickerOpen(false);
+        }}
+      />
 
       {/* ============ 改名 ============ */}
       {renameOpen && (

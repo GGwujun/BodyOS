@@ -433,15 +433,20 @@ export default function ExerciseLibrary() {
     );
   };
 
-  const sideTabs: { key: string; label: string; kind: 'fav' | 'mine' | 'bp' }[] = [
+  const sideTabs: { key: string; label: string; kind: 'all' | 'fav' | 'mine' | 'bp' }[] = [
+    { key: '', label: '全部', kind: 'all' },
     ...(favCount > 0 ? [{ key: '__fav', label: `收藏(${favCount})`, kind: 'fav' as const }] : []),
     ...(mineExCount > 0 ? [{ key: '__mine', label: `自建(${mineExCount})`, kind: 'mine' as const }] : []),
     ...BODYPART_ORDER.filter((k) => k !== 'neck').map((k) => ({ key: k, label: zh(BODYPART_ZH, k), kind: 'bp' as const }))
   ];
 
-  const selectSide = (t: { key: string; kind: 'fav' | 'mine' | 'bp' }) => {
+  const selectSide = (t: { key: string; kind: 'all' | 'fav' | 'mine' | 'bp' }) => {
     setMg('');
-    if (t.kind === 'fav') {
+    if (t.kind === 'all') {
+      setFavOnly(false);
+      setMineExOnly(false);
+      setBp('');
+    } else if (t.kind === 'fav') {
       setFavOnly(true);
       setMineExOnly(false);
       setBp('');
@@ -454,7 +459,7 @@ export default function ExerciseLibrary() {
       setMineExOnly(false);
       setBp(t.key);
     }
-    track('library_grid_view', 'other', { part: t.key });
+    track('library_grid_view', 'other', { part: t.key || 'all' });
   };
 
   const activeSideKey = favOnly ? '__fav' : mineExOnly ? '__mine' : bp;
@@ -505,41 +510,27 @@ export default function ExerciseLibrary() {
   };
 
   return <Screen className="exlib-page">
-    {/* 页头:参考项目把「标题 / 共 N 个动作」摆在搜索上面,先给一个「我在哪」,
-        再给「能搜什么」。标题沿用站内的「动作库」(「我的」里那个入口也叫这个名),
-        数据从分包现算,不写死条数 —— 自定义动作也会加进来。 */}
-    <View className="ex-head">
-      <View className="ex-head-left">
-        <Text className="ex-head-title">动作库</Text>
-        <Text className="ex-head-n">共 {all.length} 个动作</Text>
-      </View>
-      <Text className="ex-head-new" onClick={() => navigate('/pkg-exercise/ex-new/index')}>+ 自建</Text>
-    </View>
-
-    {/* V1.0 双模式切换:搜名称与筛选 | 点选肌肉找动作(保留全部 1324 动图与 BodyMap 解剖图) */}
+    {/* 顶部双模式切换（与按肌肉找动作页 100% 对齐） */}
     <View className="ex-mode-seg">
       <View className="ex-mode-item is-on">
-        <Text className="ex-mode-t">搜名称与筛选</Text>
+        <Text className="ex-mode-t">全部动作库</Text>
       </View>
       <View
         className="ex-mode-item"
         onClick={() => navigate('/pkg-exercise/muscle-explore/index', { replace: true })}
       >
-        <Text className="ex-mode-t">点选肌肉找动作</Text>
+        <Text className="ex-mode-t">按肌肉找动作</Text>
       </View>
     </View>
 
-    {/* 搜索 + 一条筛选栏。
-        占位符只留「能搜什么」:以前把「共 1524 个,中英文」也塞进去,搜索框被「按肌肉看」
-        挤窄之后那句话一定被右边切掉 —— 讲不清一件事,还显得框是坏的。
-        现在这句连 320 宽的老机器也放得下;中英文都能搜仍然成立,只是不必挤在框里说。 */}
+    {/* 紧凑搜索栏 + 自建入口（移除重复的「按肌肉看」与假页头） */}
     <View className="ex-search-row">
       <View className="ex-search">
-        <View className="ex-search-ico"><Search size={16} color={themedColor(THEME.muted)} /></View>
+        <View className="ex-search-ico"><Search size={15} color={themedColor(THEME.muted)} /></View>
         <Input
           className="ex-search-input"
           value={kw}
-          placeholder="搜动作、部位、器械"
+          placeholder={`搜 ${all.length} 个动作或器械`}
           placeholderClass="ex-search-ph"
           confirmType="search"
           onInput={(ev) => setKw(ev.detail.value)}
@@ -550,18 +541,12 @@ export default function ExerciseLibrary() {
           </View>
         )}
       </View>
-      {/* 「按肌肉看」—— 挑动作的第二个起点:不是「我叫什么名字」,是「我想练哪儿」。
-          入口摆在这里(搜索框右边),因为它是和搜索并列的一种找法,不是列表里的一个筛子 */}
-      <Text className="ex-muscle" onClick={() => navigate('/pkg-exercise/muscle-explore/index')}>
-        按肌肉看
-      </Text>
+      <Text className="ex-head-new" onClick={() => goNew(kwTrim)}>＋ 自建</Text>
     </View>
 
-    {/* 部位 / 器械 / 分类收成同一条栏:点开哪一维,选项就在它下面铺开。
-        原来三排常驻 chip 每排都被屏幕右边切掉半个,还吃掉小半屏 —— 用户先看到的是
-        「一排排还没显示完的按钮」,不是动作。 */}
+    {/* 仅保留器械与分类筛选（部位筛选由下方左侧纵栏统一承担，不再重复） */}
     <View className="ex-filterbar">
-      {FILTERS.map((f) => {
+      {FILTERS.filter((f) => f.key !== 'bp').map((f) => {
         const on = !!f.value;
         const open = filterOpen === f.key;
         return (
@@ -570,8 +555,6 @@ export default function ExerciseLibrary() {
             className={`ex-filter${on ? ' is-on' : ''}${open ? ' is-open' : ''}`}
             onClick={() => setFilterOpen(open ? '' : f.key)}
           >
-            {/* 没选时写「全部部位」,选了就直接写「胸」—— 三个格子位置固定,
-                用户知道哪个格子管哪一维;挤进「部位 全部」反而放不下「上肢功率车」这种长值 */}
             <Text className="ex-filter-v">{on ? zh(f.map, f.value) : `全部${f.label}`}</Text>
             <View className={`ex-filter-caret${open ? ' is-open' : ''}`}>
               <ArrowDown size={12} color={on || open ? THEME.primary : THEME.muted} />
@@ -612,7 +595,7 @@ export default function ExerciseLibrary() {
       </View>
     )}
 
-    {/* 从肌群页过来的肌群筛子 —— 没有自己的 chip 排(理由见上面 mg 的注释),只摆一条可关掉的框 */}
+    {/* 从肌群页带入的肌群标签 */}
     {mg && (
       <View className="ex-msggroup">
         <Text className="ex-msggroup-t">只看练得到「{GROUP_ZH[mg]}」的动作</Text>
@@ -620,80 +603,7 @@ export default function ExerciseLibrary() {
       </View>
     )}
 
-    {/* 收藏 / 我建的动作这两个筛子。
-        「只看我有的器材」那一格已经拿掉了:这一页是**挑动作**的地方,器材是「怎么配重量」,
-        不是一种挑法 —— 筛选栏的「器械」本来就能按器械筛。器材登记还在(我的 → 我的器材),
-        它服务的是配片和生成计划,不该在这页冒充一个筛子。 */}
-    {(favCount > 0 || mineExCount > 0) && (
-      <View className="ex-mine-row">
-        {/* 收藏同理:一个还没收藏过的人看到这个开关只会困惑「收藏在哪」 */}
-        {favCount > 0 && (
-          <Text className={`ex-toggle${favOnly ? ' active' : ''}`} onClick={() => setFavOnly((v) => !v)}>
-            ★ 只看收藏({favCount})
-          </Text>
-        )}
-        {/* 我建的动作:一个都没有时不摆开关 —— 「建一个」的入口在列表第一行,不必在这儿再说一遍 */}
-        {mineExCount > 0 && (
-          <Text className={`ex-toggle${mineExOnly ? ' active' : ''}`} onClick={() => setMineExOnly((v) => !v)}>
-            ✎ 只看我建的({mineExCount})
-          </Text>
-        )}
-      </View>
-    )}
-
-    {/* 自己设计一个动作 —— 排在列表最前面,不是藏在筛选行下面。
-        「库里没有」这件事,人是翻着列表才想起来的;等翻到底再去找入口,那个念头已经凉了。
-        带搜索词时把词直接当名字带过去(「推胸机」搜不到 → 点这里就预填好了)。
-        但**找人/筛东西的时候不摆**:那一刻用户要看的是结果;没找到时,空态里还有一次入口。 */}
-    {!filtering && (
-      <View className="ex-create" onClick={() => goNew(kwTrim)}>
-        <View className="ex-create-icon"><Text className="ex-create-plus">＋</Text></View>
-        <View className="ex-create-copy">
-          <Text className="ex-create-t">自己设计一个动作</Text>
-          <Text className="ex-create-s">起个名字、选部位和肌群,以后一样能排进计划</Text>
-        </View>
-        <Text className="ex-create-go">›</Text>
-      </View>
-    )}
-
-    {/* 我建的动作 —— 排在最上面:自己建的就是为了常用,不该夹在 1324 条里翻 */}
-    {!filtering && mineExCount > 0 && (
-      <View className="card ex-groups">
-        <View className="ex-group">
-          <View className="ex-group-head">
-            <View className="ex-group-name">
-              <View className="ex-group-mark" />
-              <Text className="ex-group-title">我建的动作</Text>
-            </View>
-            <Text className="ex-group-count">{mineExCount} 个</Text>
-          </View>
-          {mine.map(row)}
-        </View>
-      </View>
-    )}
-
-    {/* 我的收藏 —— 常练的那几个不用每次在部位分组里再翻一遍 */}
-    {!filtering && favCount > 0 && (
-      <View className="card ex-groups">
-        <View className="ex-group">
-          <View className="ex-group-head">
-            <View className="ex-group-name">
-              <View className="ex-group-mark ex-group-mark--fav" />
-              <Text className="ex-group-title">我的收藏</Text>
-            </View>
-            <Text className="ex-group-count">{favCount} 个动作</Text>
-          </View>
-          {favList.slice(0, GROUP_PREVIEW).map(row)}
-          {favCount > GROUP_PREVIEW && (
-            <Text className="ex-group-more" onClick={() => setFavOnly(true)}>
-              查看全部 {favCount} 个收藏 ›
-            </Text>
-          )}
-        </View>
-      </View>
-    )}
-
-    {/* 左部位竖栏 + 右 2 列动作大图网格（对标 FIT 健身记，盘活 1,324 张真实 GIF） */}
+    {/* 左部位竖栏（含全部/收藏/自建/各部位）+ 右 2 列 1,324 真实 GIF 网格 */}
     <View className="ex-split-shell">
       <ScrollView scrollY className="ex-side-nav" showScrollbar={false}>
         {sideTabs.map((t) => (
@@ -710,7 +620,7 @@ export default function ExerciseLibrary() {
       <ScrollView scrollY className="ex-main-col" showScrollbar={false}>
         <View className="ex-main-head">
           <Text className="ex-main-title">
-            {kwTrim ? `「${kwTrim}」` : favOnly ? '我的收藏' : mineExOnly ? '我建的动作' : zh(BODYPART_ZH, bp || 'chest')}
+            {kwTrim ? `「${kwTrim}」` : favOnly ? '我的收藏' : mineExOnly ? '我建的动作' : bp ? zh(BODYPART_ZH, bp) : '全部动作'}
           </Text>
           <Text className="ex-main-count">{filtered.length} 个动作</Text>
         </View>
@@ -892,6 +802,5 @@ export default function ExerciseLibrary() {
         </>}
       </ScrollView>
     </>}
-    <Text className="ex-credit">动作演示图 © Gym visual · gymvisual.com</Text>
   </Screen>;
 }

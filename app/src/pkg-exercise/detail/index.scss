@@ -60,15 +60,17 @@
 /* 每边 / 单栈 / 不用 */
 .exlib-modes { display: flex; gap: 6px; }
 .exlib-mode {
-  padding: 11px 16px;
+  padding: 6px 13px;
   border-radius: $radius-pill;
-  font-size: $fs-mini;
+  font-size: 12px;
   color: $color-text-secondary;
-  background: $color-fill;
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
 
   &.on {
     color: $color-primary-dark;
     background: $color-primary-bg;
+    border-color: $color-primary-border;
     font-weight: $fw-bold;
   }
 }
@@ -117,25 +119,26 @@
 
 /* 「不用杆」是一个状态,不是一个数值 —— 做成旁边一个小开关 */
 .exlib-nobar {
-  padding: 11px 12px;
+  padding: 6px 12px;
   border-radius: $radius-pill;
-  font-size: $fs-nano;
+  font-size: 11px;
   color: $color-text-secondary;
-  background: $color-fill;
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
 
-  &.on { color: $color-primary-dark; background: $color-primary-bg; font-weight: $fw-bold; }
+  &.on { color: $color-primary-dark; background: $color-primary-bg; border-color: $color-primary-border; font-weight: $fw-bold; }
 }
 
 .exlib-barchips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .exlib-barchip {
-  padding: 11px 12px;
+  padding: 6px 12px;
   border-radius: $radius-pill;
-  font-size: $fs-nano;
+  font-size: 11px;
   color: $color-text-secondary;
   background: $color-bg-card;
   border: 1px solid $color-border;
 
-  &.on { color: $color-primary-dark; background: $color-primary-bg; border-color: $color-primary-light; font-weight: $fw-bold; }
+  &.on { color: $color-primary-dark; background: $color-primary-bg; border-color: $color-primary-border; font-weight: $fw-bold; }
 }
 .exlib-barchip-note { font-size: $fs-nano; color: $color-text-secondary; }
 

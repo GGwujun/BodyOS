@@ -224,23 +224,13 @@ export default function ReminderPage() {
 
   return (
     <Screen className="rm-page">
-      <View className="card rm-head">
-        <Text className="fs-h1">训练提醒</Text>
-        <Text className="fs-caption">
-          小程序没法自己在后台响铃(微信的限制),所以这里做三件事:你在小程序里打开就看到提醒;
-          想要微信给你发一条消息,得你亲手点一下授权,一次授权只发一条;额度用完后,完成训练时
-          会再帮你补一次。练的过程中怎么提示你,在下面「练的时候」里定。
-        </Text>
-      </View>
-
       <View className="card rm-preview">
         <Text className="rm-preview-label">今天会这样提醒你</Text>
         {todayNote ? (
           <>
-            <Text className="rm-preview-title">今天不提醒你</Text>
+            <Text className="rm-preview-title">今日已请假，暂不提醒</Text>
             <Text className="fs-mini text-secondary">
-              你在计划页记了「今天{noteText(todayNote)}」—— 请假的日子连消息也不发。
-              销假之后照常提醒。
+              当前状态：{noteText(todayNote)}（销假后恢复提醒）
             </Text>
           </>
         ) : nudge ? (
@@ -253,9 +243,9 @@ export default function ReminderPage() {
           </>
         ) : (
           <>
-            <Text className="rm-preview-title">今天不用提醒你</Text>
+            <Text className="rm-preview-title">今日无需提醒</Text>
             <Text className="fs-mini text-secondary">
-              要么今天已经练过了,要么按你的节奏还没到该练的时候 —— 这两种情况都不打扰。
+              今日已完成训练或为休息日，不会打扰。
             </Text>
           </>
         )}

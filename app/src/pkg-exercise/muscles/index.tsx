@@ -203,55 +203,43 @@ export default function Muscles() {
 
   return (
     <Screen className="ms-page">
-      <View className="card ms-intro">
-        <Text className="fs-h1">肌群与恢复</Text>
-        <Text className="fs-mini text-secondary">
-          按最近 7 天算每个部位练了多少组(主动肌算 1 组、协同肌算半组),以及现在缓过来没有;
-          「看力量」那一档不一样,看的是每个动作最好的成绩停练后还剩几成。
-          练得勤不如练得准 —— 同一个部位连着两天上强度,长的是疲劳不是肌肉。
-        </Text>
-      </View>
-
-      {/* 组数怎么算 —— 这个口径管着下面三块(肌群配色、练了多少、练得均衡吗),
-          所以它自己占一行摆在这三块**上面**:口径变了而界面不说,用户只会觉得数在乱跳。
-          「缓过来没有」不受它影响(那一栏按每组离力竭有多远算疲劳,不是数组数);
-          「看力量」也不受它影响(那一份按成绩和停练天数算,不数组)。 */}
-      {hasWindow && mode !== 'strength' && (
-        <View className="card ms-block ms-metric">
-          <View className="ms-block-head">
-            <Text className="fs-h1">组数怎么算</Text>
-            {canHard ? (
-              <View className="ms-modes">
-                <Text
-                  className={`ms-mode${metric === 'all' ? ' ms-mode--on' : ''}`}
-                  onClick={() => { setWantHard(false); track('training_muscles_metric', 'other', { metric: 'all' }); }}
-                >
-                  全部组
-                </Text>
-                <Text
-                  className={`ms-mode${metric === 'hard' ? ' ms-mode--on' : ''}`}
-                  onClick={() => { setWantHard(true); track('training_muscles_metric', 'other', { metric: 'hard' }); }}
-                >
-                  只看有效组
-                </Text>
-              </View>
-            ) : (
-              <Text className="ms-legend">还差一点</Text>
+      {/* 顶部客观恢复摘要条：一秒看清哪些肌群已恢复、哪些还在恢复中 */}
+      {hasLogs && recovery.length > 0 && (() => {
+        const readyNames = recovery.filter((r) => r.recovered >= READY_AT).map((r) => GROUP_ZH[r.group]);
+        const restNames = recovery.filter((r) => r.recovered < READY_AT).map((r) => GROUP_ZH[r.group]);
+        if (!readyNames.length && !restNames.length) return null;
+        return (
+          <View className="card ms-summary-strip">
+            {readyNames.length > 0 && (
+              <Text className="ms-ss-line is-ready">已恢复：{readyNames.join('、')}</Text>
+            )}
+            {restNames.length > 0 && (
+              <Text className="ms-ss-line is-rest">恢复中：{restNames.join('、')}</Text>
             )}
           </View>
-          <Text className="fs-mini text-secondary ms-foot">
-            {canHard
-              ? (metric === 'hard'
-                ? `现在只数有效组:练到还剩 ${HARD_RIR} 次以内(RIR ≤ ${HARD_RIR})的那些。`
-                  + '肌群配色、「练了多少」、「练得均衡吗」都按这个口径 —— 留太多余量的组占时间,'
-                  + '推动进步的主要不是它们。「和计划比」不跟着切(计划是处方定的组数,没有「有效」'
-                  + '这一档),所以那一块这会儿收起来了,要对账切回全部组。'
-                : '全部组 = 做过的每一组。切到「只看有效组」,只数练到还剩 '
-                  + `${HARD_RIR} 次以内(RIR ≤ ${HARD_RIR})的那些。`)
-              : `这 7 天做掉的 ${eff.sets} 组里只有 ${eff.rated} 组评过强度,还不够按有效组看 ——`
-                + '没评的组没法判断算不算数,数出来会凭空少一截。练的时候每组右边点一下选「还能再做几次」,'
-                + '评过半之后这里就能切。'}
-          </Text>
+        );
+      })()}
+
+      {/* 统计口径切换（仅在具备有效组评分样本时展示紧凑一行） */}
+      {hasWindow && mode !== 'strength' && canHard && (
+        <View className="card ms-block ms-metric">
+          <View className="ms-block-head">
+            <Text className="fs-h1">统计口径</Text>
+            <View className="ms-modes">
+              <Text
+                className={`ms-mode${metric === 'all' ? ' ms-mode--on' : ''}`}
+                onClick={() => { setWantHard(false); track('training_muscles_metric', 'other', { metric: 'all' }); }}
+              >
+                全部组
+              </Text>
+              <Text
+                className={`ms-mode${metric === 'hard' ? ' ms-mode--on' : ''}`}
+                onClick={() => { setWantHard(true); track('training_muscles_metric', 'other', { metric: 'hard' }); }}
+              >
+                有效组 (RIR≤{HARD_RIR})
+              </Text>
+            </View>
+          </View>
         </View>
       )}
 
@@ -333,9 +321,7 @@ export default function Muscles() {
               </>
             ) : (
               <Text className="fs-mini text-secondary">
-                {mode === 'strength'
-                  ? '点身体上的部位,看这块的力量还剩几成'
-                  : '点身体上的部位,看它最近练了多少、缓过来没有'}
+                点选身体部位查看详情
               </Text>
             )}
           </View>
@@ -376,21 +362,11 @@ export default function Muscles() {
               })}
               {exRows.length > 8 && (
                 <Text className="fs-mini text-secondary">
-                  还有 {exRows.length - 8} 个动作没列出来,都按同样口径折算。
+                  其余 {exRows.length - 8} 个动作已折叠
                 </Text>
               )}
             </View>
           )}
-
-          <Text className="fs-mini text-secondary ms-foot">
-            {/* 配色口径跟着上面那个开关走 —— 「看训练量」这一档尤其要说,不然用户会以为
-                切了有效组而图没变 */}
-            {mode === 'volume' && metric === 'hard' ? `配色按有效组算(只看练到还剩 ${HARD_RIR} 次以内的组)。` : ''}
-            {mode === 'strength'
-              ? '「力量」按每个动作的历史最好成绩和停练时长折保持率:两周内不掉,之后每四周掉一半,最低算一半;'
-                + '按主动肌/协同肌和大重量加权归到部位,是「今天大约还行多重」的起步参考,不是精确值。'
-              : '图是示意,位置对了就行。颜色分档只反映最近的训练安排,不是身体好坏的评价。'}
-          </Text>
         </View>
       )}
 
@@ -398,10 +374,9 @@ export default function Muscles() {
       {recovery.length > 0 && (
         <View className="card ms-block">
           <View className="ms-block-head">
-            <Text className="fs-h1">缓过来没有</Text>
-            <Text className="ms-legend">≥ {READY_AT * 100}% 视为已恢复</Text>
+            <Text className="fs-h1">肌群恢复</Text>
+            <Text className="ms-legend">≥ {READY_AT * 100}% 已恢复</Text>
           </View>
-          <Text className="fs-mini text-secondary ms-verdict">{recoveryVerdict(recovery)}</Text>
           <View className="ms-rows">
             {recovery.map((r) => {
               const tone = recoveryTone(r.recovered);
@@ -421,9 +396,6 @@ export default function Muscles() {
               );
             })}
           </View>
-          <Text className="fs-mini text-secondary ms-foot">
-            半衰期估算:大肌群约 2 天、小肌群 1 天。练到力竭的那组比留余力的那组更占恢复。
-          </Text>
         </View>
       )}
 
@@ -431,8 +403,8 @@ export default function Muscles() {
       {hasWindow && (
         <View className="card ms-block">
           <View className="ms-block-head">
-            <Text className="fs-h1">最近 7 天练了多少</Text>
-            <Text className="ms-legend">单位:计权{metric === 'hard' ? '有效' : ''}组数</Text>
+            <Text className="fs-h1">近 7 天训练量</Text>
+            <Text className="ms-legend">{metric === 'hard' ? '有效组数' : '计权组数'}</Text>
           </View>
           <View className="ms-rows">
             {GROUP_ORDER.map((g) => {
@@ -457,24 +429,17 @@ export default function Muscles() {
               );
             })}
           </View>
-          <Text className="fs-mini text-secondary ms-foot">
-            {metric === 'hard' && !done.length
-              ? `这 7 天评过的组都留了 ${HARD_RIR} 次以上余量,按有效组算是 0 组 —— `
-                + '切回「全部组」看练了多少,想让它算数就把重量加到还剩 3 次左右。'
-              : ''}
-            区间是大众健身的常用范围,不是硬指标。练得比上限多不等于更好,加量不加恢复最容易卡住。
-          </Text>
+          {metric === 'hard' && !done.length && (
+            <Text className="fs-mini text-secondary ms-foot">近 7 天暂无 RIR ≤ {HARD_RIR} 的有效组</Text>
+          )}
         </View>
       )}
 
-      {/* ===== 计划 vs 实际 =====
-          上面那张问「够不够」(跟大众建议区间比),这张问「说好要做的做了没」(跟自己的计划比)。
-          两把尺子摆在一起才看得出来差在哪:量在建议区间里、却只有计划的六成,那是「计划跟不上自己」;
-          两只都低,那才是真练少了。 */}
+      {/* ===== 计划 vs 实际 ===== */}
       {cmpRows.length > 0 && (
         <View className="card ms-block">
           <View className="ms-block-head">
-            <Text className="fs-h1">练得和计划一样吗</Text>
+            <Text className="fs-h1">计划完成对比</Text>
             <Text className="ms-legend">近 7 天 / 计划一轮</Text>
           </View>
           <View className="ms-rows">
@@ -493,20 +458,12 @@ export default function Muscles() {
                     <Text className={`ms-row-pct ms-row-pct--${tone}`}>
                       {r.plan > 0 ? `${r.act}/${r.plan}` : r.act}
                     </Text>
-                    {/* 达成档只说词、不上色:颜色留给上面那个数,两处都染色反而看不出谁是主 */}
                     <Text className="fs-mini text-secondary">{r.v.label}</Text>
                   </View>
                 </View>
               );
             })}
           </View>
-          <Text className="fs-mini text-secondary ms-foot">
-            {/* 拆成加号拼的:JSX 里跨行的文本会把换行压成一个空格,中文里那个空格会真的显示出来 */}
-            {'「计划」= 手上这份计划按当前周次练完一轮的组数(轮到减载周会跟着降,所以这里也跟着变)。'
-              + '这一栏只跟自己的计划比 —— 和上面那条大众建议区间是两把尺子:一个问「说好要做的做了没」,'
-              + '一个问「够不够」。差得最多的排在最前面;少练了一次、把某个动作换过、或者刚改过计划,'
-              + '都会一起落在同一个差里。'}
-          </Text>
         </View>
       )}
 
@@ -514,8 +471,8 @@ export default function Muscles() {
       {(balAny.pushSets + balAny.pullSets + balAny.upperSets + balAny.lowerSets) > 0 && (
         <View className="card ms-block">
           <View className="ms-block-head">
-            <Text className="fs-h1">练得均衡吗</Text>
-            <Text className="ms-legend">最近 7 天{metric === 'hard' ? ' · 只看有效组' : ''}</Text>
+            <Text className="fs-h1">肌群平衡</Text>
+            <Text className="ms-legend">近 7 天{metric === 'hard' ? ' · 有效组' : ''}</Text>
           </View>
           <View className="ms-split">
             <View className="ms-split-item">

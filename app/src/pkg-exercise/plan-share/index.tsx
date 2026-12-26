@@ -74,6 +74,7 @@ export default function PlanSharePage() {
   // 自己的计划预生成短码（供微信原生转发按钮零延迟使用）
   const [myShare, setMyShare] = useState<SharedPlanDto | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
+  const [mode, setMode] = useState<'share' | 'import'>('share');
 
   // 好友点开卡片看到的分享计划
   const [remote, setRemote] = useState<SharedPlanDto | null>(null);
@@ -363,130 +364,143 @@ export default function PlanSharePage() {
 
   return (
     <Screen className="ps-page">
-      <View className="card ps-head">
-        <Text className="fs-h1">计划分享</Text>
-        <Text className="fs-caption">
-          直接把当前训练计划发成微信卡片，好友点开即可预览整套周课表并一键导入，不需要手动复制粘贴。
+      <View className="ps-seg">
+        <Text
+          className={`ps-seg-item${mode === 'share' ? ' is-on' : ''}`}
+          onClick={() => setMode('share')}
+        >
+          分享我的计划
+        </Text>
+        <Text
+          className={`ps-seg-item${mode === 'import' ? ' is-on' : ''}`}
+          onClick={() => setMode('import')}
+        >
+          导入好友计划
         </Text>
       </View>
 
-      {/* ---- 微信卡片直分享 ---- */}
-      <View className="card ps-block">
-        <Text className="ps-title">发给微信好友一起练</Text>
-        {myPlan ? (
+      {mode === 'share' ? (
+        myPlan ? (
           <>
-            <Text className="fs-mini text-secondary ps-note">
-              当前计划共 {dayCount} 天（{buildShareMeta(myPlan).summary}）。只分享动作、组次和有氧安排，不包含你的体重与历史训练记录。
-            </Text>
-            <Button
-              className="btn btn--primary btn--block"
-              openType="share"
-              disabled={shareBusy && !myShare}
-            >
-              {shareBusy && !myShare ? '正在生成分享卡片…' : '发给微信好友 ›'}
-            </Button>
-            {myShare && (
-              <Text className="fs-mini text-secondary ps-code-hint">
-                分享码：{myShare.code}{myShare.importCount > 0 ? ` · 已有 ${myShare.importCount} 位朋友导入` : ''}
+            <View className="ps-remote-hero">
+              <Text className="ps-rh-kicker">
+                {myShare?.importCount ? `已有 ${myShare.importCount} 位朋友导入` : `每周 ${dayCount} 练`}
               </Text>
-            )}
-            <Button className="btn btn--secondary btn--block ps-empty-cta" onClick={doCopy}>
-              复制为纯文字备份
-            </Button>
-            {!!text && (
-              <Textarea className="ps-area" value={text} maxlength={-1} onInput={() => undefined} />
-            )}
+              <Text className="ps-rh-title">{buildShareMeta(myPlan).title}</Text>
+              <Text className="ps-rh-sub">{buildShareMeta(myPlan).summary}</Text>
+              <View className="ps-day-chips">
+                {myPlan.days.map((d) => (
+                  <Text key={d.key} className="ps-day-chip">
+                    {d.title} · {d.kind === 'cardio' ? `${d.cardio?.targetMin ?? d.estMin}分` : `${d.items.length}动作`}
+                  </Text>
+                ))}
+              </View>
+            </View>
+
+            <View className="card ps-block">
+              <Button
+                className="btn btn--primary btn--block"
+                openType="share"
+                disabled={shareBusy && !myShare}
+              >
+                {shareBusy && !myShare ? '正在生成分享卡片…' : '发给微信好友 ›'}
+              </Button>
+              <Button className="btn btn--secondary btn--block ps-empty-cta" onClick={doCopy}>
+                复制计划文字
+              </Button>
+              {myShare && (
+                <Text className="fs-mini text-secondary ps-code-hint">
+                  分享码 {myShare.code}
+                </Text>
+              )}
+              <Text className="fs-mini text-secondary ps-privacy">
+                仅含动作与组次，不含体重和历史记录
+              </Text>
+            </View>
           </>
         ) : (
-          <>
-            <Text className="fs-mini text-secondary ps-note">还没有训练计划可以分享，先去挑一份模板或自己排一套。</Text>
+          <View className="card ps-block">
+            <Text className="ps-title">还没有训练计划</Text>
+            <Text className="fs-mini text-secondary ps-note">先挑一套模板或排一份自己的课表</Text>
             <Button
               className="btn btn--primary btn--block ps-empty-cta"
               onClick={() => navigate('/pkg-exercise/plan-build/index')}
             >
               去建一份计划
             </Button>
-          </>
-        )}
-      </View>
-
-      {/* ---- 文本导入 ---- */}
-      <View className="card ps-block">
-        <Text className="ps-title">从文字导入一份计划</Text>
-        <Text className="fs-mini text-secondary ps-note">
-          把别人发来的计划文字粘在这里。默认是「加进」你的计划（不动现在的内容）；想整份换掉，读出来之后选「替换当前计划」。
-        </Text>
-        <View className="ps-actions">
-          <View className="ps-act" onClick={readClipboard}>读剪贴板</View>
-          <View className="ps-act" onClick={() => doParse('')}>清空</View>
-        </View>
-        <Textarea
-          className="ps-area ps-area--in"
-          value={paste}
-          placeholder={'粘贴计划文字,例如:\n第 1 天 推 · 胸肩三头\n1 杠铃卧推 (0025) · 4 组 × 8-10 次 · 60kg · 休 1:30'}
-          maxlength={-1}
-          onInput={(e) => doParse(e.detail.value)}
-        />
-
-        {parsed && !parsed.plan && (
-          <Text className="fs-mini ps-warn">{parsed.reason}</Text>
-        )}
-
-        {parsed?.plan && (
-          <>
-            <Text className="fs-mini ps-ok">
-              读出来了 {parsed.days} 天 · {parsed.items} 个动作
-              {myPlan ? `（你的计划现在是 ${dayCount} 天）` : ''}
-            </Text>
-            {parsed.plan.days.map((d) => (
-              <View className="ps-preview" key={d.key}>
-                <Text className="ps-preview-day">{d.title}</Text>
-                {d.items.map((it, i) => (
-                  <Text className="fs-mini ps-preview-item" key={`${it.exerciseId}-${i}`}>
-                    {[
-                      it.nameZh,
-                      schemeText(it),
-                      loadText(it.exerciseId, it.weightKg),
-                      it.superset ? '超级组' : null
-                    ].filter(Boolean).join(' · ')}
-                  </Text>
-                ))}
-              </View>
-            ))}
-            {!!parsed.dropped.length && (
-              <View className="ps-issues">
-                <Text className="fs-mini ps-warn">
-                  {parsed.dropped.length} 行没读出来（跳过，没算进去）：
-                </Text>
-                {parsed.dropped.slice(0, 5).map((d) => (
-                  <Text className="fs-mini ps-issue" key={`${d.line}-${d.text}`}>
-                    第 {d.line} 行 · {d.why}
-                  </Text>
-                ))}
-              </View>
-            )}
-            <View className="ps-actions">
-              <Button
-                className="btn btn--primary ps-act-btn"
-                disabled={!myPlan}
-                onClick={() => applyAddDay(parsed.plan!.days)}
-              >
-                加进我的计划
-              </Button>
-              <Button
-                className="btn btn--secondary ps-act-btn"
-                onClick={() => applyReplace(parsed.plan!)}
-              >
-                替换当前计划
-              </Button>
+          </View>
+        )
+      ) : (
+        <View className="card ps-block">
+          <View className="ps-import-head">
+            <Text className="ps-title">粘贴计划文字</Text>
+            <View className="ps-import-ops">
+              <Text className="ps-mini-act" onClick={readClipboard}>读剪贴板</Text>
+              {!!paste && <Text className="ps-mini-act" onClick={() => doParse('')}>清空</Text>}
             </View>
-          </>
-        )}
-      </View>
+          </View>
+          <Textarea
+            className="ps-area ps-area--in"
+            value={paste}
+            placeholder={'粘贴好友发来的计划文字，自动识别动作与组次'}
+            maxlength={-1}
+            onInput={(e) => doParse(e.detail.value)}
+          />
+
+          {parsed && !parsed.plan && (
+            <Text className="fs-mini ps-warn">{parsed.reason}</Text>
+          )}
+
+          {parsed?.plan && (
+            <>
+              <Text className="fs-mini ps-ok">
+                已识别 {parsed.days} 天 · {parsed.items} 个动作
+              </Text>
+              {parsed.plan.days.map((d) => (
+                <View className="ps-preview" key={d.key}>
+                  <Text className="ps-preview-day">{d.title}</Text>
+                  {d.items.map((it, i) => (
+                    <Text className="fs-mini ps-preview-item" key={`${it.exerciseId}-${i}`}>
+                      {[
+                        it.nameZh,
+                        schemeText(it),
+                        loadText(it.exerciseId, it.weightKg),
+                        it.superset ? '超级组' : null
+                      ].filter(Boolean).join(' · ')}
+                    </Text>
+                  ))}
+                </View>
+              ))}
+              {!!parsed.dropped.length && (
+                <View className="ps-issues">
+                  <Text className="fs-mini ps-warn">
+                    已跳过 {parsed.dropped.length} 行未识别内容
+                  </Text>
+                </View>
+              )}
+              <View className="ps-actions">
+                <Button
+                  className="btn btn--primary ps-act-btn"
+                  disabled={!myPlan}
+                  onClick={() => applyAddDay(parsed.plan!.days)}
+                >
+                  加进我的计划
+                </Button>
+                <Button
+                  className="btn btn--secondary ps-act-btn"
+                  onClick={() => applyReplace(parsed.plan!)}
+                >
+                  替换当前计划
+                </Button>
+              </View>
+            </>
+          )}
+        </View>
+      )}
 
       {done && (
         <View className="card ps-done">
-          <Text className="ps-done-title">完成</Text>
+          <Text className="ps-done-title">已导入</Text>
           <Text className="fs-mini ps-done-line">{done}</Text>
         </View>
       )}

@@ -20,7 +20,8 @@ import { demoUrl } from '../engine/ex-media';
 import { customImage } from '../engine/custom';
 import { PATTERNS } from '../engine/patterns';
 import { applyCycle, cycleSummary } from '../engine/cycle';
-import { GROUP_ZH, groupsOf } from '../engine/muscles';
+import { GROUP_ORDER, GROUP_ZH, groupsOf, type MuscleGroup } from '../engine/muscles';
+import BodyMap, { type Tone as MapTone } from '../muscles/BodyMap';
 import { canMoveWorkoutRow, cleanUnits, inUnit, insertWorkoutRow, moveWorkoutRow } from '../engine/order';
 import { READY_AT, recoveryOf } from '../engine/recovery';
 import {
@@ -61,6 +62,7 @@ import './index.scss';
 import { THEME } from '@/constants/theme';
 import { navigate } from '@/utils/nav';
 import { onIf } from '@/utils/taro-events';
+import ExercisePickerSheet from '../components/ExercisePickerSheet';
 
 interface SetRow {
   reps: number;
@@ -170,8 +172,14 @@ export default function Workout() {
      */
     progOff: string[];
     prs: string[];
+    prevVolumeDelta: number | null;
+    muscleSets: Partial<Record<MuscleGroup, number>>;
     sets: number; reps: number; volume: number; holdSec: number; sec: number; avgRir: number | null; sessionNote: string | null; noProg: boolean;
   } | null>(null);
+  /** 快捷调重条是否同步应用到当前动作的剩余未做组 */
+  const [quickSyncRest, setQuickSyncRest] = useState(true);
+  /** 完课战报迷你肌肉图正背面切换 */
+  const [sumMapSide, setSumMapSide] = useState<'front' | 'back'>('front');
   /**
    * 完成汇总页上正在手改的时长(分钟);`null` = 没在改,显示墙钟算出来的那个数。
    * 见 utils/duration.ts 的收口与下面的 `saveDuration` —— 计时是墙钟算的,被打断那次会虚高。
@@ -593,22 +601,42 @@ export default function Workout() {
    * 所以走 `buildItem` 从零建组行(组数/重量按渐进状态来),不继承任何东西。
    */
   const addTo = (after: number, patternId: string, ex: ExerciseEntry) => {
-    const row = rowsOf(buildItem(patternId, ex, plan?.goal ?? 'muscle'), loadProgress());
-    if (rows.length === 0) {
-      setRows([row]);
+    addMany(after, patternId, [ex]);
+  };
+
+  const addMany = (after: number, patternId: string, list: ExerciseEntry[]) => {
+    if (!list.length) {
       closeSwap();
-      track('training_add_exercise', 'other');
-      Taro.showToast({ title: `已加入「${ex.nameZh}」`, icon: 'none' });
       return;
     }
-    const next = insertWorkoutRow(rows, after, row);
-    if (!next) return;
-    setRows(next.rows);
-    remapIndexes(next.order);
+    const progNow = loadProgress();
+    const goalNow = plan?.goal ?? 'muscle';
+    const newRows = list.map((ex) => rowsOf(buildItem(patternId, ex, goalNow), progNow));
+    if (rows.length === 0) {
+      setRows(newRows);
+      closeSwap();
+      track('training_add_exercise', 'other', { count: newRows.length });
+      Taro.showToast({
+        title: newRows.length === 1 ? `已加入「${list[0].nameZh}」` : `已加入 ${newRows.length} 个动作`,
+        icon: 'none'
+      });
+      return;
+    }
+    let curRows = rows;
+    let curAfter = after;
+    for (const r of newRows) {
+      const next = insertWorkoutRow(curRows, curAfter, r);
+      if (!next) break;
+      curRows = next.rows;
+      curAfter = Math.min(curAfter + 1, curRows.length - 1);
+    }
+    setRows(curRows);
     closeSwap();
-    track('training_add_exercise', 'other');
-    // 新卡插在当前这张的下面:说得清它去哪了(说「不影响计划」是为了别让他以为计划被改了)
-    Taro.showToast({ title: `已加练「${ex.nameZh}」,只影响这次`, icon: 'none' });
+    track('training_add_exercise', 'other', { count: newRows.length });
+    Taro.showToast({
+      title: newRows.length === 1 ? `已加练「${list[0].nameZh}」` : `已加练 ${newRows.length} 个动作`,
+      icon: 'none'
+    });
   };
 
   /**
@@ -1175,7 +1203,21 @@ export default function Workout() {
       }
       if (prs.length > 0) track('workout_pr_hit', 'other', { count: prs.length });
 
+      const prevSameDay = prevLogs.find((l) => l.dayKey === day.key);
+      const prevVolumeDelta = prevSameDay && prevSameDay.totalVolumeKg > 0 && result.log.totalVolumeKg > 0
+        ? Math.round(result.log.totalVolumeKg - prevSameDay.totalVolumeKg)
+        : null;
+      const muscleSets: Partial<Record<MuscleGroup, number>> = {};
+      for (const entry of result.log.entries) {
+        const sc = entry.sets.length;
+        if (!sc) continue;
+        for (const hit of groupsOf(entry.exerciseId)) {
+          muscleSets[hit.group] = Math.round(((muscleSets[hit.group] ?? 0) + sc * hit.w) * 10) / 10;
+        }
+      }
+
       setDurMin(null);
+      setSumMapSide('front');
       setSummary({
         logId: result.log.id,
         notes: result.notes,
@@ -1183,6 +1225,8 @@ export default function Workout() {
         // 时看到的一致(rows 是内存里那一刻的样子,日志才是存下来的那一份)
         progOff: result.log.entries.filter((e) => e.noProg).map((e) => e.nameZh),
         prs,
+        prevVolumeDelta,
+        muscleSets,
         sets: result.log.totalSets,
         reps: result.log.totalReps,
         volume: result.log.totalVolumeKg,
@@ -1269,58 +1313,55 @@ export default function Workout() {
   }
 
   return (
-    <Screen className="wk-page">
-      {/* 顶部进度条 */}
-      <View className="wk-top">
-        <View className="wk-top-copy">
-          <Text className="wk-title">{day.title}</Text>
-          <Text className="fs-mini text-secondary">{day.focus}</Text>
-          {cycleLabel && <Text className="wk-cycle">{cycleLabel}</Text>}
-        </View>
-        <View className="wk-clock">
-          <Text className="wk-clock-time">{fmtDuration(elapsed)}</Text>
-          <View className="wk-clock-sub">
-            <Text className="fs-mini text-secondary">{doneSets}/{totalSets} 组</Text>
-            {rows.length > 0 && (
-              <Text className="wk-focus-pill" onClick={() => setFocus(currentRi)}>大字模式</Text>
-            )}
+    <Screen className={rest ? 'wk-page is-resting' : 'wk-page'}>
+      {/* 吸顶指挥条：已练时长、组数进度、动作编号与大字模式入口常驻触手可及 */}
+      <View className="wk-sticky-bar">
+        <View className="wk-top">
+          <View className="wk-top-copy">
+            <View className="wk-title-row">
+              <Text className="wk-title">{day.title}</Text>
+              {cycleLabel && <Text className="wk-cycle">{cycleLabel}</Text>}
+            </View>
+            <Text className="fs-mini text-secondary wk-focus-line">{day.focus}</Text>
+          </View>
+          <View className="wk-clock">
+            <Text className="wk-clock-time">{fmtDuration(elapsed)}</Text>
+            <View className="wk-clock-sub">
+              <Text className="fs-mini text-secondary wk-clock-sets">{doneSets}/{totalSets} 组</Text>
+              {rows.length > 0 && (
+                <Text className="wk-focus-pill" onClick={() => setFocus(currentRi)}>大字专注</Text>
+              )}
+            </View>
           </View>
         </View>
-      </View>
-      {/* 进度条 —— 原先 4px 高,在一屏动作卡里几乎看不见。练到一半最想知道的两件事
-          就是「还有多久」和「还剩几组」,这条是它们的图形答案,值得占粗一点 */}
-      <View className="wk-progress">
-        <View className="wk-progress-fill" style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} />
-      </View>
-
-      {/* 动作进度条 —— 每个动作一粒编号:灰=没做、半填=做了一半、全填=做完,当前那粒描边。
-          超级组块内同一色带,谁和谁交替做一眼可辨;点一粒滚到那张卡(滚不到就大字切过去)。
-          十几个动作的课,练到后半段「下一个是什么动作、还剩几个」靠翻屏数卡片太慢。
-          练到哪粒,条自己滚过去把那粒露出来 —— 别让「当前在第 11 个」只能靠手动划 */}
-      <ScrollView
-        className="wk-steps"
-        scrollX
-        scrollWithAnimation
-        scrollIntoView={currentRi > 0 ? `wk-step-${currentRi}` : ''}
-      >
-        <View className="wk-steps-track">
-          {rows.map((row, ri) => {
-            const done = row.sets.filter((s) => s.done).length;
-            const full = row.sets.length > 0 && done === row.sets.length;
-            const inSs = blockOf(rows, ri).length >= 2;
-            return (
-              <Text
-                key={`${row.exerciseId}-${ri}`}
-                id={`wk-step-${ri}`}
-                className={`wk-steps-chip${full ? ' is-done' : done > 0 ? ' is-part' : ''}${ri === currentRi ? ' is-now' : ''}${inSs ? ' is-ss' : ''}`}
-                onClick={() => gotoRow(ri)}
-              >
-                {ri + 1}
-              </Text>
-            );
-          })}
+        <View className="wk-progress">
+          <View className="wk-progress-fill" style={{ width: `${totalSets ? (doneSets / totalSets) * 100 : 0}%` }} />
         </View>
-      </ScrollView>
+        <ScrollView
+          className="wk-steps"
+          scrollX
+          scrollWithAnimation
+          scrollIntoView={currentRi > 0 ? `wk-step-${currentRi}` : ''}
+        >
+          <View className="wk-steps-track">
+            {rows.map((row, ri) => {
+              const done = row.sets.filter((s) => s.done).length;
+              const full = row.sets.length > 0 && done === row.sets.length;
+              const inSs = blockOf(rows, ri).length >= 2;
+              return (
+                <Text
+                  key={`${row.exerciseId}-${ri}`}
+                  id={`wk-step-${ri}`}
+                  className={`wk-steps-chip${full ? ' is-done' : done > 0 ? ' is-part' : ''}${ri === currentRi ? ' is-now' : ''}${inSs ? ' is-ss' : ''}`}
+                  onClick={() => gotoRow(ri)}
+                >
+                  {ri + 1}
+                </Text>
+              );
+            })}
+          </View>
+        </ScrollView>
+      </View>
       {recoverWarn && <Text className="wk-warn">{recoverWarn}</Text>}
 
       {/* 练前上称 — 健身房的秤就在更衣室门口,而体重那套口径要的正是「固定时间、同一台秤」。
@@ -1339,13 +1380,13 @@ export default function Workout() {
       {/* 动作卡 */}
       {rows.length === 0 && (
         <View className="card wk-free-empty">
-          <Text className="fs-h2">自由训练已准备就绪</Text>
-          <Text className="fs-mini text-secondary">挑一个想练的动作开始记录组数，随时可以继续加动作。</Text>
+          <Text className="fs-h2">自由训练</Text>
+          <Text className="fs-mini text-secondary">勾选想练的动作，立刻开始记录组数</Text>
           <Button
             className="btn btn--primary btn--block mt-3"
             onClick={() => { setSwapAdd(true); setSwap(0); setSwapPid('hpush'); }}
           >
-            + 挑选第一个动作
+            ＋ 选择动作（可多选）
           </Button>
         </View>
       )}
@@ -1392,7 +1433,16 @@ export default function Workout() {
                   onClick={onIf(folded, unfold)}
                 >
                   {folded
-                    ? `✓ ${row.sets.length} 组做完 · 展开 ▾`
+                    ? (() => {
+                        const best = [...row.sets]
+                          .filter((s) => s.done && s.weightKg != null && s.weightKg > 0)
+                          .sort((a, b) => ((b.weightKg ?? 0) - (a.weightKg ?? 0)) || (b.reps - a.reps))[0];
+                        const e1 = best ? liftE1rm(row.exerciseId, best.reps, best.weightKg, row.sided) : 0;
+                        const detail = best
+                          ? ` · 最高 ${best.weightKg}kg×${best.reps}${e1 > 0 ? ` · 估1RM ${e1}kg` : ''}`
+                          : '';
+                        return `✓ ${row.sets.length} 组${detail} · 展开 ▾`;
+                      })()
                     : `休息 ${restText(row.restSec)}${ex?.equipment === 'body weight' ? ' · 徒手' : ''}`}
                 </Text>
                 <Text className="wk-more" onClick={() => setOps(ri)}>⋯</Text>
@@ -1494,8 +1544,10 @@ export default function Workout() {
                 </View>
               );
             })()}
-            {row.sets.map((s, si) => (
-              <View className={`wk-set${s.done ? ' done' : ''}`} key={si}>
+            {(() => {
+              const nextSi = ri === currentRi ? row.sets.findIndex((x) => !x.done) : -1;
+              return row.sets.map((s, si) => (
+              <View className={`wk-set${s.done ? ' done' : ''}${si === nextSi ? ' is-next' : ''}`} key={si}>
                 <View className={`wk-check${s.done ? ' checked' : ''}`} onClick={() => onCheck(ri, si, row)}>
                   {s.done && <Text className="wk-tick">✓</Text>}
                 </View>
@@ -1547,13 +1599,13 @@ export default function Workout() {
                     <HoldText className="wk-btn" onStep={() => stepWeight(ri, si, row.weightStepKg)}>＋</HoldText>
                   </> : <Text className="wk-val wk-val-bw">自重</Text>}
                 </View>
-                {/* 自感强度:未评显示浅灰短横,已评显示档位数字并着色 */}
+                {/* 自感强度:未评显性标出「余力」，已评显示档位并着色 */}
                 <View
                   className={`wk-eff${s.rir != null ? ' rated' : ''}`}
                   style={s.rir != null ? { background: effortColor(s.rir) ?? undefined } : undefined}
                   onClick={() => setRating({ ri, si })}
                 >
-                  <Text className="wk-eff-t">{s.rir != null ? s.rir : '—'}</Text>
+                  <Text className="wk-eff-t">{s.rir != null ? `余${s.rir}` : '余力'}</Text>
                 </View>
                 {/* 组型说明(递减/力竭/降重的做法提示)+ 配片 — 独占一行,不挤占步进器。
                     配片只在每组重量不同的行(降重/递减组)重复给,同重量的一串组说一次就够 */}
@@ -1569,7 +1621,47 @@ export default function Workout() {
                 {s.added && !s.done && si === row.sets.length - 1 &&
                   <Text className="wk-set-del" onClick={() => delAddedSet(ri, si)}>撤掉这组(刚加的)</Text>}
               </View>
-            ))}
+            ));
+            })()}
+            {/* 快捷调重条：仅对当前进行中的负重动作展示，单手一键微调并可选同步剩余未做组 */}
+            {ri === currentRi && !row.isBodyweight && row.sets.some((s) => s.weightKg != null) && (() => {
+              const targetSi = row.sets.findIndex((s) => !s.done);
+              if (targetSi < 0) return null;
+              const undoneCount = row.sets.filter((s, idx) => idx >= targetSi && !s.done).length;
+              const applyQuick = (delta: number) => {
+                setRows((rs) => rs.map((r, rIdx) => {
+                  if (rIdx !== ri) return r;
+                  const baseW = r.sets[targetSi]?.weightKg ?? 0;
+                  const nextW = Math.max(0, roundHalf(baseW + delta));
+                  return {
+                    ...r,
+                    sets: r.sets.map((st, sIdx) => {
+                      if (sIdx === targetSi || (quickSyncRest && sIdx > targetSi && !st.done)) {
+                        return { ...st, weightKg: nextW };
+                      }
+                      return st;
+                    })
+                  };
+                }));
+              };
+              return (
+                <View className="wk-quick-bar">
+                  <View className="wk-qb-top">
+                    <Text className="wk-qb-lbl">快捷调重（第 {targetSi + 1} 组）</Text>
+                    <Text className="wk-qb-sync" onClick={() => setQuickSyncRest((v) => !v)}>
+                      {quickSyncRest ? `☑ 同步到剩余 ${undoneCount} 组` : '☐ 仅调当前组'}
+                    </Text>
+                  </View>
+                  <View className="wk-qb-chips">
+                    {[-5, -2.5, 2.5, 5].map((d) => (
+                      <Text key={d} className="wk-qb-chip" onClick={() => applyQuick(d)}>
+                        {d > 0 ? `+${d}kg` : `${d}kg`}
+                      </Text>
+                    ))}
+                  </View>
+                </View>
+              );
+            })()}
             {/* 加一组:照最后一组的重量次数再来一次(见 addSet)。
                 计划里本来就有的组**不提供删除**:写了三组只做两组,少做的那组是信息
                 (那个重量的刺激没做完),留着不打勾就行 —— 它不会进统计(见 didSet),
@@ -1600,45 +1692,54 @@ export default function Workout() {
       })}
 
       {/* 本次感受(可选)— 折叠在完成按钮上方 */}
-      <View className="card wk-sn">
-        <View className="wk-sn-head" onClick={() => setNoteOpen((v) => !v)}>
-          <Text className="fs-mini text-secondary">
-            本次感受{sessionNote ? `:${sessionNote}` : '(睡得好不好、哪里别扭、器械够不够)'}
-          </Text>
-          <Text className="fs-mini text-secondary">{noteOpen ? '▴' : '▾'}</Text>
-        </View>
-        {noteOpen && (
-          <Textarea
-            className="wk-sn-input"
-            value={sessionNote}
-            maxlength={100}
-            placeholder="例:今天睡得少,卧推有点飘,下次稳住重量"
-            placeholderClass="wk-sn-ph"
-            onInput={(e) => setSessionNote(e.detail.value)}
-          />
-        )}
-      </View>
-
-      {/* 这次不算进步 — 伤后复出、带病练、状态很差的那一天 */}
-      <View className="card wk-np">
-        <View className="wk-np-row">
-          <View className="wk-np-copy">
-            <Text className="wk-np-title">这次不算进步</Text>
-            <Text className="fs-mini text-secondary">
-              伤后复出、状态很差时打开 —— 记录照留,但不拿它调下次的目标
-            </Text>
+      {rows.length > 0 && (
+        <>
+          {/* 底部常驻「＋ 添加动作」入口，自由开练与计划加练均可一键多选 */}
+          <View
+            className="wk-add-ex-btn"
+            onClick={() => {
+              setSwapAdd(true);
+              setSwap(rows.length - 1);
+              setSwapPid(rows[rows.length - 1]?.patternId || 'hpush');
+            }}
+          >
+            <Text className="wk-add-ex-btn__t">＋ 添加动作（可多选）</Text>
           </View>
-          <Switch checked={noProg} color={THEME.primary} onChange={(e) => setNoProg(e.detail.value)} />
-        </View>
-      </View>
 
-      <Button className="btn btn--primary btn--block wk-finish" loading={finishing} onClick={finish}>
-        完成训练
-      </Button>
-      <Text className="fs-mini text-secondary wk-foot">
-        重量为单只哑铃/壶铃重量;点每组右侧的圆点可记「还能再做几次」,动作吃力时随时下调,宁轻勿假。
-        负重动作建议先走一遍热身组再上正式重量,热身组不记入容量。
-      </Text>
+          <View className="card wk-sn">
+            <View className="wk-sn-head" onClick={() => setNoteOpen((v) => !v)}>
+              <Text className="fs-mini text-secondary">
+                {sessionNote ? `本次备注：${sessionNote}` : '添加本次训练备注'}
+              </Text>
+              <Text className="fs-mini text-secondary">{noteOpen ? '▴' : '▾'}</Text>
+            </View>
+            {noteOpen && (
+              <Textarea
+                className="wk-sn-input"
+                value={sessionNote}
+                maxlength={100}
+                placeholder="记录状态、感受或器械调整"
+                placeholderClass="wk-sn-ph"
+                onInput={(e) => setSessionNote(e.detail.value)}
+              />
+            )}
+          </View>
+
+          <View className="card wk-np">
+            <View className="wk-np-row">
+              <View className="wk-np-copy">
+                <Text className="wk-np-title">这次不算进步</Text>
+                <Text className="fs-mini text-secondary">仅保留本次记录，不调整下次目标</Text>
+              </View>
+              <Switch checked={noProg} color={THEME.primary} onChange={(e) => setNoProg(e.detail.value)} />
+            </View>
+          </View>
+
+          <Button className="btn btn--primary btn--block wk-finish" loading={finishing} onClick={finish}>
+            完成训练
+          </Button>
+        </>
+      )}
 
       {/* 专注模式 — 全屏大字,一次只盯一个动作 */}
       {focus != null && rows[focus] && (() => {
@@ -1725,7 +1826,7 @@ export default function Workout() {
 
             <View className="wk-focus-sets">
               {row.sets.map((s, si) => (
-                <View className={`wk-fset${s.done ? ' done' : ''}`} key={si}>
+                <View className={`wk-fset${s.done ? ' done' : ''}${si === curIdx && !s.done ? ' is-next' : ''}`} key={si}>
                   <Text className="wk-fset-no">{si + 1}</Text>
                   <View className="wk-fset-body">
                     {row.holdSec ? (() => {
@@ -1788,7 +1889,7 @@ export default function Workout() {
                     style={s.rir != null ? { background: effortColor(s.rir) ?? undefined } : undefined}
                     onClick={() => setRating({ ri: focus, si })}
                   >
-                    <Text className="wk-eff-t">{s.rir != null ? s.rir : '—'}</Text>
+                    <Text className="wk-eff-t">{s.rir != null ? `余${s.rir}` : '余力'}</Text>
                   </View>
                   <View className={`wk-fset-check${s.done ? ' on' : ''}`} onClick={() => onCheck(focus, si, row)}>
                     {s.done ? <Text className="wk-fset-tick">✓</Text> : <Text className="wk-fset-tick">○</Text>}
@@ -1805,13 +1906,13 @@ export default function Workout() {
                 className={`wk-focus-navbtn${focus === 0 ? ' off' : ''}`}
                 onClick={() => focus > 0 && setFocus(focus - 1)}
               >
-                ← 上一个
+                {focus > 0 ? `← ${rows[focus - 1]?.nameZh}` : '← 已是首个'}
               </Text>
               <Text
                 className={`wk-focus-navbtn${focus === rows.length - 1 ? ' off' : ''}`}
                 onClick={() => focus < rows.length - 1 && setFocus(focus + 1)}
               >
-                下一个 →
+                {focus < rows.length - 1 ? `${rows[focus + 1]?.nameZh} →` : '已是最后 →'}
               </Text>
             </View>
             </View>
@@ -1820,9 +1921,18 @@ export default function Workout() {
       })()}
 
       {/* 休息倒计时条(专注模式自带计时,这里不重复出现) */}
-      {rest && focus == null && (
+      {rest && focus == null && (() => {
+        const nextRow = rows[currentRi];
+        const nextSet = nextRow?.sets.find((s) => !s.done);
+        const nextHint = nextRow && nextSet
+          ? `下一组：${nextRow.nameZh} ${nextSet.weightKg != null ? `${nextSet.weightKg}kg × ` : ''}${nextRow.holdSec ? holdRangeText(nextRow.holdSec.min, nextRow.holdSec.max) : `${nextRow.sided ? sideRepsText(nextSet.reps) : nextSet.reps}次`}`
+          : null;
+        return (
         <View className={`wk-rest${rest.pausedAt != null ? ' is-paused' : ''}${rest.readyAt != null ? ' is-ready' : ''}`} catchMove>
-          <Text className="wk-rest-label">{rest.pausedAt != null ? '已暂停' : rest.readyAt != null ? '歇够了' : '休息中'}</Text>
+          <View className="wk-rest-top">
+            <Text className="wk-rest-label">{rest.pausedAt != null ? '已暂停' : rest.readyAt != null ? '歇够了' : '休息中'}</Text>
+            {nextHint && <Text className="wk-rest-next">{nextHint}</Text>}
+          </View>
           {/* 点数字改剩余 —— 和专注模式那块同一个选择器、同一档预设;歇够了之后点它是另起一段 */}
           <Picker
             mode="selector"
@@ -1851,7 +1961,8 @@ export default function Workout() {
             <Text className="wk-rest-op" onClick={() => setRest(null)}>{rest.readyAt != null ? '收掉' : '跳过'}</Text>
           </View>
         </View>
-      )}
+        );
+      })()}
 
       {/* 自感强度选择器 — 底部弹层 */}
       {rating && (
@@ -1949,69 +2060,28 @@ export default function Workout() {
         </>
       )}
 
-      {/* 选动作(本次训练):换个动作 / 加练一个动作 共用这一份界面 */}
+      {/* 全运动域统一动作挑选器（自由开练/加动作支持多选批量加入，换动作单选直换） */}
       {swap != null && plan && (swapAdd || rows[swap]) && (() => {
         const r = rows[swap];
         const adding = swapAdd;
-        // patternId 可能为空(「重复上次」或自由开练)→ 默认落到水平推,用户可再选模式
         const pid = swapPid || r?.patternId || 'hpush';
-        const pool = patternPool(plan.access, plan.level);
-        const pidList = Object.keys(PATTERNS).filter((x) => (pool[x]?.length ?? 0) > 0);
-        // 收藏优先、常练优先 —— 跟动作库/计划编辑器用同一个排序,三处手感一致
-        const list = sortedByFav(pool[pid] ?? [], favs, usage);
         return (
-          <>
-            <View className="wk-mask" onClick={closeSwap} catchMove />
-            <ScrollView scrollY className="wk-panel">
-            <View className="wk-panel__inner">
-              <View className="wk-panel-head">
-                <View className="wk-panel-title">
-                  <Text className="fs-h1">{adding ? (rows.length === 0 ? '挑一个动作开练' : '加练哪个动作?') : '换成哪个动作?'}</Text>
-                  <Text className="fs-mini text-secondary">
-                    {PATTERNS[pid]?.zhName} · {plan.id === 'free-session' ? '全器械动作池' : '按你计划里的器械条件筛'}
-                    {adding && rows.length > 0 ? ' · 排在当前这一块之后' : ''}
-                  </Text>
-                </View>
-                <Text className="wk-panel-close" onClick={closeSwap}>✕</Text>
-              </View>
-              <View className="wk-chips">
-                {pidList.map((x) => (
-                  <Text
-                    key={x}
-                    className={`wk-chip${x === pid ? ' on' : ''}`}
-                    onClick={() => setSwapPid(x)}
-                  >
-                    {PATTERNS[x].zhName}
-                  </Text>
-                ))}
-              </View>
-              <View className="wk-exlist">
-                {list.map((ex) => {
-                  // 只有「换」这一路才有「当前」可言;加练点中当前这个动作是有意义的
-                  // (今天再做一遍同一个动作是很正常的事),不该被禁掉
-                  const on = !adding && ex.id === r.exerciseId;
-                  return (
-                    <View
-                      className={`wk-ex-opt${on ? ' on' : ''}`}
-                      key={ex.id}
-                      onClick={() => (adding ? addTo(swap, pid, ex) : !on && swapTo(swap, pid, ex))}
-                    >
-                      <View className="wk-ex-opt-copy">
-                        <Text className="wk-ex-opt-name">{ex.nameZh}</Text>
-                        <Text className="fs-mini text-secondary">
-                          {EQUIPMENT_ZH[ex.equipment as keyof typeof EQUIPMENT_ZH] ?? ex.equipment}
-                          {' · '}
-                          {MUSCLE_ZH[ex.target as keyof typeof MUSCLE_ZH] ?? ex.target}
-                        </Text>
-                      </View>
-                      {on && <Text className="wk-ex-opt-tick">当前</Text>}
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          </ScrollView>
-          </>
+          <ExercisePickerSheet
+            open
+            title={adding ? (rows.length === 0 ? '选择动作开练' : '添加动作') : '替换动作'}
+            multi={adding}
+            activeIds={adding ? rows.map((x) => x.exerciseId) : (r ? [r.exerciseId] : [])}
+            onClose={closeSwap}
+            onPick={(ex) => {
+              if (!adding) {
+                if (r && ex.id !== r.exerciseId) swapTo(swap, pid, ex);
+                else closeSwap();
+              } else {
+                addTo(swap, pid, ex);
+              }
+            }}
+            onConfirmMulti={(list) => addMany(swap, pid, list)}
+          />
         );
       })()}
 
@@ -2146,7 +2216,15 @@ export default function Workout() {
               <View className="wk-stat"><Text className="wk-stat-v">{fmtSpan(durMin != null ? durMin * 60 : summary.sec)}</Text><Text className="wk-stat-k">时长</Text></View>
               <View className="wk-stat"><Text className="wk-stat-v">{summary.sets}</Text><Text className="wk-stat-k">总组数</Text></View>
               <View className="wk-stat"><Text className="wk-stat-v">{summary.reps}</Text><Text className="wk-stat-k">总次数</Text></View>
-              <View className="wk-stat"><Text className="wk-stat-v">{summary.volume >= 1000 ? `${(summary.volume / 1000).toFixed(1)}t` : summary.volume}</Text><Text className="wk-stat-k">容量kg</Text></View>
+              <View className="wk-stat">
+                <Text className="wk-stat-v">{summary.volume >= 1000 ? `${(summary.volume / 1000).toFixed(1)}t` : summary.volume}</Text>
+                <Text className="wk-stat-k">容量kg</Text>
+                {summary.prevVolumeDelta != null && summary.prevVolumeDelta !== 0 && (
+                  <Text className={`wk-stat-delta${summary.prevVolumeDelta > 0 ? ' up' : ''}`}>
+                    {summary.prevVolumeDelta > 0 ? `较上次 +${summary.prevVolumeDelta}kg` : `较上次 ${summary.prevVolumeDelta}kg`}
+                  </Text>
+                )}
+              </View>
               {/* 消耗 = 回写进账的那一笔,按这一场的平均强度分档估的(docs/09) */}
               {burnKcal != null && (
                 <View className="wk-stat"><Text className="wk-stat-v">{burnKcal}</Text><Text className="wk-stat-k">消耗kcal</Text></View>
@@ -2229,6 +2307,45 @@ export default function Workout() {
                 ))}
               </View>
             )}
+            {(() => {
+              const hitList = GROUP_ORDER
+                .map((g) => ({ g, sets: summary.muscleSets[g] ?? 0 }))
+                .filter((x) => x.sets > 0)
+                .sort((a, b) => b.sets - a.sets);
+              if (!hitList.length) return null;
+              const toneMap = {} as Record<MuscleGroup, MapTone>;
+              for (const g of GROUP_ORDER) {
+                const n = summary.muscleSets[g] ?? 0;
+                toneMap[g] = n >= 6 ? 'fresh' : n >= 3 ? 'low' : n > 0 ? 'ok' : 'none';
+              }
+              return (
+                <View className="wk-sheet-muscles">
+                  <View className="wk-sm-head">
+                    <Text className="wk-sm-title">本次刺激肌群分布</Text>
+                    <Text
+                      className="wk-sm-flip"
+                      onClick={() => setSumMapSide((s) => (s === 'front' ? 'back' : 'front'))}
+                    >
+                      {sumMapSide === 'front' ? '看背面 ⇄' : '看正面 ⇄'}
+                    </Text>
+                  </View>
+                  <View className="wk-sm-body">
+                    <View className="wk-sm-map">
+                      <BodyMap tone={toneMap} side={sumMapSide} />
+                    </View>
+                    <View className="wk-sm-list">
+                      {hitList.slice(0, 5).map((item, idx) => (
+                        <View className="wk-sm-row" key={item.g}>
+                          <View className={`wk-sm-dot${idx === 0 ? ' is-main' : ''}`} />
+                          <Text className="wk-sm-name">{GROUP_ZH[item.g]}</Text>
+                          <Text className="wk-sm-sets">{item.sets} 组</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                </View>
+              );
+            })()}
             {summary.notes.length > 0 && (
               <View className="wk-sheet-notes">
                 <Text className="fs-mini wk-sheet-notes-title">下次目标已更新</Text>

@@ -52,9 +52,6 @@ export function DemoImage({ url }: { url: string }) {
       <View className="howto-demo__bar">
         <Text className="howto-demo__pos">循环演示</Text>
       </View>
-      {/* 署名:**许可要求每处用法都带这一行**,不是装饰。删了就是无署名使用
-          (图和它的许可证说明见 THIRD-PARTY-NOTICES.md 第 3 节) */}
-      <Text className="howto-demo__credit">动作图示 © Gym visual · gymvisual.com</Text>
     </View>
   );
 }

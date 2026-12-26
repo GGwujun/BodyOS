@@ -153,26 +153,12 @@ export default function KitPage() {
 
   return (
     <Screen className="kit-page">
-      <View className="card kt-intro">
-        <Text className="fs-h1">我的器材</Text>
-        <Text className="fs-caption">
-          训练计划只说「卧推 60kg」,可站到杠铃前你还得算每边挂几片。这一页只做两件事:
-          ①把计划里的重量翻译成「每边 25 + 5」,加重建议也只落在你有的片上;
-          ②勾一下你有的器械,排计划时按它挑动作。
-          三项都可以不填 —— 不填就按健身房标准配置算,计划照常能用。
-        </Text>
-      </View>
-
       {/* ===== 几套器材 ===== */}
       <View className="card kt-block">
         <View className="kt-head">
-          <Text className="fs-h1">我的几套器材</Text>
+          <Text className="fs-h1">器材方案</Text>
           <Text className="kt-legend">健身房 / 家里 / 出差</Text>
         </View>
-        <Text className="fs-mini text-secondary kt-note">
-          下面几张卡记的是「{profName(cur)}」这一套。换个地方练就切一套,回来再切回去 ——
-          不用每次重登记。新建的那套是照现在这套复制的一份,改掉不一样的地方更快。
-        </Text>
         <View className="kt-profs">
           {profs.map((p) => {
             const on = p.id === cur;
@@ -192,9 +178,6 @@ export default function KitPage() {
           <Text className="kt-quick-btn" onClick={renameCur}>改名</Text>
           {profs.length > 1 && <Text className="kt-quick-btn" onClick={removeCur}>删掉这套</Text>}
         </View>
-        <Text className="fs-mini text-secondary kt-note">
-          几套都在这一份设置里,跟着同步与备份走 —— 换设备拉一次就都回来了。
-        </Text>
       </View>
 
       {/* ===== 配片计算器 ===== */}
@@ -233,11 +216,11 @@ export default function KitPage() {
             </Text>
             {load.missing > 0.001 ? (
               <Text className="kt-result-warn">
-                还差 {kg(load.missing)}kg{ownsOwnPlates ? ' —— 你登记的那些片凑不出这个重量' : ' —— 标准配置也凑不出来'}
+                还差 {kg(load.missing)}kg，当前杠铃片凑不出该重量
               </Text>
             ) : (
               <Text className="fs-mini text-secondary kt-result-sub">
-                也就是 {bar > 0 ? `${bar}kg 杆 + ` : ''}两侧各这一串
+                {bar > 0 ? `${bar}kg 杆 + ` : ''}两侧各挂以上配片
               </Text>
             )}
           </View>
@@ -258,8 +241,8 @@ export default function KitPage() {
         </View>
         <Text className="fs-mini text-secondary kt-note">
           {ownsOwnPlates
-            ? `按你登记的算,全挂满约 ${kg(barTotal)}kg(两边的总片重)。`
-            : '还没登记,现在按健身房标准配置算:每种 6 对。改一下下面的数就按你的来。'}
+            ? `满载片重 ${kg(barTotal)}kg`
+            : '当前按健身房标准配置计算'}
         </Text>
         {PLATE_SIZES.map((w) => {
           const n = inv.find((p) => p.w === w)?.n ?? 0;
@@ -286,8 +269,7 @@ export default function KitPage() {
           <Text className="kt-legend">你那根杆多重</Text>
         </View>
         <Text className="fs-mini text-secondary kt-note">
-          杆重是配片的起点:60kg 挂在 20kg 杆上是每边 20,挂在 10kg 曲杆上是每边 25。
-          史密斯机的车厢有配重抵消时填 0,那它就不算起始重量。
+          配片自动扣除杆重，史密斯配重抵消填 0
         </Text>
         {Object.keys(BAR_DEFAULT_KG).map((eq) => {
           const own = kit.bars?.[eq];
@@ -317,8 +299,7 @@ export default function KitPage() {
           </Text>
         </View>
         <Text className="fs-mini text-secondary kt-note">
-          点一下选中你有的档位(单个哑铃的重量)。选过之后,训练时按「＋ / −」会跳到你真有的下一个重量,
-          而不是数学上等距的那个 —— 手里只有 10 和 14,就不该让你对着 12 发呆。
+          点选单只哑铃重量，训练调重自动匹配你的档位
         </Text>
         <View className="kt-bells">
           {DUMBBELL_PRESETS.map((w) => {

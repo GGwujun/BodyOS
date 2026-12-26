@@ -4,6 +4,20 @@
 
 ---
 
+## v1.6.0（2026-12-26 · 运动训练域深度体验重塑 + 全站「去 AI 味」与底栏对齐 + 线上 400 修复）
+
+- **基线版本**：基于 `v1.5.0`（Commit `ae91174`）合入 `v1.5.1` 运动总台与计划总览改版后增量演进
+- **设计档案目录**：[docs/releases/v1.6.0/](file:///e:/gwj/BodyOS/docs/releases/v1.6.0/)（含 [v1.5.1 运动重构画板](file:///e:/gwj/BodyOS/docs/releases/v1.5.1/training-redesign.html)）
+  - 运动训练域规划：[01-运动训练域UI交互与功能规划.md](file:///e:/gwj/BodyOS/docs/releases/v1.6.0/01-运动训练域UI交互与功能规划.md)
+  - Batch 1 增量画板：[ui-diff-batch1.html](file:///e:/gwj/BodyOS/docs/releases/v1.6.0/ui-diff-batch1.html)（预览图：[ui-diff-batch1-preview.png](file:///e:/gwj/BodyOS/docs/releases/v1.6.0/ui-diff-batch1-preview.png)）
+- **核心迭代范围**：
+  - **线上 Bug 修复**：修复老版本 iOS / 微信 SDK（`2.28.1`）下 `parseDay()` 解析 `YYYY-MM-DDT00:00:00` 产生 `NaN-NaN-NaN` 导致 `GET /food-logs` 报 400 的问题（改用数值构造 `new Date(y, m - 1, d)`，同步收口 `reminder.ts` 与 `training-progress.ts`）。
+  - **Batch 1 · 力量训练中（`workout`）与完课战报**：当前负重动作新增 `-5 / -2.5 / +2.5 / +5 kg` 快捷调重条与「同步剩余未做组」；折叠动作单行透出最高重量与估 1RM；悬浮休息条预告下一组目标；大字专注模式显性「余力」与动作名快切；完课战报新增容量对比差值与真实 `BodyMap.tsx` 正/背面刺激肌群分布图。
+  - **Batch 2 · GPS 实时有氧（`live`）与历史轨迹复盘（`exercise`）**：新增运动 > 15s 防误触长按 1.2s 结束（充能进度条 + 震动）、GPS 信号胶囊、跑步机收尾里程快选；历史轨迹升级为配速色带折线（快绿 / 均蓝 / 慢橙）与每公里配速横向柱状图。
+  - **Batch 3 & 4 · 计划负荷平衡 + 全站去 AI 味 + 视觉对齐**：`plan-build` 新增实时「本周肌群负荷平衡条」；`muscles` 顶部新增恢复摘要条；`weekly-report` 升级为 7 日热量柱图 + 体重曲线 + 单张紧凑要点卡；全站 13 个页面（`plan-share` / `share` / `reminder` / `sync` / `backup` / `kit` / `muscles` / `stats` / `ex-new` / `profile` / `tools` / `assessment`）全面清除 AI 说明书式长文与 3 处图库来源备注；统一 `library` 顶部控件行高圆角，并将二级页底栏 `PageNavigation` 与微信原生 `tabBar` 像素级对齐（文案改为「运动」、高 `50px`、图标 `24px`）。
+
+---
+
 ## v1.5.0（2026-12-13 · 开发完成待发版 · 运动与训练体验专项升级 + 解除冷启动拦截）
 
 - **基线版本**：基于 `v1.4.0`（Commit `01fab1b`）增量演进，五大主 Tab 与首页「左环右数」布局锁定不变

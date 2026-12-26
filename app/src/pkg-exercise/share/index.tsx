@@ -127,17 +127,10 @@ export default function SharePage() {
 
   return (
     <Screen className="sh-page">
-      <View className="card sh-head">
-        <Text className="fs-h1">训练分享卡</Text>
-        <Text className="fs-caption">
-          这就是要发出去的那张图。存到相册后可以自己发,也可以直接发给朋友。
-        </Text>
-      </View>
-
       <View className="card sh-stage">
         {/* 画布按 2:3 显示,导出的是 1200×1800 */}
         <Canvas type="2d" id="share-card" className="sh-canvas" />
-        {!tmp && <Text className="fs-mini text-secondary sh-hint">图片生成中…</Text>}
+        {!tmp && <Text className="fs-mini text-secondary sh-hint">战报生成中…</Text>}
       </View>
 
       {prText ? <Text className="fs-mini sh-pr">{prText}</Text> : null}
@@ -148,12 +141,7 @@ export default function SharePage() {
       </View>
 
       <Button className="btn btn--secondary btn--block sh-copy" onClick={copyWorkoutText}>复制文字版</Button>
-
-      <View className="card sh-note">
-        <Text className="fs-mini sh-note-line">· 图上只有这次训练的数据,没有照片、没有体重。</Text>
-        <Text className="fs-mini sh-note-line">· 「复制文字版」出来的是一段纯文字:发给教练之后他能在后面添两句,也能直接贴进表格。</Text>
-        <Text className="fs-mini sh-note-line">· 想换一次分享:去计划页的历史记录里点「分享这次训练」。</Text>
-      </View>
+      <Text className="fs-mini text-secondary sh-privacy">仅含本次训练数据，不含体重与隐私信息</Text>
     </Screen>
   );
 }

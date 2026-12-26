@@ -1,223 +1,295 @@
 @import '../../styles/variables.scss';
 
-/* ============ 探索肌肉(分包) ============
-   动作库的「按肌肉看」落到这一页:选一块肌肉,列出练得到它的动作。
-   **不读训练日志、不读计划** —— 这一页回答的是「有什么动作」,
-   和「我这周练了多少」是两件事。 */
+/* ============ 按肌肉找动作 (v1.5.1 精致重构) ============ */
 .me-page {
   background: $color-bg;
-  gap: 12px;
+  gap: 10px;
   padding-bottom: 30px;
 
-  .me-intro { display: flex; flex-direction: column; gap: 5px; }
-  .me-intro .fs-mini { line-height: 1.7; }
+  /* 顶部双模式胶囊切换 */
+  .me-mode-seg {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+  }
+  .me-mode-item {
+    height: 32px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &.is-on {
+      background: $color-bg-card;
+      box-shadow: 0 2px 6px rgba(14, 42, 30, 0.08);
+    }
+  }
+  .me-mode-t {
+    font-size: 12px;
+    font-weight: $fw-bold;
+    color: $color-text-secondary;
+  }
+  .me-mode-item.is-on .me-mode-t {
+    color: $color-primary-dark;
+  }
 
-  /* ===== 身体图 + 肌群 ===== */
-  .me-map { display: flex; flex-direction: column; gap: 10px; }
-  .me-map-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .me-clear { font-size: $fs-mini; font-weight: $fw-medium; color: $color-primary-dark; }
-
+  /* 正背面解剖图卡片 */
+  .me-map {
+    padding: 12px 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
   .me-map-row {
     display: flex;
     justify-content: center;
     gap: 18px;
-    padding: 2px 0 4px;
-    /* 比统计页那张大一点:这一页身体图是主入口,不是配角 */
-    .bm-figure { width: 138px; height: 220px; }
+    padding: 2px 0;
+    .bm-figure { width: 132px; height: 208px; }
   }
 
-  /* 横向滚动:七个肌群 + 数字,放不下就滑,不折成两行把图往下顶 */
   .me-scroll { width: 100%; white-space: nowrap; }
-  .me-chip-row { display: inline-flex; gap: 8px; padding: 2px 0; }
-
+  .me-chip-row { display: inline-flex; gap: 7px; padding: 1px 0; }
   .me-chip {
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 36px;
-    padding: 0 14px;
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px;
     border-radius: $radius-pill;
     background: $color-bg-soft;
-    border: 1px solid $color-border;
-
+    border: 1px solid transparent;
     &.is-on {
-      background: $color-primary;
-      border-color: $color-primary;
-      .me-chip-name, .me-chip-count { color: $color-text-inverse; }
+      background: $color-text-primary;
+      border-color: $color-text-primary;
+      .me-chip-name,
+      .me-chip-count { color: $color-bg-card; }
     }
   }
-  .me-chip-name { font-size: $fs-mini; font-weight: $fw-medium; color: $color-text-primary; }
-  .me-chip-count { font-size: $fs-nano; color: $color-text-secondary; }
+  .me-chip-name { font-size: 12px; font-weight: $fw-bold; color: $color-text-primary; }
+  .me-chip-count { font-size: 11px; color: $color-text-tertiary; font-variant-numeric: tabular-nums; }
 
-  .me-tip { line-height: 1.6; }
-
-  /* ===== 选完之后的列表 ===== */
+  /* 结果头 + 只看主练 */
   .me-head {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: 8px;
     padding: 2px 2px 0;
   }
-  .me-count { display: block; margin-top: 2px; }
+  .me-head-l {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .me-head-title {
+    font-size: 15px;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+  .me-head-count {
+    font-size: 12px;
+    color: $color-text-tertiary;
+    font-variant-numeric: tabular-nums;
+  }
+  .me-primary-toggle {
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    background: $color-bg-card;
+    border: 1px solid $color-border;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: $color-text-secondary;
+    &.is-on {
+      background: $color-primary-bg;
+      border-color: $color-primary-border;
+      color: $color-primary-dark;
+    }
+  }
 
+  /* 精致紧凑搜索栏 */
   .me-search {
     position: relative;
     display: flex;
     align-items: center;
-    height: 44px;
-    border-radius: $radius-pill;
+    height: 38px;
+    border-radius: 12px;
     background: $color-bg-card;
     border: 1px solid $color-border;
   }
   .me-search-input {
     width: 100%;
-    height: 38px;
-    padding: 0 42px 0 15px;
-    font-size: $fs-mini;
+    height: 36px;
+    padding: 0 36px 0 13px;
+    font-size: 12px;
+    color: $color-text-primary;
   }
   .me-search-ph { color: $color-text-tertiary; }
   .me-search-clear {
     position: absolute;
-    right: 14px;
+    right: 12px;
     top: 0;
     bottom: 0;
     display: flex;
     align-items: center;
-    font-size: $fs-mini;
-    color: $color-text-secondary;
+    font-size: 12px;
+    color: $color-text-tertiary;
   }
 
+  /* 器械筛选胶囊（精致 30px 高度） */
   .me-scroll--filters { margin-top: -2px; }
-  .me-filter-row { display: inline-flex; gap: 8px; padding: 2px 0; }
+  .me-filter-row { display: inline-flex; gap: 6px; padding: 2px 0; }
   .me-filter-chip {
     flex: none;
-    height: 40px;
-    line-height: 38px;
-    padding: 0 16px;
+    height: 30px;
+    line-height: 28px;
+    padding: 0 12px;
     border-radius: $radius-pill;
-    font-size: $fs-mini;
+    font-size: 11px;
+    font-weight: $fw-bold;
     color: $color-text-secondary;
-    background: $color-bg-soft;
-    border: 1px solid transparent;
-
+    background: $color-bg-card;
+    border: 1px solid $color-border;
     &.is-on {
-      color: $color-primary-dark;
-      font-weight: $fw-bold;
-      background: $color-primary-bg;
-      border-color: $color-primary-light;
+      color: #ffffff;
+      background: $color-primary;
+      border-color: $color-primary;
     }
   }
 
-  .me-list { padding-top: 2px; padding-bottom: 4px; }
+  /* 精致动作列表 */
+  .me-list {
+    padding: 2px 12px 4px;
+  }
   .me-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 11px 0;
-
+    padding: 10px 0;
     & + .me-row { border-top: 1px solid $color-divider; }
-    &:active { opacity: .72; }
+    &:active { opacity: 0.72; }
   }
   .me-row-thumb {
     flex: none;
     width: 52px;
     height: 52px;
-    border-radius: $radius-md;
-    background: $color-bg-soft;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid $color-divider;
   }
   .me-row-thumb--none {
+    background: $color-bg-soft;
     display: flex;
     align-items: center;
     justify-content: center;
     color: $color-text-tertiary;
   }
-  .me-row-thumb-t { font-size: $fs-h1; line-height: 1; }
-  .me-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-  .me-row-main { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .me-row-name { font-size: $fs-medium; font-weight: $fw-bold; line-height: 1.35; color: $color-text-primary; }
-  .me-tag {
-    padding: 1px 7px;
-    border-radius: $radius-pill;
-    font-size: $fs-nano;
-    line-height: 1.5;
-    color: $color-text-secondary;
-    background: $color-bg-soft;
-
-    &.is-primary { color: $color-primary-dark; background: $color-primary-bg; }
+  .me-row-thumb-t { font-size: 18px; line-height: 1; }
+  .me-row-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
   }
-  .me-row-sub { font-size: $fs-mini; line-height: 1.5; color: $color-text-secondary; }
-  .me-plan {
-    flex: none;
-    height: 40px;
-    padding: 0 14px;
+  .me-row-main {
     display: flex;
     align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .me-row-name {
+    font-size: 13px;
+    font-weight: $fw-bold;
+    line-height: 1.3;
+    color: $color-text-primary;
+  }
+  .me-tag {
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: $fw-medium;
+    color: $color-text-secondary;
+    background: $color-bg-soft;
+    &.is-primary {
+      color: $color-primary-dark;
+      background: $color-primary-bg;
+      font-weight: $fw-bold;
+    }
+  }
+  .me-row-sub {
+    font-size: 11px;
+    color: $color-text-tertiary;
+  }
+  .me-plan {
+    flex: none;
+    height: 28px;
+    line-height: 26px;
+    padding: 0 10px;
     border-radius: $radius-pill;
-    font-size: $fs-mini;
+    font-size: 11px;
     font-weight: $fw-bold;
     color: $color-primary-dark;
     background: $color-primary-bg;
-    border: 1px solid $color-primary-light;
+    border: 1px solid $color-primary-border;
   }
 
-  .me-none { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 12px; text-align: center; }
-  .me-none-title { font-size: $fs-medium; font-weight: $fw-bold; }
-  .me-fuzzy { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; }
+  .me-none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 24px 12px;
+    text-align: center;
+  }
+  .me-none-title { font-size: 13px; font-weight: $fw-bold; color: $color-text-primary; }
+  .me-none-sub { font-size: 11px; color: $color-text-tertiary; }
+  .me-fuzzy {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
   .me-fuzzy-chip {
-    padding: 11px 12px;
+    padding: 5px 10px;
     border-radius: $radius-pill;
-    font-size: $fs-mini;
+    font-size: 11px;
+    font-weight: $fw-bold;
     color: $color-primary-dark;
     background: $color-primary-bg;
   }
 
   .me-more {
     display: block;
-    padding: 14px 0 6px;
+    padding: 12px 0 6px;
     text-align: center;
-    font-size: $fs-mini;
-    font-weight: $fw-medium;
+    font-size: 12px;
+    font-weight: $fw-bold;
     color: $color-primary-dark;
   }
-
-  .me-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 28px 20px;
+  .me-credit {
+    padding: 2px 4px 8px;
+    font-size: 11px;
+    color: $color-text-tertiary;
     text-align: center;
   }
-  .me-empty-icon { width: 46px; height: 46px; display: block; }
-
-  .me-foot { line-height: 1.7; padding: 0 4px; }
-  .me-credit { padding: 2px 4px 8px; font-size: $fs-nano; color: $color-text-secondary; }
 }
 
-/* V1.0 双模式顶栏切换 */
-.me-page {
-  .me-mode-seg {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 4px;
-    padding: 3px;
-    border-radius: $radius-md;
-    background: $color-bg-soft;
-    border: 1px solid $color-border;
-  }
-  .me-mode-item {
-    padding: 8px 0;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    &.is-on {
-      background: $color-bg-card;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+@media (prefers-color-scheme: dark) {
+  .me-page {
+    .me-mode-item.is-on,
+    .me-chip.is-on,
+    .me-filter-chip.is-on {
+      background: #35e0a1;
+      border-color: #35e0a1;
+      color: #052619;
+      .me-mode-t,
+      .me-chip-name,
+      .me-chip-count { color: #052619; }
     }
   }
-  .me-mode-t { font-size: 13px; color: $color-text-secondary; }
-  .me-mode-item.is-on .me-mode-t { color: $color-primary-dark; font-weight: $fw-bold; }
 }

@@ -15,7 +15,25 @@
 .wk-page {
   background: $color-bg;
   gap: 12px;
-  padding-bottom: 96px; /* 给底部完成按钮留位 */
+  padding-bottom: calc(96px + env(safe-area-inset-bottom)); /* 给底部完成按钮留位 */
+
+  &.is-resting {
+    padding-bottom: calc(172px + env(safe-area-inset-bottom)); /* 休息倒计时条激活时防止遮挡底部按钮 */
+  }
+
+  /* 吸顶指挥条：无论滑到第几个动作，时间、总组数与大字专注随时触手可及 */
+  .wk-sticky-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    margin: -12px -16px 0;
+    padding: 10px 16px 6px;
+    background: $color-bg;
+    border-bottom: 1px solid $color-divider;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
 
   /* 顶部进度 */
   .wk-top {
@@ -24,8 +42,22 @@
     justify-content: space-between;
     gap: 10px;
   }
-  .wk-top-copy { display: flex; flex-direction: column; gap: 2px; }
-  .wk-title { font-size: $fs-h1; font-weight: $fw-bold; color: $color-text-primary; }
+  .wk-top-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .wk-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .wk-title { font-size: $fs-h1; font-weight: $fw-bold; color: $color-text-primary; line-height: 1.2; }
+  .wk-focus-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wk-clock-sub { display: flex; align-items: center; gap: 6px; }
+  .wk-clock-sets { font-variant-numeric: tabular-nums; }
+  .wk-focus-pill {
+    padding: 3px 9px;
+    border-radius: $radius-pill;
+    background: $color-primary-bg;
+    border: 1px solid $color-primary-border;
+    font-size: $fs-nano;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+    &:active { opacity: 0.78; }
+  }
   /* 恢复提醒:今天要练的部位还没缓过来 */
   .wk-warn {
     display: block;
@@ -49,12 +81,18 @@
     background: $color-primary-bg;
   }
   .wk-clock { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-  .wk-clock-time { font-size: $fs-h1; font-weight: $fw-bold; color: $color-primary-dark; font-variant-numeric: tabular-nums; }
+  .wk-clock-time {
+    font-size: 24px;
+    font-weight: $fw-bold;
+    letter-spacing: -0.02em;
+    color: $color-text-primary;
+    font-variant-numeric: tabular-nums;
+  }
 
   .wk-progress {
-    height: 8px;
+    height: 6px;
     border-radius: $radius-pill;
-    background: $color-fill;
+    background: $color-bg-soft;
     overflow: hidden;
   }
   .wk-progress-fill {
@@ -103,13 +141,13 @@
   /* 动作卡 */
   .wk-ex { display: flex; flex-direction: column; gap: 2px; }
 
-  /* 正在练的这一个 —— 浅底 + 主色描边(和计划页今天那一套同一套做法:
-     同一种意思在两地得是同一种长相)。只描边不浮起来 —— 这一屏卡片本来就多 */
+  /* 正在练的动作卡：保持纯净瓷白底 + 柔和浮影 + 左侧深林绿状态竖条，彻底去掉整卡糊绿 */
   .wk-ex--now {
-    background: $color-primary-bg;
-    border-color: $color-primary-light;
+    background: $color-bg-card;
+    border-left: 3.5px solid $color-primary;
+    box-shadow: 0 8px 22px -12px rgba(14, 52, 38, 0.16), 0 1px 3px rgba(14, 52, 38, 0.05);
   }
-  .wk-ex--now .wk-ex-name { color: $color-primary-dark; }
+  .wk-ex--now .wk-ex-name { color: $color-text-primary; }
 
   /* 练完的动作折成一行(见 doneOpen):留一点点淡,和「还没练」的动作区分开 */
   .wk-ex--fold {
@@ -247,17 +285,30 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 组行 */
+  /* 组行：三态区分（当前下一组聚焦白卡 + 深绿描边 / 已完成柔和浅绿 / 后续低干扰浅灰） */
   .wk-set {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 9px 0;
-    border-bottom: 1px solid $color-divider;
+    padding: 10px 10px;
+    margin-bottom: 6px;
+    border-radius: 13px;
+    background: $color-bg-soft;
+    border: 1.5px solid transparent;
 
-    &:last-of-type { border-bottom: none; }
-    &.done .wk-set-no { color: $color-text-tertiary; text-decoration: line-through; }
+    &:last-of-type { margin-bottom: 4px; }
+    &.is-next {
+      background: $color-bg-card;
+      border-color: $color-primary;
+      box-shadow: 0 6px 16px -10px rgba(14, 122, 93, 0.28);
+      .wk-set-no { color: $color-primary-dark; font-weight: $fw-bold; }
+    }
+    &.done {
+      background: $color-primary-bg;
+      border-color: $color-primary-border;
+      .wk-set-no { color: $color-primary-dark; font-weight: $fw-bold; }
+    }
   }
   /* 组型说明 — 占满整行,左侧与动作名对齐(勾 26 + 间距 6 + 组号 14) */
   .wk-set-note {
@@ -278,28 +329,30 @@
     color: $color-text-secondary;
     text-decoration: underline;
   }
-  /* 「＋ 加一组」— 紧跟在最后一组下面(刚打完勾的那一组旁边就是它,不用回上面找)。
-     比补录页那个同名入口(#le-addset)大一圈:这一下是站在器械旁边、手上有粉的时候点的,
-     13px 字 + 上下各 6px 的内边距才按得住 */
+  /* 「＋ 加一组」：虚线居中按钮条，站在器械旁单手好点 */
   .wk-addset {
-    display: block;
-    margin-top: 2px;
-    padding: 6px 0 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    margin-top: 6px;
+    border-radius: 10px;
+    border: 1px dashed $color-primary-border;
+    background: $color-bg-card;
     font-size: $fs-small;
-    color: $color-info;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
 
-    &:active { opacity: 0.6; }
+    &:active { opacity: 0.7; }
   }
 
-  /* 26px 的圆是「这一组打完了」的唯一入口,训练时手上有粉、有汗,按不住。
-     视觉尺寸不动(它就是该长 26),命中区外扩到 44×44 ——
-     外扩吃掉的是这一行自己的上下内边距(9px)和右边的组号,不会盖到上下一组的勾上 */
+  /* 组完成勾选：30×30 圆角方块，命中区外扩，单手盲按不费力 */
   .wk-check {
     position: relative;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 2px solid $color-border-strong;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1.5px solid $color-border-strong;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -399,28 +452,30 @@
   .wk-fhold-over { font-size: $fs-small; font-weight: $fw-bold; color: $color-primary; }
   .wk-fhold-hint { font-size: $fs-mini; color: $color-text-secondary; }
 
-  /* 自感强度徽标(RIR) — 未评为中性灰,已评按档位着色 */
-  /* 自感强度徽标:和打勾同理,30px 太小,命中区补到 44 */
+  /* 自感强度徽标(RIR) — 显性胶囊「余力 / 余2」，命中区外扩至 >= 44px */
   .wk-eff {
     position: relative;
-    width: 30px;
+    min-width: 34px;
     height: 30px;
-    border-radius: 50%;
+    padding: 0 6px;
+    border-radius: $radius-pill;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: $color-fill;
+    background: $color-bg-card;
     border: 1px solid $color-border;
+    box-sizing: border-box;
 
     &.rated { border-color: transparent; }
   }
   .wk-eff::after { content: ''; position: absolute; inset: -7px; }
   .wk-eff-t {
-    font-size: $fs-small;
+    font-size: $fs-nano;
     font-weight: $fw-bold;
     color: $color-text-tertiary;
     line-height: 1;
+    font-variant-numeric: tabular-nums;
   }
   .wk-eff.rated .wk-eff-t { color: $color-text-inverse; }
 
@@ -460,70 +515,91 @@
   .wk-np-copy { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .wk-np-title { font-size: $fs-medium; font-weight: $fw-medium; color: $color-text-primary; }
 
+  .wk-add-ex-btn {
+    height: 44px;
+    border-radius: 14px;
+    border: 1.5px dashed $color-border-strong;
+    background: $color-bg-card;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &:active { opacity: 0.72; }
+  }
+  .wk-add-ex-btn__t {
+    font-size: 13px;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+
   .wk-finish { margin-top: 2px; }
   .wk-foot { display: block; text-align: center; line-height: 1.7; }
 }
 
-/* ============ 休息倒计时条(fixed,页面类作用域外) ============ */
+/* ============ 休息倒计时条(fixed 贴底深墨绿操控条，修复原 62px 悬空缝隙) ============ */
 .wk-rest {
   position: fixed;
-  left: $safe-margin;
-  right: $safe-margin;
-  /* 让开常驻底部导航(PageNavigation:62px + 安全区)。两边都是 fixed 且同 z-index,
-     它在 DOM 里更靠后 —— 于是白底导航盖上来,被盖住的正好是「暂停 / +15s / 跳过」
-     那一整行,休息时最要按的三个键。光抬 z-index 不够,还得往上挪出它的高度。 */
-  bottom: calc(74px + env(safe-area-inset-bottom));
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
   z-index: 120;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 14px 16px;
-  background: $color-bg-card;
-  border-radius: $radius-card;
-  box-shadow: $shadow-elevated;
+  gap: 8px;
+  padding: 13px 16px;
+  background: #102920;
+  border: 1px solid rgba(53, 224, 161, 0.28);
+  border-radius: 18px;
+  box-shadow: 0 14px 28px -12px rgba(7, 25, 18, 0.55);
 
-  .wk-rest-label { font-size: $fs-mini; color: $color-text-secondary; text-align: center; }
+  .wk-rest-label { font-size: 11px; color: #8de7c3; font-weight: $fw-bold; text-align: center; }
   .wk-rest-time {
-    font-size: $fs-display;
+    font-size: 28px;
     font-weight: $fw-bold;
-    color: $color-primary-dark;
+    color: #ffffff;
     text-align: center;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
   .wk-rest-bar {
-    height: 5px;
+    height: 4px;
     border-radius: $radius-pill;
-    background: $color-fill;
+    background: rgba(255, 255, 255, 0.14);
     overflow: hidden;
   }
   .wk-rest-fill {
     height: 100%;
     border-radius: $radius-pill;
-    background: $color-primary-gradient;
+    background: #35e0a1;
     transition: width 0.95s linear;
   }
   .wk-rest-ops {
     display: flex;
     justify-content: center;
-    gap: 16px;
+    gap: 10px;
   }
-  /* 休息条上那几个键(暂停 / −15s / +15s / 跳过):以前只有字那么大的命中区,
-     而它们是「歇着的这几十秒里唯一会按的东西」*/
   .wk-rest-op {
-    display: flex; align-items: center;
-    min-height: 44px; padding: 0 14px;
-    font-size: $fs-small; color: $color-info; font-weight: $fw-medium;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: $radius-pill;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 12px;
+    color: #ffffff;
+    font-weight: $fw-bold;
+    &:last-child {
+      background: #35e0a1;
+      color: #052619;
+    }
   }
-  /* 暂停:数字和进度条一起褪成灰。它们本来就不动了,继续用「正在走」的绿色
-     会让人以为表卡住了 —— 一眼要能分出「在歇」和「停着」 */
-  &.is-paused .wk-rest-label { color: $color-info; }
-  &.is-paused .wk-rest-time { color: $color-text-secondary; }
-  &.is-paused .wk-rest-fill { background: $color-text-tertiary; transition: none; }
-  /* 歇够了:整条换成主题色 —— 「该开始了」是全场唯一一件要他做的事,值得亮一点 */
-  &.is-ready .wk-rest-label { color: $color-primary-dark; font-weight: $fw-bold; }
-  &.is-ready .wk-rest-time { color: $color-primary-dark; font-weight: $fw-bold; }
-  &.is-ready .wk-rest-fill { background: $color-primary; transition: none; }
+  &.is-paused .wk-rest-label { color: #a0b5aa; }
+  &.is-paused .wk-rest-time { color: #a0b5aa; }
+  &.is-paused .wk-rest-fill { background: #6d8277; transition: none; }
+  &.is-ready .wk-rest-label { color: #35e0a1; font-weight: $fw-bold; }
+  &.is-ready .wk-rest-time { color: #35e0a1; font-weight: $fw-bold; }
+  &.is-ready .wk-rest-fill { background: #35e0a1; transition: none; }
 }
 
 /* ============ 完成汇总弹层(fixed,页面类作用域外) ============ */
@@ -707,7 +783,7 @@
 .wk-focus {
   position: fixed;
   left: 0; top: 0; right: 0; bottom: 0;
-  z-index: 120;
+  z-index: 125;
   box-sizing: border-box;
   padding: calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   background: $color-bg;
@@ -755,30 +831,52 @@
   .wk-focus-ss-now { font-size: $fs-mini; font-weight: $fw-medium; color: $color-info; }
   .wk-focus-ss-next { font-size: $fs-mini; font-weight: $fw-medium; color: $color-primary-dark; }
 
-  /* 专注模式的大号休息计时 */
+  /* 专注模式的大号休息计时（深墨绿高对比仪表盘，与底部休息条统一，彻底修复白字白底 Bug） */
   .wk-focus-rest {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 16px;
-    background: $color-bg-card;
+    gap: 6px;
+    padding: 18px 16px;
+    background: linear-gradient(145deg, #123328 0%, #0c2019 100%);
+    border: 1px solid rgba(53, 224, 161, 0.28);
     border-radius: $radius-card;
-    box-shadow: $shadow-card;
+    box-shadow: 0 14px 28px -14px rgba(7, 25, 18, 0.45);
   }
   .wk-focus-rest-t {
     font-size: $fs-mega;
     font-weight: $fw-bold;
-    color: $color-primary-dark;
+    color: #ffffff;
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
   }
-  .wk-focus-rest-k { text-align: center; }
-  .wk-focus-rest-ops { display: flex; justify-content: center; gap: 16px; padding-top: 4px; }
-  /* 同上:专注模式这一屏只有这个计时在动,停了就得看得出来 */
-  .wk-focus-rest.is-paused .wk-focus-rest-t { color: $color-text-secondary; }
-  .wk-focus-rest.is-ready .wk-focus-rest-t { color: $color-primary-dark; }
-  .wk-focus-rest.is-ready .wk-focus-rest-k { color: $color-primary-dark; }
+  .wk-focus-rest-k { text-align: center; color: #a7d8c3; }
+  .wk-focus-rest-ops {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 6px;
+  }
+  .wk-focus-rest .wk-rest-op {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: $radius-pill;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: #ffffff;
+    &:last-child {
+      background: #35e0a1;
+      color: #052619;
+    }
+  }
+  .wk-focus-rest.is-paused .wk-focus-rest-t { color: #9eb5aa; }
+  .wk-focus-rest.is-ready .wk-focus-rest-t { color: #35e0a1; }
+  .wk-focus-rest.is-ready .wk-focus-rest-k { color: #35e0a1; }
 
   .wk-focus-sets { display: flex; flex-direction: column; gap: 10px; }
   .wk-fset {
@@ -788,9 +886,13 @@
     padding: 12px 14px;
     background: $color-bg-card;
     border-radius: $radius-card;
-    border: 1.5px solid transparent;
+    border: 1.5px solid $color-border;
 
-    &.done { background: $color-primary-bg; border-color: $color-primary-light; }
+    &.is-next {
+      border-color: $color-primary;
+      box-shadow: 0 8px 20px -12px rgba(14, 122, 93, 0.3);
+    }
+    &.done { background: $color-primary-bg; border-color: $color-primary-border; }
   }
   .wk-fset-no {
     width: 20px;
@@ -1044,18 +1146,189 @@
   justify-content: flex-end;
   gap: 8px;
 }
-.wk-focus-pill {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: $color-primary-bg;
-  border: 1px solid $color-primary-border;
-  font-size: 11px;
-  font-weight: $fw-bold;
-  color: $color-primary-dark;
-}
 .wk-free-empty {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 20px 16px;
+}
+
+/* ============ v1.6.0 Batch 1: 快捷调重条、休息预告与完课肌群分布 ============ */
+.wk-quick-bar {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: $radius-md;
+  background: $color-bg-soft;
+  border: 1px dashed $color-primary-border;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wk-qb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wk-qb-lbl {
+  font-size: $fs-mini;
+  color: $color-text-secondary;
+  font-weight: $fw-medium;
+}
+.wk-qb-sync {
+  font-size: $fs-mini;
+  color: $color-primary-dark;
+  font-weight: $fw-bold;
+  padding: 2px 4px;
+}
+.wk-qb-chips {
+  display: flex;
+  gap: 6px;
+}
+.wk-qb-chip {
+  flex: 1;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-sm;
+  background: $color-bg-card;
+  border: 1px solid $color-primary-border;
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+  font-variant-numeric: tabular-nums;
+
+  &:active {
+    background: $color-primary-bg;
+  }
+}
+
+.wk-rest-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wk-rest-next {
+  flex: 1;
+  text-align: right;
+  font-size: $fs-mini;
+  color: #a7d8c3;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wk-stat-delta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: $color-text-secondary;
+  font-variant-numeric: tabular-nums;
+
+  &.up {
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
+  }
+}
+
+.wk-sheet-muscles {
+  width: 100%;
+  padding: 12px;
+  border-radius: $radius-card;
+  background: $color-bg-soft;
+  border: 1px solid $color-border;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wk-sm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wk-sm-title {
+  font-size: $fs-caption;
+  font-weight: $fw-bold;
+  color: $color-text-primary;
+}
+.wk-sm-flip {
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-primary-dark;
+  padding: 4px 8px;
+  border-radius: $radius-pill;
+  background: $color-primary-bg;
+}
+.wk-sm-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wk-sm-map {
+  width: 112px;
+  height: 152px;
+  flex-shrink: 0;
+  border-radius: $radius-md;
+  background: $color-bg-card;
+  overflow: hidden;
+}
+.wk-sm-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.wk-sm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wk-sm-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: $color-info;
+  flex-shrink: 0;
+
+  &.is-main {
+    background: $color-primary;
+  }
+}
+.wk-sm-name {
+  flex: 1;
+  font-size: $fs-caption;
+  font-weight: $fw-medium;
+  color: $color-text-primary;
+}
+.wk-sm-sets {
+  font-size: $fs-mini;
+  font-weight: $fw-bold;
+  color: $color-text-secondary;
+  font-variant-numeric: tabular-nums;
+}
+
+.wk-focus__inner .wk-focus-navbtn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  .wk-page {
+    .wk-ex--now {
+      box-shadow: none;
+    }
+    .wk-set.is-next {
+      box-shadow: none;
+    }
+  }
+  .wk-focus__inner {
+    .wk-fset.is-next {
+      box-shadow: none;
+    }
+  }
 }

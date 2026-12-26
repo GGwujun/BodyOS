@@ -3,7 +3,7 @@
 /* ============ 动作库(分包) ============ */
 .exlib-page {
   background: $color-bg;
-  gap: 12px;
+  gap: 10px;
 
   /* ===== 页头 =====
      参考项目首屏先是一句「练习 / 共 N 个动作」,然后才是搜索。
@@ -40,14 +40,14 @@
     align-items: center;
     flex: 1;
     min-width: 0;
-    height: 44px;
-    border-radius: $radius-pill;
+    height: 40px;
+    border-radius: $radius-md;
     background: $color-bg-card;
     border: 1px solid $color-border;
 
     .ex-search-ico {
       position: absolute;
-      left: 13px;
+      left: 12px;
       top: 0;
       bottom: 0;
       display: flex;
@@ -59,7 +59,7 @@
       width: 100%;
       height: 38px;
       box-sizing: border-box;
-      padding: 0 38px 0 36px;
+      padding: 0 34px 0 34px;
       font-size: $fs-caption;
       line-height: 38px;
       color: $color-text-primary;
@@ -117,13 +117,14 @@
   .ex-filter {
     flex: 1;
     min-width: 0;
-    height: 44px;
+    height: 34px;
     box-sizing: border-box;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 4px;
-    padding: 0 9px;
-    border-radius: $radius-md;
+    padding: 0 11px;
+    border-radius: 10px;
     background: $color-bg-card;
     border: 1px solid $color-border;
 
@@ -135,9 +136,9 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-size: $fs-small;
+      font-size: 12px;
       font-weight: $fw-medium;
-      color: $color-text-primary;
+      color: $color-text-secondary;
     }
 
     .ex-filter-caret {
@@ -202,7 +203,7 @@
   }
 
   .ex-opt {
-    padding: 11px 16px;
+    padding: 6px 13px;
     border-radius: $radius-pill;
     background: $color-bg-soft;
     border: 1px solid transparent;
@@ -852,13 +853,21 @@
 .exlib-page {
   .ex-head-left { display: flex; align-items: baseline; gap: 8px; }
   .ex-head-new {
-    padding: 4px 10px;
-    border-radius: $radius-pill;
+    flex: none;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $radius-md;
     background: $color-primary-bg;
     border: 1px solid $color-primary-border;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: $fw-bold;
     color: $color-primary-dark;
+    white-space: nowrap;
+    &:active { opacity: .78; }
   }
   .ex-mode-seg {
     display: grid;
@@ -870,8 +879,8 @@
     border: 1px solid $color-border;
   }
   .ex-mode-item {
-    padding: 8px 0;
-    border-radius: 8px;
+    height: 34px;
+    border-radius: 9px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -888,27 +897,29 @@
     display: flex;
     align-items: stretch;
     gap: 8px;
-    height: calc(100vh - 245px);
-    min-height: 380px;
-    border-radius: $radius-card;
+    height: calc(100vh - 144px);
+    min-height: 440px;
+    border-radius: 16px;
     overflow: hidden;
-    background: $color-bg-card;
-    border: 1px solid $color-border;
+    background: transparent;
   }
   .ex-side-nav {
-    width: 78px;
+    width: 66px;
     flex-shrink: 0;
     height: 100%;
-    background: $color-bg-soft;
-    border-right: 1px solid $color-border;
+    background: $color-bg-card;
+    border-radius: 14px;
+    border: 1px solid $color-border;
+    padding: 6px 4px;
+    box-sizing: border-box;
   }
   .ex-side-item {
-    padding: 12px 6px;
+    padding: 9px 4px;
+    margin-bottom: 3px;
+    border-radius: 9px;
     text-align: center;
-    border-left: 3px solid transparent;
     &.is-on {
-      background: $color-bg-card;
-      border-left-color: $color-primary;
+      background: $color-primary-bg;
       .ex-side-t {
         color: $color-primary-dark;
         font-weight: $fw-bold;
@@ -923,22 +934,23 @@
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: 10px 10px 14px;
+    padding: 0 2px 14px;
     box-sizing: border-box;
   }
   .ex-main-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    padding: 0 2px;
   }
   .ex-main-title {
-    font-size: $fs-body;
+    font-size: 14px;
     font-weight: $fw-bold;
     color: $color-text-primary;
   }
   .ex-main-count {
-    font-size: $fs-nano;
+    font-size: 11px;
     color: $color-text-tertiary;
     font-variant-numeric: tabular-nums;
   }
@@ -949,49 +961,54 @@
   }
   .ex-grid-card {
     position: relative;
-    padding: 8px 6px 9px;
-    border-radius: $radius-md;
-    background: $color-bg-soft;
+    padding: 0 0 9px;
+    border-radius: 14px;
+    background: $color-bg-card;
     border: 1px solid $color-border;
+    box-shadow: $shadow-card;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 5px;
+    align-items: stretch;
+    gap: 6px;
+    &:active { transform: scale(0.985); }
   }
   .ex-grid-fav {
     position: absolute;
-    top: 4px;
-    right: 4px;
+    top: 6px;
+    right: 6px;
     z-index: 2;
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.85);
+    background: $color-bg-card;
+    border: 1px solid $color-border;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 13px;
     color: $color-text-tertiary;
     &.is-on {
-      color: $color-primary;
+      color: $color-danger;
     }
   }
   .ex-grid-img {
     width: 100%;
-    height: 82px;
-    border-radius: 8px;
-    background: #fff;
+    height: 88px;
+    background: #ffffff;
     &--none {
+      background: $color-bg-soft;
       display: flex;
       align-items: center;
       justify-content: center;
     }
   }
   .ex-grid-name {
+    padding: 0 8px;
     font-size: 12px;
     font-weight: $fw-bold;
     color: $color-text-primary;
-    text-align: center;
+    text-align: left;
     line-height: 1.3;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -999,9 +1016,10 @@
     overflow: hidden;
   }
   .ex-grid-sub {
-    font-size: 10px;
+    padding: 0 8px;
+    font-size: 11px;
     color: $color-text-tertiary;
-    text-align: center;
+    text-align: left;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

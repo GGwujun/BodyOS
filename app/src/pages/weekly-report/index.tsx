@@ -6,13 +6,14 @@ import { ArrowLeft, ArrowRight, Replay } from '@taroify/icons';
 import { useAsync } from '@/hooks/useAsync';
 import Screen from '@/components/Screen';
 import CalibrateCard from '@/components/CalibrateCard';
+import LineChart from '@/components/LineChart';
 import { summaryApi, trendsApi, weeklyPushApi } from '@/services';
 import { track } from '@/services/analytics';
 import { onIf } from '@/utils/taro-events';
 import { switchTab } from '@/utils/nav';
 import { toast } from '@/utils/ui';
 import type { WeeklyAnalysis } from '@/services/types';
-import { FireOutlined, GoldCoinOutlined, BarChartOutlined, BulbOutlined } from '@taroify/icons';
+import { BulbOutlined } from '@taroify/icons';
 import { THEME } from '@/constants/theme';
 import './index.scss';
 
@@ -55,11 +56,32 @@ export default function WeeklyReport() {
     const avgSteps = stepDays.length
       ? Math.round(stepDays.reduce((a, b) => a + b.steps, 0) / stepDays.length)
       : null;
+    const calBars = instantTrend.summaries.slice(-7).map((s) => {
+      const kcal = Math.round(s.intakeCalories || 0);
+      const over = budget != null && kcal > budget;
+      return {
+        date: s.date.slice(5).replace('-', '/'),
+        kcal,
+        over
+      };
+    });
+    const maxCal = Math.max(budget ?? 1800, ...calBars.map((b) => b.kcal), 1);
+    const weightPts = (instantTrend.weights ?? [])
+      .filter((w) => w.weightKg != null)
+      .slice(-7)
+      .map((w) => ({
+        label: String(w.date ?? '').slice(5, 10).replace('-', '/'),
+        value: Number(w.weightKg)
+      }));
     return {
       weightChange: instantTrend.stats.weightChange,
       waistChange: instantTrend.stats.waistChange ?? null,
       foodDays: foodDays.length,
       hitDays,
+      budget,
+      calBars,
+      maxCal,
+      weightPts,
       cardioCount: instantTrend.cardio?.count ?? 0,
       cardioMin: instantTrend.cardio?.minutes ?? 0,
       avgSteps
@@ -178,119 +200,166 @@ export default function WeeklyReport() {
         </View>
       </View>
 
-      {/* 上半部:SQL 确定性实数秒开（本周立刻可见，不等待生成） */}
+      {/* 上半部：可视化周数据面板（实测指标 + 7 日热量柱图 + 体重曲线） */}
       {isCurrentWeek && instantSummary && (
-        <View className="card wr-instant">
-          <Text className="report-title">本周客观汇总</Text>
-          <View className="wr-instant-grid">
-            <View className="wr-instant-cell">
-              <Text className="wr-instant-k">体重变化</Text>
-              <Text className="wr-instant-v">
-                {instantSummary.weightChange == null
-                  ? '—'
-                  : `${instantSummary.weightChange > 0 ? '+' : ''}${instantSummary.weightChange.toFixed(1)} kg`}
-              </Text>
+        <>
+          <View className="card wr-instant">
+            <View className="wr-head-row">
+              <Text className="report-title">本周数据总览</Text>
+              {data?.score != null && (
+                <Text className="wr-score-pill">{data.grade || '—'} · {data.score}分</Text>
+              )}
             </View>
-            <View className="wr-instant-cell">
-              <Text className="wr-instant-k">腰围变化</Text>
-              <Text className="wr-instant-v">
-                {instantSummary.waistChange == null
-                  ? '—'
-                  : `${instantSummary.waistChange > 0 ? '+' : ''}${instantSummary.waistChange.toFixed(1)} cm`}
-              </Text>
-            </View>
-            <View className="wr-instant-cell">
-              <Text className="wr-instant-k">热量未超预算</Text>
-              <Text className="wr-instant-v">
-                {instantSummary.hitDays != null && instantSummary.foodDays > 0
-                  ? `${instantSummary.hitDays}/${instantSummary.foodDays} 天`
-                  : `${instantSummary.foodDays} 天有记`}
-              </Text>
-            </View>
-            <View className="wr-instant-cell">
-              <Text className="wr-instant-k">有氧 / 日均步数</Text>
-              <Text className="wr-instant-v">
-                {instantSummary.cardioCount > 0
-                  ? `${instantSummary.cardioCount}次 · ${instantSummary.cardioMin}分`
-                  : instantSummary.avgSteps != null
-                    ? `${instantSummary.avgSteps.toLocaleString('en-US')}步`
-                    : '—'}
-              </Text>
+            <View className="wr-instant-grid">
+              <View className="wr-instant-cell">
+                <Text className="wr-instant-k">体重变化</Text>
+                <Text className="wr-instant-v">
+                  {instantSummary.weightChange == null
+                    ? '—'
+                    : `${instantSummary.weightChange > 0 ? '+' : ''}${instantSummary.weightChange.toFixed(1)} kg`}
+                </Text>
+              </View>
+              <View className="wr-instant-cell">
+                <Text className="wr-instant-k">腰围变化</Text>
+                <Text className="wr-instant-v">
+                  {instantSummary.waistChange == null
+                    ? '—'
+                    : `${instantSummary.waistChange > 0 ? '+' : ''}${instantSummary.waistChange.toFixed(1)} cm`}
+                </Text>
+              </View>
+              <View className="wr-instant-cell">
+                <Text className="wr-instant-k">热量达标</Text>
+                <Text className="wr-instant-v">
+                  {instantSummary.hitDays != null && instantSummary.foodDays > 0
+                    ? `${instantSummary.hitDays}/${instantSummary.foodDays} 天`
+                    : `${instantSummary.foodDays} 天有记`}
+                </Text>
+              </View>
+              <View className="wr-instant-cell">
+                <Text className="wr-instant-k">有氧 / 日均步数</Text>
+                <Text className="wr-instant-v">
+                  {instantSummary.cardioCount > 0
+                    ? `${instantSummary.cardioCount}次 · ${instantSummary.cardioMin}分`
+                    : instantSummary.avgSteps != null
+                      ? `${instantSummary.avgSteps.toLocaleString('en-US')}步`
+                      : '—'}
+                </Text>
+              </View>
             </View>
           </View>
-        </View>
+
+          {instantSummary.calBars.some((b) => b.kcal > 0) && (
+            <View className="card wr-chart-card">
+              <View className="wr-head-row">
+                <Text className="report-title">近 7 天热量摄入</Text>
+                {instantSummary.budget != null && (
+                  <Text className="fs-mini text-secondary">预算 {Math.round(instantSummary.budget)} kcal</Text>
+                )}
+              </View>
+              <View className="wr-bars">
+                {instantSummary.calBars.map((b) => {
+                  const hPct = b.kcal > 0 ? Math.max(12, Math.min(100, Math.round((b.kcal / instantSummary.maxCal) * 100))) : 4;
+                  return (
+                    <View className="wr-bar-col" key={b.date}>
+                      <Text className="wr-bar-val">{b.kcal > 0 ? b.kcal : ''}</Text>
+                      <View className="wr-bar-track">
+                        <View
+                          className={`wr-bar-fill${b.kcal === 0 ? ' is-empty' : b.over ? ' is-over' : ' is-ok'}`}
+                          style={{ height: `${hPct}%` }}
+                        />
+                      </View>
+                      <Text className="wr-bar-day">{b.date}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {instantSummary.weightPts.length >= 2 && (
+            <View className="card wr-chart-card">
+              <Text className="report-title">近 7 天体重走势</Text>
+              <LineChart
+                canvasId="wr-weight-chart"
+                points={instantSummary.weightPts}
+                height={120}
+                color={THEME.primary}
+                unit=" kg"
+              />
+            </View>
+          )}
+        </>
       )}
 
       {loading && (
         <View className="card">
-          <Text className="fs-caption text-secondary">正在整理本周亮点与下周建议…</Text>
+          <Text className="fs-caption text-secondary">正在汇总周报…</Text>
         </View>
       )}
 
       {!loading && (error || !data) && (
         <View className="error-panel">
           <BulbOutlined />
-          <Text className="error-title">本周点评暂未生成</Text>
-          <Text className="error-copy">{error || '上方已汇总本周实测数据；补充记录后可随时重新生成详细建议。'}</Text>
+          <Text className="error-title">本周复盘暂未生成</Text>
+          <Text className="error-copy">{error || '补充记录后可生成'}</Text>
           <Text className="retry" onClick={() => refresh()}>重新生成</Text>
-          <Text className="retry-alt" onClick={() => switchTab('/pages/record/index')}>去记录本周数据 ›</Text>
+          <Text className="retry-alt" onClick={() => switchTab('/pages/record/index')}>去记录数据 ›</Text>
         </View>
       )}
 
       {!loading && data && (
         <>
-          {data.cached && (
-            <View
-              className="cache-row"
-              onClick={() => {
-                track('weekly_report_regen', 'other', { weekStart });
-                setForceCount((v) => v + 1);
-              }}
-            >
-              <Text className="fs-mini text-secondary">{isCurrentWeek ? '本周已有缓存报告，新记录后可' : '已生成 · '}</Text>
-              <Text className="fs-mini text-secondary regen-link"><Replay /> 重新生成</Text>
+          {!isCurrentWeek && (
+            <View className="score-card">
+              <Text className="fs-caption">当期评分</Text>
+              <Text className="score-value">{data.grade || '—'}</Text>
+              <Text className="fs-mini">综合 {data.score} / 100</Text>
             </View>
           )}
-          <View className="score-card">
-            <Text className="fs-caption">{isCurrentWeek ? '本周评分' : '当期评分'}</Text>
-            <Text className="score-value">{data.grade || '—'}</Text>
-            <Text className="fs-mini">综合 {data.score} /100 · 继续保持</Text>
-          </View>
 
-          <View className="card">
-            <Text className="report-title">关键数据</Text>
-            {data.changes.length === 0 && <Text className="fs-mini text-secondary">暂无变化数据</Text>}
-            {data.changes.map((c, i) => (
-              <View key={i} className="report-row">
-                <Text className="fs-caption"><BarChartOutlined /> {c.label}</Text>
-                <Text className="text-primary">{c.value}</Text>
+          {/* 合并为单张紧凑复盘卡（告别 4 张文字墙堆叠） */}
+          {(data.wins.length > 0 || data.issues.length > 0 || data.actions.length > 0) && (
+            <View className="card wr-review-card">
+              <View className="wr-head-row">
+                <Text className="report-title">本周要点</Text>
+                {data.cached && (
+                  <Text
+                    className="fs-mini regen-link"
+                    onClick={() => {
+                      track('weekly_report_regen', 'other', { weekStart });
+                      setForceCount((v) => v + 1);
+                    }}
+                  >
+                    <Replay /> 刷新
+                  </Text>
+                )}
               </View>
-            ))}
-          </View>
-
-          <View className="card win-card">
-            <Text className="report-title text-brand"><GoldCoinOutlined /> 做得好</Text>
-            {data.wins.length === 0 && <Text className="fs-mini text-secondary">{isCurrentWeek ? '本周继续努力' : '当期暂无亮点'}</Text>}
-            {data.wins.map((w, i) => (
-              <Text key={i} className="fs-caption">· {w}</Text>
-            ))}
-          </View>
-
-          <View className="card issue-card">
-            <Text className="report-title text-warning"><FireOutlined /> 需改进</Text>
-            {data.issues.length === 0 && <Text className="fs-mini text-secondary">没有明显问题</Text>}
-            {data.issues.map((is, i) => (
-              <Text key={i} className="fs-caption">· {is}</Text>
-            ))}
-          </View>
-
-          <View className="card ai-card">
-            <Text className="report-title text-info"><BulbOutlined /> 总结与下周行动</Text>
-            {data.actions.length === 0 && <Text className="fs-mini text-secondary">保持现有节奏</Text>}
-            {data.actions.map((a, i) => (
-              <Text key={i} className="fs-caption">{i + 1}. {a}</Text>
-            ))}
-          </View>
+              {data.wins.length > 0 && (
+                <View className="wr-sec">
+                  <Text className="wr-tag is-win">做得好</Text>
+                  {data.wins.slice(0, 2).map((w, i) => (
+                    <Text key={i} className="wr-line">· {w}</Text>
+                  ))}
+                </View>
+              )}
+              {data.issues.length > 0 && (
+                <View className="wr-sec">
+                  <Text className="wr-tag is-issue">需留意</Text>
+                  {data.issues.slice(0, 2).map((is, i) => (
+                    <Text key={i} className="wr-line">· {is}</Text>
+                  ))}
+                </View>
+              )}
+              {data.actions.length > 0 && (
+                <View className="wr-sec">
+                  <Text className="wr-tag is-act">下周重点</Text>
+                  {data.actions.slice(0, 2).map((a, i) => (
+                    <Text key={i} className="wr-line">{i + 1}. {a}</Text>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
 
           {weekOffset === 0 && (
             <CalibrateCard
@@ -303,19 +372,19 @@ export default function WeeklyReport() {
         </>
       )}
 
-      {/* 推送开关放在条件外面:报告生成失败时它照样能用 —— 推的是上周的数字摘要,不依赖本周报告 */}
+      {/* 推送开关 */}
       <View className="card push-card">
         <View className="push-row">
           <View className="push-row-text">
-            <Text className="push-row-title">每周一早上发摘要给我</Text>
+            <Text className="push-row-title">每周一早推送周报</Text>
             <Text className="fs-mini text-secondary">
               {!pushOnline
-                ? '没连上服务器,这项设置暂时存不了'
+                ? '暂未连接服务器'
                 : !tmplId
-                  ? '推送模板还没配好,先在小程序里看'
+                  ? '暂未开启推送模板'
                   : pushOn
-                    ? `开着 · 还能发 ${grants} 条`
-                    : '关着'}
+                    ? `已开启 · 剩余 ${grants} 次`
+                    : '未开启'}
             </Text>
           </View>
           <Switch
@@ -325,15 +394,12 @@ export default function WeeklyReport() {
             onChange={(e) => void togglePush(e.detail.value)}
           />
         </View>
-        <Text className="fs-mini push-note">
-          微信一次授权只发一条,发完要再点。内容就是这份报告。
-        </Text>
         {pushOnline && tmplId && pushOn ? (
           <Text
             className="push-grant"
             onClick={onIf(!pushBusy, () => void addGrant())}
           >
-            再领一条额度{grants > 0 ? `(还剩 ${grants} 条)` : ''}
+            续领推送额度{grants > 0 ? `（剩余 ${grants} 次）` : ''}
           </Text>
         ) : null}
       </View>

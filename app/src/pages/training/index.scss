@@ -1,84 +1,148 @@
 @import '../../styles/variables.scss';
 
-/* ============ 运动总台 Tab (V1.0 对齐 training.html) ============ */
+/* ============================================================
+   轻身记 v1.6 运动总台（C-Day 森绿白卡 × A-Night 石墨翡翠）
+   沉浸深绿头图 + 浮层节律卡 + 瓷白精装今日主卡（告别绿压绿）
+   ============================================================ */
 .training-page {
-  background: $color-bg;
-  padding: 0 0 32px;
-  gap: 0;
+  --tr-hero-bg: linear-gradient(158deg, #176b55 0%, #0d4537 64%, #0a3a2e 100%);
+  --tr-hero-on: #f7fbf6;
+  --tr-hero-muted: rgba(247, 251, 246, 0.78);
+  --tr-hero-glass: rgba(247, 251, 246, 0.14);
+  --tr-hero-glass-bd: rgba(247, 251, 246, 0.24);
+  --tr-car-accent: #2579cc;
+  --tr-car-bg: rgba(37, 121, 204, 0.11);
+  --tr-car-bd: rgba(37, 121, 204, 0.28);
+  --tr-draft-bg: linear-gradient(135deg, #16382d 0%, #0f241d 100%);
+  --tr-draft-accent: #35e0a1;
 
-  /* ---- 深绿胶囊安全顶栏 ---- */
-  .tr-top-hero {
-    background: linear-gradient(155deg, #0b5d47 0%, #0e7a5d 60%, #15926f 100%);
+  min-height: 100vh;
+  background: $color-bg;
+  padding: 0 0 calc(32px + env(safe-area-inset-bottom));
+  gap: 0;
+  font-variant-numeric: tabular-nums;
+
+  /* ---- 1. 沉浸深林绿头图（与首页同源，状态栏白字清晰可读） ---- */
+  .tr-hero-hdr {
+    position: relative;
     padding-left: 16px;
     padding-right: 16px;
-    padding-bottom: 24px;
-    color: #ffffff;
+    padding-bottom: 34px;
+    background: var(--tr-hero-bg);
+    color: var(--tr-hero-on);
   }
-  .tr-top-nav {
+  .tr-hero-bar {
     display: flex;
     align-items: center;
   }
-  .tr-top-brand {
-    font-size: 13px;
+  .tr-hero-brand {
+    font-size: $fs-medium;
     font-weight: $fw-bold;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--tr-hero-on);
     letter-spacing: 0.04em;
+    opacity: 0.92;
   }
-  .tr-top-head-row {
+  .tr-hero-main {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: 10px;
-    margin-top: 6px;
+    margin-top: 8px;
   }
-  .tr-top-left {
+  .tr-hero-left {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 5px;
     min-width: 0;
   }
-  .tr-top-title {
-    font-size: 24px;
+  .tr-hero-title {
+    font-size: $fs-hero;
     font-weight: $fw-bold;
-    color: #ffffff;
-    line-height: 1.15;
+    color: var(--tr-hero-on);
+    line-height: 1.12;
     letter-spacing: $ls-tight;
   }
-  .tr-top-sub {
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.82);
+  .tr-hero-meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .tr-mini-bars {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .tr-mini-bar {
+    width: 11px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(247, 251, 246, 0.24);
+    &.is-on {
+      background: #35e0a1;
+    }
+  }
+  .tr-hero-sub {
+    font-size: $fs-mini;
+    color: var(--tr-hero-muted);
     font-variant-numeric: tabular-nums;
   }
   .tr-steps-pill {
     flex-shrink: 0;
-    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px;
     border-radius: $radius-pill;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    font-size: 11px;
-    font-weight: $fw-medium;
-    color: #ffffff;
+    background: var(--tr-hero-glass);
+    border: 1px solid var(--tr-hero-glass-bd);
+    &:active { opacity: 0.8; }
+  }
+  .tr-steps-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #35e0a1;
+  }
+  .tr-steps-t {
+    font-size: $fs-nano;
+    font-weight: $fw-bold;
+    color: var(--tr-hero-on);
     font-variant-numeric: tabular-nums;
   }
 
+  /* ---- 主内容流（-18px 浮层叠加） ---- */
   .tr-body {
-    margin-top: -12px;
-    padding: 0 14px;
+    position: relative;
+    z-index: 2;
+    margin-top: -18px;
+    padding: 0 16px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 11px;
   }
 
-  /* ---- 独立草稿恢复横幅（不顶掉下方卡片） ---- */
+  /* 统一卡片底座（与首页一致的 $radius-card = 20px + 细腻微影） */
+  .tr-card {
+    background: $color-bg-card;
+    border-radius: $radius-card;
+    border: 1px solid $color-border;
+    box-shadow: $shadow-card;
+    box-sizing: border-box;
+  }
+
+  /* ---- 独立草稿恢复横幅 ---- */
   .tr-draft-banner {
-    padding: 13px 14px;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #16382d 0%, #0f241d 100%);
-    border: 1px solid rgba(53, 224, 161, 0.35);
+    padding: 14px 15px;
+    border-radius: $radius-card;
+    background: var(--tr-draft-bg);
+    border: 1px solid rgba(53, 224, 161, 0.36);
+    box-shadow: $shadow-hero;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    &:active { transform: scale(0.99); }
   }
   .tr-db-copy {
     flex: 1;
@@ -88,17 +152,17 @@
     gap: 2px;
   }
   .tr-db-tag {
-    font-size: 11px;
+    font-size: $fs-nano;
     font-weight: $fw-bold;
-    color: #35e0a1;
+    color: var(--tr-draft-accent);
   }
   .tr-db-title {
-    font-size: 16px;
+    font-size: $fs-h2;
     font-weight: $fw-bold;
     color: #f4fbf7;
   }
   .tr-db-sub {
-    font-size: 11px;
+    font-size: $fs-nano;
     color: rgba(244, 251, 247, 0.78);
     font-variant-numeric: tabular-nums;
   }
@@ -110,153 +174,356 @@
     flex-shrink: 0;
   }
   .tr-db-cta {
-    padding: 6px 12px;
+    padding: 6px 13px;
     border-radius: $radius-pill;
-    background: #f7fbf6;
-    color: #0a5340;
-    font-size: 12px;
+    background: var(--tr-draft-accent);
+    color: #052619;
+    font-size: $fs-mini;
     font-weight: $fw-bold;
   }
   .tr-db-drop {
-    font-size: 11px;
+    font-size: $fs-nano;
     color: rgba(244, 251, 247, 0.65);
     padding: 2px 4px;
   }
 
-  /* ---- 力量训练深绿主卡（V1.0 .sp-str-hero） ---- */
-  .tr-str-hero {
-    padding: 15px 15px 12px;
-    border-radius: 18px;
-    background: linear-gradient(145deg, #0d6a50 0%, #0b523e 100%);
-    box-shadow: 0 10px 24px -14px rgba(10, 80, 60, 0.55);
-    color: #f7fbf6;
+  /* ---- 2. 悬浮本周 7 日节律卡 ---- */
+  .tr-week-strip {
+    padding: 12px 14px 10px;
     display: flex;
     flex-direction: column;
+    gap: 8px;
+  }
+  .tr-ws-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .tr-ws-title {
+    font-size: $fs-small;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+  .tr-ws-legend {
+    display: flex;
+    align-items: center;
     gap: 10px;
+  }
+  .tr-ws-lg {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .tr-ws-lg-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    &.is-str { background: $color-primary; }
+    &.is-car { background: var(--tr-car-accent); }
+  }
+  .tr-ws-lg-t {
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
+    font-variant-numeric: tabular-nums;
+  }
+  .tr-ws-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .tr-ws-day {
+    height: 48px;
+    border-radius: 13px;
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    &.is-sel {
+      background: $color-primary-bg;
+      border-color: $color-primary-border;
+    }
+  }
+  .tr-ws-lbl {
+    font-size: $fs-nano;
+    font-weight: $fw-medium;
+    color: $color-text-tertiary;
+  }
+  .tr-ws-day.is-today .tr-ws-lbl,
+  .tr-ws-day.is-sel .tr-ws-lbl {
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
+  }
+  .tr-ws-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: $color-bg-soft;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    &.is-str,
+    &.is-both {
+      background: $color-primary-bg;
+    }
+    &.is-car {
+      background: var(--tr-car-bg);
+    }
+    &.is-today-ring {
+      background: transparent;
+      border: 2px solid $color-primary;
+    }
+  }
+  .tr-ws-core {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    &.is-str { background: $color-primary; }
+    &.is-car { background: var(--tr-car-accent); }
+  }
+  .tr-ws-dot.is-both .tr-ws-core {
+    width: 5px;
+    height: 5px;
+  }
+  .tr-ws-foot {
+    padding-top: 8px;
+    border-top: 1px solid $color-divider;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tr-ws-summary {
+    flex: 1;
+    min-width: 0;
+    font-size: $fs-mini;
+    color: $color-text-secondary;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .tr-ws-act {
+    flex-shrink: 0;
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+    padding: 2px 4px;
+    &.is-muted {
+      color: $color-text-tertiary;
+      font-weight: $fw-medium;
+    }
+  }
 
-    &.is-done {
-      background: linear-gradient(145deg, #1b6d58 0%, #155545 100%);
+  /* ---- 3. 唯一主视觉焦点：纯净瓷白精装今日主卡（顶部状态色带 + 唯一实心深绿主键） ---- */
+  .tr-focus-card {
+    position: relative;
+    overflow: hidden;
+    padding: 17px 16px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 10px 26px -14px rgba(14, 70, 52, 0.16), 0 1px 3px rgba(14, 70, 52, 0.05);
+
+    &.is-cardio {
+      .tr-fc-accent { background: var(--tr-car-accent); }
+      .tr-fc-badge { background: var(--tr-car-bg); }
+      .tr-fc-badge__t { color: var(--tr-car-accent); }
+      .tr-fc-cta { background: var(--tr-car-accent); }
     }
     &.is-rest {
-      background: linear-gradient(145deg, #335248 0%, #263e36 100%);
+      .tr-fc-accent { background: $color-border-strong; }
+      .tr-fc-badge { background: $color-bg-soft; }
+      .tr-fc-badge__t { color: $color-text-secondary; }
+      .tr-fc-cta {
+        background: $color-primary-bg;
+        border: 1px solid $color-primary-border;
+        .tr-fc-cta__t { color: $color-primary-dark; }
+      }
     }
-    &.is-cardio {
-      background: linear-gradient(145deg, #175987 0%, #0f4369 100%);
-      .tr-sh-cta__t {
-        color: #124b74;
+    &.is-done {
+      .tr-fc-cta {
+        background: $color-primary-bg;
+        border: 1px solid $color-primary-border;
+        .tr-fc-cta__t { color: $color-primary-dark; }
       }
     }
   }
-  .tr-sh-top {
+  .tr-fc-accent {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    height: 3.5px;
+    background: $color-primary-gradient;
+  }
+  .tr-fc-head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 10px;
   }
-  .tr-sh-copy {
+  .tr-fc-copy {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
   }
-  .tr-sh-kicker {
-    font-size: 11px;
-    color: rgba(247, 251, 246, 0.78);
+  .tr-fc-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tr-fc-ico {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+  .tr-fc-kicker {
+    font-size: $fs-nano;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
+  .tr-fc-badge {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: $color-primary-bg;
+  }
+  .tr-fc-badge__t {
+    font-size: $fs-nano;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
+  .tr-fc-meta {
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
     font-variant-numeric: tabular-nums;
   }
-  .tr-sh-name {
+  .tr-fc-title {
     font-size: 20px;
     font-weight: $fw-bold;
-    color: #f7fbf6;
-    line-height: 1.2;
+    color: $color-text-primary;
+    line-height: 1.22;
+    letter-spacing: $ls-tight;
   }
-  .tr-sh-cta {
+  .tr-fc-desc {
+    font-size: $fs-mini;
+    color: $color-text-secondary;
+    line-height: 1.45;
+  }
+  .tr-fc-cta {
     flex-shrink: 0;
-    height: 36px;
-    padding: 0 14px;
+    height: 38px;
+    padding: 0 16px;
     border-radius: $radius-pill;
-    background: #f7fbf6;
+    background: $color-primary;
+    box-shadow: 0 6px 14px -6px rgba(14, 122, 93, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-top: 2px;
+    &:active { transform: scale(0.97); opacity: 0.92; }
   }
-  .tr-sh-cta__t {
-    font-size: 13px;
+  .tr-fc-cta__t {
+    font-size: $fs-small;
     font-weight: $fw-bold;
-    color: #0a5340;
-  }
-  .tr-sh-moves {
-    padding: 7px 10px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.12);
-    font-size: 12px;
-    color: rgba(247, 251, 246, 0.92);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .tr-sh-ops {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 2px;
-  }
-  .tr-sh-ops-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .tr-sh-op {
-    font-size: 12px;
-    color: rgba(247, 251, 246, 0.8);
-    padding: 4px 0;
+    color: $color-text-inverse;
   }
 
-  /* ---- 无计划温和力量入口（V1.0 .sp-str-starter） ---- */
-  .tr-str-starter {
-    padding: 13px 14px;
+  .tr-fc-chips {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 6px;
   }
-  .tr-st-head {
+  .tr-fc-chip {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .tr-st-title { font-size: 14px; font-weight: $fw-bold; color: $color-text-primary; }
-  .tr-st-sub { font-size: 11px; color: $color-text-tertiary; }
-  .tr-st-doors {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-  .tr-st-door {
-    padding: 9px 6px;
-    border-radius: 11px;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 9px;
     background: $color-bg-soft;
     border: 1px solid $color-border;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    &.is-primary {
+    &.is-more {
       background: $color-primary-bg;
       border-color: $color-primary-border;
+      .tr-fc-chip__t { color: $color-primary-dark; font-weight: $fw-bold; }
     }
   }
-  .tr-st-door__t { font-size: 12px; font-weight: $fw-bold; color: $color-text-primary; }
-  .tr-st-door.is-primary .tr-st-door__t { color: $color-primary-dark; }
-  .tr-st-door__s { font-size: 10px; color: $color-text-tertiary; }
+  .tr-fc-chip__n {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: $color-primary-bg;
+    color: $color-primary-dark;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    text-align: center;
+    line-height: 14px;
+  }
+  .tr-fc-chip__t {
+    font-size: $fs-nano;
+    font-weight: $fw-medium;
+    color: $color-text-primary;
+  }
+  .tr-fc-ops {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 9px;
+    border-top: 1px solid $color-divider;
+  }
+  .tr-fc-ops-l {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .tr-fc-op {
+    font-size: $fs-mini;
+    font-weight: $fw-medium;
+    color: $color-text-secondary;
+    padding: 2px 0;
+    &.is-brand {
+      color: $color-primary-dark;
+      font-weight: $fw-bold;
+    }
+  }
 
-  /* ---- 有氧运动卡（V1.0 .sp-cardio） ---- */
+  /* 无计划态双按钮 */
+  .tr-st-btns {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 9px;
+  }
+  .tr-st-btn {
+    height: 42px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &:active { transform: scale(0.98); }
+    &.is-primary {
+      background: $color-primary;
+      box-shadow: 0 6px 14px -6px rgba(14, 122, 93, 0.42);
+      .tr-st-btn__t { color: $color-text-inverse; font-weight: $fw-bold; }
+    }
+    &.is-ghost {
+      background: $color-bg-soft;
+      border: 1px solid $color-border;
+      .tr-st-btn__t { color: $color-text-primary; font-weight: $fw-bold; }
+    }
+  }
+  .tr-st-btn__t {
+    font-size: $fs-small;
+  }
+
+  /* ---- 4. 有氧与日常（柔和次级视觉，不与主卡抢焦点） ---- */
   .tr-cardio {
-    padding: 13px 14px;
+    padding: 14px 15px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 11px;
   }
   .tr-cd-head {
     display: flex;
@@ -264,242 +531,205 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .tr-cd-title-wrap {
+  .tr-cd-title-row {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 6px;
-    min-width: 0;
   }
-  .tr-cd-title { font-size: 14px; font-weight: $fw-bold; color: $color-text-primary; }
-  .tr-cd-sub { font-size: 11px; color: $color-text-tertiary; }
-  .tr-cd-manual {
-    font-size: 12px;
+  .tr-cd-ico {
+    width: 16px;
+    height: 16px;
+    display: block;
+  }
+  .tr-cd-title {
+    font-size: $fs-medium;
     font-weight: $fw-bold;
-    color: $color-primary-dark;
-    flex-shrink: 0;
+    color: $color-text-primary;
+  }
+  .tr-seg {
+    display: flex;
+    padding: 2px;
+    border-radius: $radius-pill;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+  }
+  .tr-seg-item {
+    padding: 4px 10px;
+    border-radius: $radius-pill;
+    font-size: $fs-nano;
+    font-weight: $fw-bold;
+    color: $color-text-secondary;
+    &.is-on {
+      background: $color-bg-card;
+      color: $color-primary-dark;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+  }
+  .tr-gps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .tr-gps-item {
+    height: 50px;
+    border-radius: 13px;
+    background: $color-bg-soft;
+    border: 1.5px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    &.is-on {
+      background: $color-primary-bg;
+      border-color: $color-primary;
+      .tr-gps-badge { color: $color-primary; }
+      .tr-gps-lbl { color: $color-primary-dark; font-weight: $fw-bold; }
+    }
+  }
+  .tr-gps-badge {
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: $color-text-tertiary;
+    letter-spacing: 0.02em;
+  }
+  .tr-gps-lbl {
+    font-size: $fs-mini;
+    font-weight: $fw-medium;
+    color: $color-text-secondary;
   }
   .tr-cd-bar {
     display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 10px;
   }
-  .tr-cd-pills {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-  }
-  .tr-cd-pill {
-    height: 34px;
-    line-height: 34px;
-    text-align: center;
-    border-radius: 10px;
-    border: 1px solid $color-border;
-    background: $color-bg-soft;
-    color: $color-text-secondary;
-    font-size: 12px;
-    font-weight: $fw-medium;
-    &.is-on {
-      background: $color-primary-bg;
-      border-color: $color-primary-border;
-      color: $color-primary-dark;
-      font-weight: $fw-bold;
-    }
+  .tr-cd-hint {
+    font-size: $fs-nano;
+    color: $color-text-tertiary;
   }
   .tr-cd-go {
-    height: 34px;
-    padding: 0 12px;
-    border-radius: 10px;
+    padding: 7px 14px;
+    border-radius: $radius-pill;
     background: $color-primary-bg;
     border: 1px solid $color-primary-border;
+    flex-shrink: 0;
+    &:active { opacity: 0.8; }
+  }
+  .tr-cd-go__t {
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
+  .tr-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .tr-q-pill {
+    height: 38px;
+    border-radius: 11px;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    &:active { opacity: 0.78; }
+    &.is-more {
+      background: $color-primary-bg;
+      border-color: $color-primary-border;
+      .tr-q-pill__t { color: $color-primary-dark; }
+    }
+  }
+  .tr-q-pill__t {
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+  }
+
+  /* ---- 5. 肌群恢复与解剖图入口卡 ---- */
+  .tr-muscle-strip {
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    &:active { transform: scale(0.99); }
+  }
+  .tr-ms-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: $color-primary-bg;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
   }
-  .tr-cd-go__t {
-    font-size: 12px;
-    font-weight: $fw-bold;
-    color: $color-primary-dark;
-  }
-
-  /* ---- 本周运动双色 7 日条（V1.0 .sp-week） ---- */
-  .tr-week {
-    padding: 13px 14px 11px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .tr-sw-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .tr-sw-title { font-size: 14px; font-weight: $fw-bold; color: $color-text-primary; }
-  .tr-sw-legend {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-variant-numeric: tabular-nums;
-  }
-  .tr-sw-lg { display: flex; align-items: center; gap: 4px; }
-  .tr-sw-lg-dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    &.is-str { background: $color-primary; }
-    &.is-car { background: #3898f3; }
-  }
-  .tr-sw-lg-t { font-size: 11px; color: $color-text-secondary; }
-  .tr-sw-days {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
-  }
-  .tr-sw-d {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-  .tr-sw-d-lbl { font-size: 11px; color: $color-text-tertiary; }
-  .tr-sw-d.is-today .tr-sw-d-lbl { color: $color-primary-dark; font-weight: $fw-bold; }
-  .tr-sw-dot {
+  .tr-ms-icon__img {
     width: 20px;
     height: 20px;
-    border-radius: 50%;
-    background: $color-bg-soft;
-    border: 1px solid $color-border;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-
-    &.is-str { background: $color-primary-bg; border-color: $color-primary-border; }
-    &.is-car { background: rgba(56, 152, 243, 0.12); border-color: rgba(56, 152, 243, 0.35); }
-    &.is-both { background: $color-primary-bg; border-color: $color-primary-border; }
-    &.is-today-ring { background: transparent; border: 2px solid $color-primary; }
+    display: block;
   }
-  .tr-sw-core {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    &.is-str { background: $color-primary; }
-    &.is-car { background: #3898f3; }
-  }
-  .tr-sw-dot.is-both .tr-sw-core {
-    width: 5px;
-    height: 5px;
-  }
-  .tr-sw-rec {
-    padding-top: 9px;
-    border-top: 1px solid $color-divider;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .tr-sw-rec-t { font-size: 12px; color: $color-text-secondary; }
-  .tr-sw-rec-go { font-size: 12px; font-weight: $fw-bold; color: $color-primary-dark; flex-shrink: 0; }
-
-  /* v1.5.0 阶段里程碑 / 热门轻运动快记 / 选中日明细 / 补卡 */
-  .tr-milestone {
-    padding: 8px 12px;
-    border-radius: 12px;
-    background: $color-warning-bg;
-    border: 1px solid $color-warning-border;
-  }
-  .tr-ms-t {
-    font-size: 12px;
-    font-weight: $fw-bold;
-    color: $color-amber-dark;
-    font-variant-numeric: tabular-nums;
-  }
-  .tr-quick-sports {
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .tr-qs-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .tr-qs-title { font-size: 14px; font-weight: $fw-bold; color: $color-text-primary; }
-  .tr-qs-sub { font-size: 11px; color: $color-text-tertiary; }
-  .tr-qs-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 7px;
-  }
-  .tr-qs-pill {
-    text-align: center;
-    padding: 8px 4px;
-    border-radius: 10px;
-    background: $color-sky-bg;
-    color: $color-sky;
-    font-size: 12px;
-    font-weight: $fw-bold;
-  }
-  .tr-sw-d.is-sel {
-    background: $color-primary-bg;
-    border-radius: 10px;
-    padding: 4px 2px;
-  }
-  .tr-sw-miss {
-    font-size: 9px;
-    font-weight: $fw-bold;
-    color: $color-primary-dark;
-    background: $color-primary-bg;
-    padding: 0 5px;
-    border-radius: $radius-pill;
-  }
-  .tr-sw-detail {
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: $color-bg-soft;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .tr-sw-detail-t {
+  .tr-ms-copy {
     flex: 1;
     min-width: 0;
-    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tr-ms-title {
+    font-size: $fs-small;
+    font-weight: $fw-bold;
     color: $color-text-primary;
+  }
+  .tr-ms-sub {
+    font-size: $fs-nano;
+    color: $color-text-secondary;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .tr-ms-pill {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: $radius-pill;
+    background: $color-bg-soft;
+  }
+  .tr-ms-go {
+    font-size: $fs-nano;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+  }
 
-  /* ---- 2×2 核心宫格 ---- */
+  /* ---- 6. 2×2 核心工具宫格 ---- */
   .tr-hub-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 9px;
   }
   .tr-hub-cell {
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 12px;
-    margin-bottom: 0;
+    gap: 10px;
+    padding: 13px 13px;
+    &:active { transform: scale(0.98); }
   }
   .tr-hub-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     &.is-green { background: $color-primary-bg; }
-    &.is-sky { background: rgba(56, 152, 243, 0.12); }
+    &.is-sky { background: var(--tr-car-bg); }
   }
   .tr-hub-icon__img { width: 18px; height: 18px; display: block; }
   .tr-hub-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .tr-hub-name { font-size: 13px; font-weight: $fw-bold; color: $color-text-primary; }
+  .tr-hub-name { font-size: $fs-small; font-weight: $fw-bold; color: $color-text-primary; }
   .tr-hub-desc {
-    font-size: 11px;
+    font-size: $fs-nano;
     color: $color-text-tertiary;
     white-space: nowrap;
     overflow: hidden;
@@ -509,22 +739,26 @@
 
 @media (prefers-color-scheme: dark) {
   .training-page {
-    .tr-top-hero {
-      background: linear-gradient(155deg, #0d2b22 0%, #123c2f 65%, #164b3b 100%);
+    --tr-hero-bg: linear-gradient(158deg, #0d2b22 0%, #071612 100%);
+    --tr-hero-on: #eaf6f0;
+    --tr-hero-muted: rgba(234, 246, 240, 0.72);
+    --tr-car-accent: #5cb3ff;
+    --tr-car-bg: rgba(92, 179, 255, 0.14);
+    --tr-car-bd: rgba(92, 179, 255, 0.34);
+
+    .tr-focus-card {
+      box-shadow: none;
     }
-    .tr-str-hero {
-      background: linear-gradient(145deg, #13392c 0%, #0d241c 100%);
-      border: 1px solid rgba(53, 224, 161, 0.25);
-    }
-    .tr-sh-cta {
+    .tr-fc-cta,
+    .tr-st-btn.is-primary {
       background: #35e0a1;
+      box-shadow: none;
+      .tr-fc-cta__t,
+      .tr-st-btn__t { color: #052619; }
     }
-    .tr-sh-cta__t {
-      color: #05271a;
-    }
-    .tr-sw-lg-dot.is-car,
-    .tr-sw-core.is-car {
-      background: #5cb3ff;
+    .tr-seg-item.is-on {
+      background: #35e0a1;
+      color: #052619;
     }
   }
 }

@@ -85,6 +85,11 @@ export default function Live() {
   /** 挑选阶段顶上那条「上次没记完」的横幅 */
   const [staleDraft, setStaleDraft] = useState<LiveDraft | null>(null);
   const [ending, setEnding] = useState(false);
+  /** 防误触长按结束进度 0..100（时长 > 15s 时需长按 1.2s 触发结束，防揣兜误触） */
+  const [holdPct, setHoldPct] = useState(0);
+  const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const holdStartRef = useRef(0);
+  const holdTriggeredRef = useRef(false);
 
   /* —— 不参与渲染、但回调里要读的最新值,全走 ref —— */
   const phaseRef = useRef<Phase>('pick');
@@ -477,6 +482,7 @@ export default function Live() {
 
     return () => {
       clearInterval(timer);
+      if (holdTimerRef.current) clearInterval(holdTimerRef.current);
       setLeaveGuard(null);
       try { Taro.offLocationChange(); } catch { /* 平台不支持时静默 */ }
       if (!doneRef.current && (secRef.current > 0 || distRef.current > 0)) {
@@ -509,16 +515,66 @@ export default function Live() {
   const kcal = estimateCalories(tm ? '跑步' : curType, Math.max(1, sec / 60), weightRef.current);
   const paceLine = tm ? '' : livePaceText(curType, rollingPaceSec(pacePtsRef.current));
 
-  /* 操作条(暂停/继续 + 结束并保存 + 放弃):跑步机嵌在卡片里,GPS 版式沉在屏幕底部 ——
+  const needHoldEnd = sec > 15;
+  const stopHoldEnd = (cancelled = false) => {
+    if (holdTimerRef.current) {
+      clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    const wasTriggered = holdTriggeredRef.current;
+    const heldMs = holdStartRef.current ? Date.now() - holdStartRef.current : 0;
+    holdStartRef.current = 0;
+    holdTriggeredRef.current = false;
+    setHoldPct(0);
+    if (!cancelled && !wasTriggered && needHoldEnd && heldMs > 0 && heldMs < 1100 && !ending) {
+      toast('长按 1.2 秒结束，防止运动中误触', 'none');
+    }
+  };
+  const startHoldEnd = () => {
+    if (ending) return;
+    if (!needHoldEnd) {
+      void end();
+      return;
+    }
+    holdTriggeredRef.current = false;
+    holdStartRef.current = Date.now();
+    setHoldPct(6);
+    if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+    holdTimerRef.current = setInterval(() => {
+      const pct = Math.min(100, Math.round(((Date.now() - holdStartRef.current) / 1200) * 100));
+      setHoldPct(pct);
+      if (pct >= 100) {
+        holdTriggeredRef.current = true;
+        if (holdTimerRef.current) {
+          clearInterval(holdTimerRef.current);
+          holdTimerRef.current = null;
+        }
+        try { Taro.vibrateShort({ type: 'medium' }); } catch { /* ignore */ }
+        setHoldPct(0);
+        void end();
+      }
+    }, 50);
+  };
+
+  /* 操作条(暂停/继续 + 防误触长按结束 + 放弃):跑步机嵌在卡片里,GPS 版式沉在屏幕底部 ——
      同一份节点两处用,别复制两遍(改一处漏一处的老坑) */
   const opsNode = (<>
     <View className="live-ops">
       {phase === 'running'
         ? <Button className="btn btn--secondary live-op" onClick={() => pause('tap')}>暂停</Button>
         : <Button className="btn btn--primary live-op" onClick={resume}>继续</Button>}
-      {/* 主键一屏只有一个:记录中「结束」是主键(暂停无伤大雅,描边即可);
-          暂停时反过来——「继续」是主键,「结束」降描边,两个实心绿并排会互相打架 */}
-      <Button className={`btn ${phase === 'running' ? 'btn--primary' : 'btn--secondary'} live-op`} loading={ending} disabled={ending} onClick={() => void end()}>结束并保存</Button>
+      {/* 防误触长按结束：运动超过 15 秒需长按 1.2 秒充能触发，防止揣兜或擦汗误触 */}
+      <View
+        className={`live-hold-btn${phase === 'running' ? ' is-primary' : ' is-secondary'}${ending ? ' is-disabled' : ''}`}
+        onTouchStart={startHoldEnd}
+        onTouchEnd={() => stopHoldEnd(false)}
+        onTouchCancel={() => stopHoldEnd(true)}
+      >
+        {holdPct > 0 && <View className="live-hold-fill" style={{ width: `${holdPct}%` }} />}
+        <Text className="live-hold-text">
+          {ending ? '保存中…' : holdPct > 0 ? '继续按住结束…' : needHoldEnd ? '长按结束' : '结束并保存'}
+        </Text>
+      </View>
     </View>
     <Text className="live-discard" onClick={() => void discard()}>放弃这次记录</Text>
   </>);
@@ -541,23 +597,36 @@ export default function Live() {
     </Screen>;
   }
 
-  /* 跑步机收尾:计时已定格,人照仪表盘抄公里数 —— 唯一要打的字 */
+  /* 跑步机收尾:计时已定格,人照仪表盘抄公里数 —— 附常用里程快选与 ±0.5km 微调 */
   if (phase === 'filling') {
+    const estKm = Math.max(0.5, Math.round((sec / 60) * 0.133 * 10) / 10);
+    const stepTmKm = (delta: number) => {
+      const base = parseDistanceKm(tmKm) != null ? (parseDistanceKm(tmKm) as number) / 1000 : estKm;
+      const next = Math.max(0.1, Math.round((base + delta) * 10) / 10);
+      setTmKm(String(next));
+    };
     return <Screen className="live-page">
       <View className="card live-fill">
         <Text className="fs-h1">这趟一共 {clockOf(sec)}</Text>
-        <Text className="fs-mini text-secondary">照跑步机仪表盘把距离填上,配速和消耗按它算。</Text>
+        <Text className="fs-mini text-secondary">照跑步机仪表盘把距离填上，配速和消耗按它算。</Text>
         <Text className="live-label">距离(公里)</Text>
         <Input
           className="live-fill-input"
           type="digit"
           value={tmKm}
-          placeholder="如 5.2"
+          placeholder={`参考约 ${estKm} 公里`}
           focus
           onInput={(e) => setTmKm(e.detail.value)}
         />
+        <View className="live-fill-chips">
+          <Text className="live-fill-chip" onClick={() => stepTmKm(-0.5)}>−0.5km</Text>
+          <Text className="live-fill-chip" onClick={() => stepTmKm(0.5)}>+0.5km</Text>
+          {[3, 5, 8].map((km) => (
+            <Text key={km} className="live-fill-chip" onClick={() => setTmKm(String(km))}>{km}km</Text>
+          ))}
+        </View>
         <Button className="btn btn--primary btn--block" loading={ending} disabled={ending} onClick={() => void saveTm()}>保存</Button>
-        <Text className="fs-mini text-secondary">不填也能存,只是没有配速和距离。</Text>
+        <Text className="fs-mini text-secondary">不填也能存，只是没有配速和距离。</Text>
         <Text className="live-discard" onClick={() => void discard()}>放弃这次记录</Text>
       </View>
     </Screen>;
@@ -567,8 +636,8 @@ export default function Live() {
     <Screen className="live-page">
       {phase === 'pick' ? (
         <View className="card live-pick">
-          <Text className="fs-h1">记一趟有氧</Text>
-          <Text className="fs-mini text-secondary">跑步、快走、骑行自动记距离和轨迹;跑步机只计时,结束填仪表盘的公里数。屏幕保持常亮。</Text>
+          <Text className="fs-h1">开始有氧记录</Text>
+          <Text className="fs-mini text-secondary">户外自动计距配速，跑步机按时长记录</Text>
           {staleDraft && (
             <View className="live-stale">
               <Text className="live-stale-line">上次那次{staleDraft.type}还没记完({Math.round(staleDraft.sec / 60)} 分钟 · {distanceText(staleDraft.distM) || '还没记到距离'})</Text>
@@ -632,7 +701,12 @@ export default function Live() {
           <View className="live-full-ui">
             <View className="card live-panel">
               <View className="live-head">
-                <Text className="live-type">{curType}</Text>
+                <View className="live-head-l">
+                  <Text className="live-type">{curType}</Text>
+                  <Text className={`live-sig is-${gps}`}>
+                    {gps === 'ok' ? 'GPS 良好' : gps === 'weak' ? '信号弱' : '搜星中'}
+                  </Text>
+                </View>
                 <Text className={`live-state${phase === 'paused' ? ' is-off' : ''}`}>
                   {phase === 'running' ? '记录中' : '已暂停'}
                 </Text>

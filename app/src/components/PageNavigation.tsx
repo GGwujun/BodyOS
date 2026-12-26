@@ -50,7 +50,7 @@ export default function PageNavigation({page}: {page: string}) {
        必须和原生 tabBar **逐格对得上**,这一条没有例外:图标是同一张 PNG、
        也不给它单独的造型(以前是绿圆底、还不带字,而原生那边是普通一格)。
        小程序的原生 tabBar 做不出「凸起一个圆」,所以能对齐的方向是这一边。 */
-    {path:RoutePath.Training,label:'训练',icon:trainIcon,iconActive:trainActive,iconActiveDark:trainActiveDark},
+    {path:RoutePath.Training,label:'运动',icon:trainIcon,iconActive:trainActive,iconActiveDark:trainActiveDark},
     {path:RoutePath.Trends,label:'趋势',icon:trendsIcon,iconActive:trendsActive,iconActiveDark:trendsActiveDark},
     {path:RoutePath.Profile,label:'我的',icon:profileIcon,iconActive:profileActive,iconActiveDark:profileActiveDark}
   ];

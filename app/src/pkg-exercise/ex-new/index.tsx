@@ -210,13 +210,6 @@ export default function ExerciseNewPage() {
   const nameHasAssist = /助力/.test(name);
 
   return <Screen className="xn-page">
-    <View className="card xn-intro">
-      <Text className="fs-h1">{editId ? '编辑动作' : '新建动作'}</Text>
-      <Text className="fs-caption">
-        健身房里那台动作库里没有的器械、教练给你改的变式,建成自己的动作之后就能像库里的动作一样
-        排进计划、记组数,也会算进肌群统计与恢复。名字、部位、器械是必填的三项。
-      </Text>
-    </View>
 
     <View className="card xn-block">
       <Text className="xn-label">名字</Text>
@@ -228,16 +221,12 @@ export default function ExerciseNewPage() {
         placeholderClass="xn-ph"
         onInput={(e) => { setName(e.detail.value); setErr(''); }}
       />
-      <Text className="fs-mini text-secondary xn-hint">
-        起个你自己认得出的名字就行 —— 训练页那一行、历史记录里显示的都是它。
-      </Text>
     </View>
 
     <View className="card xn-block">
-      <Text className="xn-label">配图(可留空)</Text>
+      <Text className="xn-label">配图（选填）</Text>
       {image ? (
         <View className="xn-pic">
-          {/* 点图放大:拍的常常是整台器械,缩略图里插销在哪个孔看不清 */}
           <Image
             className="xn-pic-img"
             src={mediaUrl(image)}
@@ -251,13 +240,9 @@ export default function ExerciseNewPage() {
         </View>
       ) : (
         <Text className={`xn-pic-add${uploading ? ' is-busy' : ''}`} onClick={pickImage}>
-          {uploading ? '正在上传…' : '＋ 拍下那台器械 / 从相册选一张'}
+          {uploading ? '正在上传…' : '＋ 拍照或从相册选择'}
         </Text>
       )}
-      <Text className="fs-mini text-secondary xn-hint">
-        自定义动作没有库里的演示图 —— 传一张之后,「怎么做」和训练中那一块优先显示这张
-        (没传才退到肌群示意图)。跟着账号同步走,只进你自己的动作库。
-      </Text>
     </View>
 
     <View className="card xn-block">
@@ -269,9 +254,7 @@ export default function ExerciseNewPage() {
           </Text>
         ))}
       </View>
-      <Text className="fs-mini text-secondary xn-hint">
-        决定统计时算哪个部位,也决定「推拉比」「上下肢比」里它算哪一边。
-      </Text>
+      <Text className="fs-mini text-secondary xn-hint">用于部位统计与推拉/上下肢平衡</Text>
     </View>
 
     <View className="card xn-block">
@@ -283,9 +266,7 @@ export default function ExerciseNewPage() {
           </Text>
         ))}
       </View>
-      <Text className="fs-mini text-secondary xn-hint">
-        决定那个数字怎么念:杠铃/哑铃/器械是重量,助力器械是「助力」,负自重是「附加重量」。
-      </Text>
+      <Text className="fs-mini text-secondary xn-hint">匹配对应计重方式与配片换算</Text>
     </View>
 
     <View className="card xn-block">
@@ -297,9 +278,7 @@ export default function ExerciseNewPage() {
           </Text>
         ))}
       </View>
-      <Text className="fs-mini text-secondary xn-hint">
-        挑一个,练完的组数就记到这个肌群上(不挑的话这个动作不进肌群统计)。
-      </Text>
+      <Text className="fs-mini text-secondary xn-hint">用于肌群周组数与恢复计算</Text>
     </View>
 
     <View className="card xn-block">

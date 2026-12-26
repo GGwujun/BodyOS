@@ -26,6 +26,7 @@ import './index.scss';
 import { THEME } from '@/constants/theme';
 import { navigate } from '@/utils/nav';
 import { param } from '@/utils/url-param';
+import ExercisePickerSheet from '../components/ExercisePickerSheet';
 
 /** 底部弹层状态:训练日操作 / 动作参数 / 选动作(ii=null 表示新增) / 力量基准 */
 type Sheet =
@@ -220,13 +221,6 @@ export default function PlanEdit() {
 
   return (
     <Screen className="pe-page">
-      <View className="card pe-intro">
-        <Text className="fs-h1">编排你的训练</Text>
-        <Text className="fs-mini text-secondary">
-          改完即保存。动作顺序、组数次数、休息时间都能调;换动作会保留你已经调好的组次。
-        </Text>
-      </View>
-
       {plan.days.map((d, di) => (
         <View className="card pe-day" key={d.key}>
           <View className="pe-day-head" onClick={() => openDay(di)}>
@@ -526,77 +520,26 @@ export default function PlanEdit() {
         </>
       )}
 
-      {/* ===== 选动作(模式 → 动作) ===== */}
+      {/* ===== 统一动作挑选器（左部位纵栏 + 右 2 列 GIF 动图网格） ===== */}
       {sheet?.t === 'pick' && (() => {
-        // 收藏的和常练的排前面:换动作时就那么几个候选,排一下就很不一样
-        const list = sortedByFav(cands[sheet.pid] ?? [], favs, usage);
         const curId = sheet.ii == null ? null : plan.days[sheet.di]?.items[sheet.ii]?.exerciseId;
+        const activeIds = curId
+          ? [curId]
+          : (plan.days[sheet.di]?.items.map((it) => it.exerciseId) ?? []);
         return (
-          <>
-            <View className="pe-mask" onClick={closeSheet} catchMove />
-            {/* scroll-view:小程序里 CSS overflow-y 滚不动,弹层根必须是 ScrollView */}
-            <ScrollView scrollY className="pe-sheet pe-sheet--pick">
-              <View className="pe-sheet__inner">
-              <View className="pe-sheet-head">
-                <View className="pe-sheet-title">
-                  <Text className="fs-h1">{sheet.ii == null ? '添加动作' : '换个动作'}</Text>
-                  <Text className="fs-mini text-secondary">{PATTERNS[sheet.pid]?.zhName}</Text>
-                </View>
-                <Text className="pe-sheet-close" onClick={closeSheet}>✕</Text>
-              </View>
-
-              <View className="pe-chips">
-                {pidList.map((pid) => (
-                  <Text
-                    key={pid}
-                    className={`pe-chip${pid === sheet.pid ? ' on' : ''}`}
-                    onClick={() => setSheet({ ...sheet, pid })}
-                  >
-                    {PATTERNS[pid].zhName}
-                  </Text>
-                ))}
-              </View>
-
-              <View className="pe-exlist">
-                {list.map((ex) => {
-                  const on = ex.id === curId;
-                  const dup = sheet.ii == null && E.dayHasExercise(plan, sheet.di, ex.id);
-                  return (
-                    <View
-                      className={`pe-ex${on ? ' on' : ''}`}
-                      key={ex.id}
-                      onClick={() => !on && chooseExercise(sheet.di, sheet.ii, sheet.pid, ex)}
-                    >
-                      <View className="pe-ex-copy">
-                        <Text className="pe-ex-name">{ex.nameZh}</Text>
-                        <Text className="fs-mini text-secondary">
-                          {EQUIPMENT_ZH[ex.equipment as keyof typeof EQUIPMENT_ZH] ?? ex.equipment}
-                          {' · '}
-                          {MUSCLE_ZH[ex.target as keyof typeof MUSCLE_ZH] ?? ex.target}
-                          {dup ? ' · 这一天已有' : ''}
-                        </Text>
-                      </View>
-                      {on && <Text className="pe-ex-tick">当前</Text>}
-                      {/* 挑备选的时候正是「这个我喜欢」的时刻 —— 在这里就能星上,
-                          不用回头去动作库再找一遍(星标要吃下这次点击) */}
-                      <Text
-                        className={`pe-ex-star${favs.includes(ex.id) ? ' is-on' : ''}`}
-                        onClick={(ev) => { ev.stopPropagation(); star(ex.id); }}
-                      >
-                        {favs.includes(ex.id) ? '★' : '☆'}
-                      </Text>
-                    </View>
-                  );
-                })}
-                {list.length === 0 && (
-                  <Text className="fs-mini text-secondary pe-ex-empty">
-                    这个模式在你的器械条件下暂无可用动作,换个模式试试。
-                  </Text>
-                )}
-              </View>
-              </View>
-            </ScrollView>
-          </>
+          <ExercisePickerSheet
+            open
+            title={sheet.ii == null ? '添加动作' : '替换动作'}
+            activeIds={activeIds}
+            onClose={closeSheet}
+            onPick={(ex) => {
+              if (ex.id === curId) {
+                closeSheet();
+                return;
+              }
+              chooseExercise(sheet.di, sheet.ii, sheet.pid, ex);
+            }}
+          />
         );
       })()}
     </Screen>

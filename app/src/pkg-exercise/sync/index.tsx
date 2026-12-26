@@ -80,28 +80,20 @@ export default function SyncPage() {
 
   return (
     <Screen className="sy-page">
-      <View className="card sy-head">
-        <Text className="fs-h1">训练数据同步</Text>
-        <Text className="fs-caption">
-          计划、渐进重量、训练日志、动作备注、器材清单本来只存在这台手机上,
-          换手机或清理小程序缓存就全没了。同步一次,换台设备也能接着练。
-        </Text>
-      </View>
-
       <View className="card sy-state">
         <View className="sy-row">
           <Text className="sy-k">上次同步</Text>
-          <Text className="sy-v">{last ? when(last) : '还没同步过'}</Text>
+          <Text className="sy-v">{last ? when(last) : '未同步'}</Text>
         </View>
         <View className="sy-row">
           <Text className="sy-k">本机数据</Text>
           <Text className="sy-v">
             {[
               counts.plan ? '计划 1 份' : null,
-              counts.logs ? `训练日志 ${counts.logs} 次` : null,
-              counts.notes ? `动作备注 ${counts.notes} 条` : null,
+              counts.logs ? `训练 ${counts.logs} 次` : null,
+              counts.notes ? `备注 ${counts.notes} 条` : null,
               counts.kit ? '器材清单' : null
-            ].filter(Boolean).join(' · ') || '还没有训练数据'}
+            ].filter(Boolean).join(' · ') || '暂无训练数据'}
           </Text>
         </View>
       </View>
@@ -118,16 +110,16 @@ export default function SyncPage() {
 
       {result && (
         <View className="card sy-result">
-          <Text className="sy-result-title">{result.failed ? '同步了大部分数据' : '同步完成'}</Text>
+          <Text className="sy-result-title">{result.failed ? '部分同步完成' : '同步完成'}</Text>
           <Text className="fs-mini sy-line">
-            上传:新建 {result.created} 条 · 更新 {result.updated} 条
+            上传：新增 {result.created} · 更新 {result.updated}
           </Text>
           <Text className="fs-mini sy-line">
-            下载:云端补回 {result.pulled} 条{result.adopted ? ` · 换上新版 ${result.adopted} 条` : ''}
+            下载：补回 {result.pulled}{result.adopted ? ` · 更新 ${result.adopted}` : ''}
           </Text>
           {result.failed > 0 && (
             <Text className="fs-mini sy-line sy-warn">
-              有 {result.failed} 批没传上去(网络原因),本机数据一条没动,下次同步会补上
+              {result.failed} 批暂未上传，下次同步自动补传
             </Text>
           )}
         </View>
@@ -137,19 +129,13 @@ export default function SyncPage() {
         <View className="sy-auto-row">
           <View className="sy-auto-text">
             <Text className="sy-auto-title">自动同步</Text>
-            <Text className="fs-mini text-secondary">练完或打开计划时顺手传一次,不用记着手动点</Text>
+            <Text className="fs-mini text-secondary">完课或打开计划时自动同步至云端</Text>
           </View>
           <Switch checked={auto} color={THEME.primary} onChange={(e) => toggleAuto(e.detail.value)} />
         </View>
       </View>
 
-      <View className="card sy-note">
-        <Text className="sy-note-title">同步的规矩</Text>
-        <Text className="fs-mini sy-note-line">· 同一份数据两边都改过时,以「改得晚」的那台为准 —— 换设备不会把新的覆盖回去。</Text>
-        <Text className="fs-mini sy-note-line">· 两台设备各自练的日志都会留着,不会互相盖掉。</Text>
-        <Text className="fs-mini sy-note-line">· 在一台上删掉整个计划,同步后另一台也跟着删。</Text>
-        <Text className="fs-mini sy-note-line">· 本机只保留最近 300 次训练日志,更早的仍在云端,不会因为这个同步丢掉。</Text>
-      </View>
+      <Text className="fs-mini text-secondary sy-foot">多设备数据自动合并，冲突时以最新修改为准</Text>
     </Screen>
   );
 }

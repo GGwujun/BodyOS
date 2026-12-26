@@ -374,11 +374,11 @@ export default function ProfilePage() {
         <View className="pf-dual-grid">
           <View className="card pf-dual-card" onClick={() => go(RoutePath.WeeklyReport)}>
             <Text className="pf-dual-t">每周健康报告</Text>
-            <Text className="pf-dual-s">体重、热量达标与下周行动 ›</Text>
+            <Text className="pf-dual-s">每周数据复盘 ›</Text>
           </View>
           <View className="card pf-dual-card" onClick={() => navigate('/pkg-exercise/daily-share/index')}>
             <Text className="pf-dual-t">每日打卡海报</Text>
-            <Text className="pf-dual-s">晒今日饮食运动记录 ›</Text>
+            <Text className="pf-dual-s">生成分享海报 ›</Text>
           </View>
         </View>
 
@@ -407,26 +407,25 @@ export default function ProfilePage() {
 
         {/* 卡片 4:运动装备与训练配置 */}
         <View className="card pf-menu-card">
-          <Text className="pf-sec-label">运动装备与训练配置</Text>
-          <MenuRow label="我的器材与配片" value="哑铃 · 杠铃片计算" onTap={() => navigate('/pkg-exercise/kit/index')} />
-          <MenuRow label="动作库与自建动作" value="1,324 动图 · 找肌肉" onTap={() => navigate('/pkg-exercise/library/index')} />
-          <MenuRow label="训练提醒与保屏" value="开练提醒 · 到点震动" onTap={() => navigate('/pkg-exercise/reminder/index')} last />
+          <Text className="pf-sec-label">运动与训练</Text>
+          <MenuRow label="我的器材与配片" value="配片与档位" onTap={() => navigate('/pkg-exercise/kit/index')} />
+          <MenuRow label="动作库与自建动作" value="1,324 动作" onTap={() => navigate('/pkg-exercise/library/index')} />
+          <MenuRow label="训练提醒与保屏" value="定时提醒" onTap={() => navigate('/pkg-exercise/reminder/index')} last />
         </View>
 
         {/* 卡片 5:数据安全与客服支持（完整保留全部 7 项） */}
         <View className="card pf-menu-card">
-          <Text className="pf-sec-label">数据安全与客服支持</Text>
-          <MenuRow label="数据源管理" value="微信运动步数同步" onTap={() => go(RoutePath.DataSources)} />
-          <MenuRow label="训练云端同步" value="换手机不丢计划与日志" onTap={() => navigate('/pkg-exercise/sync/index')} />
-          <MenuRow label="离线备份与恢复" value="复制一段文本带走" onTap={() => navigate('/pkg-exercise/backup/index')} />
-          <MenuRow label="数据导出" value="体重 · 饮食 CSV" onTap={() => navigate('/pages/data-export/index')} />
-          <MenuRow label="意见反馈" value="问题 · 建议" onTap={() => navigate('/pages/feedback/index')} />
+          <Text className="pf-sec-label">数据与支持</Text>
+          <MenuRow label="数据源管理" value="微信运动" onTap={() => go(RoutePath.DataSources)} />
+          <MenuRow label="训练云端同步" value="多端同步" onTap={() => navigate('/pkg-exercise/sync/index')} />
+          <MenuRow label="离线备份与恢复" value="文本备份" onTap={() => navigate('/pkg-exercise/backup/index')} />
+          <MenuRow label="数据导出" value="CSV" onTap={() => navigate('/pages/data-export/index')} />
+          <MenuRow label="意见反馈" onTap={() => navigate('/pages/feedback/index')} />
           <Button className="pf-row pf-row--btn" openType="contact">
             <Text className="pf-row-label">联系客服</Text>
-            <Text className="pf-row-val">在线对话</Text>
             <Text className="pf-row-arrow">›</Text>
           </Button>
-          <MenuRow label="关于轻身记" value="v1.0.0" onTap={showAbout} last />
+          <MenuRow label="关于轻身记" value="v1.6.0" onTap={showAbout} last />
         </View>
       </View>
 
@@ -436,7 +435,7 @@ export default function ProfilePage() {
           <View className="pf-sheet" catchMove onClick={(e) => e.stopPropagation()}>
             <View className="pf-sheet-handle" />
             <Text className="pf-sheet-title">编辑饮食偏好</Text>
-            <Text className="pf-sheet-help">填写口味、忌口及过敏原；留空可清除偏好。</Text>
+            <Text className="pf-sheet-help">忌口、过敏或饮食习惯</Text>
             <Textarea
               className="pf-diet-input"
               value={diet}
@@ -494,7 +493,7 @@ export default function ProfilePage() {
             <View className="pf-body-sheet__inner">
               <View className="pf-sheet-handle" />
               <Text className="pf-sheet-title">编辑身体资料</Text>
-              <Text className="pf-sheet-help">填齐身高、体重与出生日期，即可精确测算基础代谢与每日热量预算。</Text>
+              <Text className="pf-sheet-help">用于测算基础代谢与每日热量</Text>
 
               {liveMetabolism && (
                 <View className="pf-meta-preview">

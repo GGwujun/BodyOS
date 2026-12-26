@@ -124,14 +124,6 @@ export default function Assessment() {
   };
 
   return <Screen className="assess-page">
-    {phase === 'list' && (
-      <View className="card intro-card">
-        <View className="intro-icon"><Image className="intro-icon__img" src={compassIcon} mode="aspectFit" /></View>
-        <Text className="intro-title">测评中心</Text>
-        <Text className="intro-copy">{ASSESSMENTS.length} 套健康测评,凭最近的真实状态作答,即时出结果。结果按固定规则计算,仅供参考,血糖/血压类测评不能替代测量与诊疗。</Text>
-      </View>
-    )}
-
     {phase === 'list' && ASSESSMENTS.map((a) => (
       <View className="card as-row" key={a.id} onClick={() => start(a)}>
         <View className="as-icon"><Image className="as-icon__img" src={assessIcon(a.id)} mode="aspectFit" /></View>

@@ -11,7 +11,7 @@ import { navigate } from '@/utils/nav';
 import { addDays, todayStr, nowISO } from '@/utils/date';
 import { FireOutlined } from '@taroify/icons';
 import { cardioSubText, mmss } from '@/utils/cardio';
-import { readLiveTracks, toMapPoints, type LiveTrack } from '@/utils/gps-track';
+import { paceColorPolylines, readLiveTracks, toMapPoints, type LiveTrack } from '@/utils/gps-track';
 import type { Activity } from '@/services/types';
 import './index.scss';
 
@@ -406,12 +406,15 @@ function fmtDayTitle(day: string, today: string): string {
 function TrackOverlay({ trk, onClose }: { trk: LiveTrack; onClose: () => void }) {
   const pts = useMemo(() => trk.pts.map(([lat, lng, t]) => ({ lat, lng, t })), [trk]);
   const mapPts = useMemo(() => toMapPoints(pts), [pts]);
+  const polylines = useMemo(() => paceColorPolylines(pts, 4), [pts]);
   const d = new Date(trk.startedAt);
   const head = `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const clock = trk.sec >= 3600
     ? `${Math.floor(trk.sec / 3600)}:${String(Math.floor(trk.sec % 3600 / 60)).padStart(2, '0')}:${String(trk.sec % 60).padStart(2, '0')}`
     : `${Math.floor(trk.sec / 60)}:${String(trk.sec % 60).padStart(2, '0')}`;
   const best = trk.splits.length ? Math.min(...trk.splits.map((s) => s.sec)) : null;
+  const worst = trk.splits.length ? Math.max(...trk.splits.map((s) => s.sec)) : null;
+  const avgPace = trk.distM >= 200 ? Math.round((trk.sec / trk.distM) * 1000) : null;
   return (
     <View className="trk-mask" onClick={onClose}>
       <View className="trk-card" onClick={(e) => e.stopPropagation()}>
@@ -423,23 +426,47 @@ function TrackOverlay({ trk, onClose }: { trk: LiveTrack; onClose: () => void })
           className="trk-map"
           latitude={pts[0].lat}
           longitude={pts[0].lng}
-          polyline={mapPts.length >= 2 ? [{ points: mapPts, color: '#0E7A5D', width: 4 }] : []}
+          polyline={polylines}
           includePoints={mapPts}
           showLocation={false}
           onError={() => {}}
         />
+        <View className="trk-legend">
+          <Text className="trk-leg-item"><Text className="trk-dot is-fast" />快段</Text>
+          <Text className="trk-leg-item"><Text className="trk-dot is-avg" />均速</Text>
+          <Text className="trk-leg-item"><Text className="trk-dot is-slow" />慢段</Text>
+        </View>
         <Text className="trk-stats">
-          {clock}{trk.distM > 0 ? ` · ${(trk.distM / 1000).toFixed(2)} 公里` : ''}{best != null ? ` · 最快 ${mmss(best)}/公里` : ''}
+          {clock}
+          {trk.distM > 0 ? ` · ${(trk.distM / 1000).toFixed(2)} 公里` : ''}
+          {avgPace != null ? ` · 均配 ${mmss(avgPace)}` : ''}
+          {best != null ? ` · 最快 ${mmss(best)}` : ''}
         </Text>
         {trk.splits.length > 0 && (
           <ScrollView scrollY className="trk-splits">
             <View className="trk-splits__inner">
-              {trk.splits.map((s) => (
-                <View key={s.km} className="trk-split">
-                  <Text className="fs-mini text-secondary">第 {s.km} 公里</Text>
-                  <Text className="fs-caption">{mmss(s.sec)}</Text>
-                </View>
-              ))}
+              {trk.splits.map((s) => {
+                const isBest = best != null && s.sec === best;
+                const span = worst != null && best != null && worst > best ? worst - best : 1;
+                // 配速越快柱条越长（55% ~ 100% 视觉区间，拉开差异但不塌陷）
+                const pct = worst != null && best != null && worst > best
+                  ? Math.round(55 + ((worst - s.sec) / span) * 45)
+                  : 82;
+                return (
+                  <View key={s.km} className="trk-split">
+                    <Text className="trk-sp-km">第 {s.km} km</Text>
+                    <View className="trk-sp-track">
+                      <View
+                        className={`trk-sp-bar${isBest ? ' is-best' : ''}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </View>
+                    <Text className={`trk-sp-val${isBest ? ' is-best' : ''}`}>
+                      {mmss(s.sec)}{isBest ? ' 最快' : ''}
+                    </Text>
+                  </View>
+                );
+              })}
             </View>
           </ScrollView>
         )}

@@ -102,20 +102,11 @@ export default function Tools() {
           </View>
         </View>
       )}
-      <View className="tip-card">
-        <Text className="fs-h2">计算规则与举例</Text>
-        <Text className="tip-copy">公式:BMI = 体重(kg) ÷ 身高(m)²,标准范围 18.5 ~ 23.9。</Text>
-        <Text className="tip-copy">举例:体重 70kg、身高 1.75m 的人,BMI = 70 ÷ (1.75 × 1.75) ≈ 22.9,属于正常范围。</Text>
-      </View>
-      <View className="tip-card">
-        <Text className="fs-h2">什么是 BMI?</Text>
-        <Text className="tip-copy">BMI(身体质量指数)= 体重(kg) ÷ 身高(m)²,是快速筛查体重是否健康的通用指标。它不能区分肌肉和脂肪,经常健身或老年人建议结合体脂率、腰围一起看。</Text>
-      </View>
     </View>}
 
     {tab === 'bfr' && <View className="card">
       <Text className="fs-h1">估算体脂率</Text>
-      <Text className="fs-mini text-secondary">填腰围按腰围估算更准;不填则按体质指数与年龄估算。</Text>
+      <Text className="fs-mini text-secondary">填腰围更准确</Text>
       <View className="form-row"><Text className="form-label">性别</Text><Picker mode="selector" range={['男', '女']} value={gender === 'male' ? 0 : 1} onChange={(e) => setGender(Number(e.detail.value) === 0 ? 'male' : 'female')}><View className="picker-value">{gender === 'male' ? '男' : '女'}</View></Picker></View>
       <View className="form-row"><Text className="form-label">年龄</Text><Input className="form-input" type="number" value={age} onInput={(e) => setAge(e.detail.value)} placeholder="如 28" /></View>
       <View className="form-row"><Text className="form-label">身高 (cm)</Text><Input className="form-input" type="digit" value={height} onInput={(e) => setHeight(e.detail.value)} placeholder="如 170" /></View>
@@ -132,20 +123,9 @@ export default function Tools() {
           </View>
         </View>
       )}
-      <View className="tip-card">
-        <Text className="fs-h2">关于体脂率</Text>
-        <Text className="tip-copy">体脂率是脂肪重量占体重的百分比,比单看体重更能反映身材变化。家用体脂秤误差较大,本工具按通用公式估算,趋势比绝对值更有参考意义。</Text>
-      </View>
-      <View className="tip-card">
-        <Text className="fs-h2">减脂怎么着手</Text>
-        <Text className="guide-note">热量:每天缺口 300~500 千卡,每周减 0.5~1kg 是安全节奏</Text>
-        <Text className="guide-note">饮食:每餐 2 份蔬菜、1 份蛋白(鱼禽蛋豆)、1 份杂粮主食,少精制碳水和含糖饮料</Text>
-        <Text className="guide-note">蛋白:减脂期每公斤体重 1.2~1.6g,保住肌肉不反弹</Text>
-        <Text className="guide-note">运动:每周 3~5 次有氧(30~45 分钟)+ 2~3 次力量练习</Text>
-      </View>
     </View>}
 
-    <Text className="tools-foot">以上结果均为公式估算,仅供参考,不能替代医学诊断。</Text>
+    <Text className="tools-foot">公式估算，仅供参考</Text>
   </Screen>;
 }
 

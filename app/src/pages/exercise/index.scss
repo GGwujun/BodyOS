@@ -20,7 +20,8 @@
     padding: 13px 14px;
     background: $color-primary-bg;
     border: 1px solid $color-primary-border;
-    border-radius: $radius-md;
+    border-radius: $radius-card;
+    &:active { transform: scale(0.985); opacity: 0.88; }
   }
   .ex-add-t { font-size: 14px; font-weight: $fw-bold; color: $color-primary-dark; }
   .ex-add-s { font-size: 11px; color: $color-text-secondary; }
@@ -54,18 +55,19 @@
     grid-template-columns: repeat(3, 1fr);
     gap: 4px;
     padding: 3px;
-    border-radius: $radius-md;
+    border-radius: 12px;
     background: $color-bg-soft;
+    border: 1px solid $color-border;
   }
   .ex-seg-item {
     padding: 7px 0;
-    border-radius: 8px;
+    border-radius: 9px;
     display: flex;
     align-items: center;
     justify-content: center;
     &.is-on {
       background: $color-bg-card;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 2px 6px rgba(14, 42, 30, 0.08);
     }
   }
   .ex-seg-t {
@@ -164,14 +166,20 @@
     gap: 10px;
   }
   .ex-trk-pill {
-    padding: 2px 8px;
+    padding: 4px 10px;
     border-radius: $radius-pill;
     font-size: 11px;
-    font-weight: $fw-medium;
+    font-weight: $fw-bold;
     background: $color-primary-bg;
     color: $color-primary-dark;
+    &:active { opacity: 0.78; }
   }
-  .ex-del { color: $color-text-secondary; font-size: $fs-mini; white-space: nowrap; }
+  .ex-del {
+    color: $color-text-secondary;
+    font-size: $fs-mini;
+    white-space: nowrap;
+    padding: 4px 4px;
+  }
 
   /* 一句话描述 */
   .ai-entry { position: relative; padding-left: 52px; }
@@ -199,17 +207,83 @@
   .trk-map { width: 100%; height: 220px; border-radius: $radius-md; }
   .trk-stats {
     font-size: $fs-caption; color: $color-text-primary;
+    font-weight: $fw-bold;
     font-variant-numeric: tabular-nums;
   }
-  .trk-splits { max-height: 180px; }
+  .trk-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .trk-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: $color-text-secondary;
+  }
+  .trk-dot {
+    display: inline-block;
+    width: 10px;
+    height: 4px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+    &.is-fast { background: #0E7A5D; }
+    &.is-avg { background: #2579CC; }
+    &.is-slow { background: #D97706; }
+  }
+  .trk-splits { max-height: 200px; }
   .trk-splits__inner {
     display: flex;
     flex-direction: column;
+    gap: 8px;
   }
   .trk-split {
-    display: flex; justify-content: space-between;
-    padding: 8px 0; border-bottom: 1px solid $color-divider;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-variant-numeric: tabular-nums;
   }
-  .trk-split:last-child { border-bottom: 0; }
+  .trk-sp-km {
+    width: 54px;
+    font-size: 11px;
+    color: $color-text-secondary;
+    flex-shrink: 0;
+  }
+  .trk-sp-track {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: $color-bg-soft;
+    overflow: hidden;
+  }
+  .trk-sp-bar {
+    height: 100%;
+    border-radius: 999px;
+    background: $color-info;
+    &.is-best { background: $color-primary; }
+  }
+  .trk-sp-val {
+    width: 72px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: $fw-bold;
+    color: $color-text-primary;
+    flex-shrink: 0;
+    &.is-best { color: $color-primary-dark; }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .exercise-page {
+    .ex-seg-item.is-on {
+      background: #35e0a1;
+      box-shadow: none;
+      .ex-seg-t { color: #052619; }
+    }
+    .ex-range-chip.is-on {
+      border: 1px solid $color-primary-border;
+    }
+  }
 }

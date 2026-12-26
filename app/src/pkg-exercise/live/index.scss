@@ -22,13 +22,17 @@
 
   .live-kind {
     flex: 1;
-    padding: 12px 0;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     text-align: center;
     font-size: $fs-medium;
     color: $color-text-primary;
-    border: 1px solid $color-border;
-    border-radius: $radius-md;
+    border: 1.5px solid $color-border;
+    border-radius: 13px;
     background: $color-bg-card;
+    &:active { transform: scale(0.98); }
 
     &.is-on {
       border-color: $color-primary;
@@ -72,10 +76,22 @@
     color: $color-text-secondary;
   }
 
-  /* ---- 表盘(跑步机的卡片版式) ---- */
+  /* ---- 表盘(跑步机的暗墨绿专注仪表盘) ---- */
   .live-board {
-    gap: 6px;
-    padding: 24px 16px;
+    gap: 8px;
+    padding: 26px 18px 22px;
+    border-radius: 22px;
+    background: linear-gradient(150deg, #10261e 0%, #0b1612 100%);
+    border: 1px solid rgba(53, 224, 161, 0.24);
+    box-shadow: 0 16px 32px -18px rgba(7, 25, 18, 0.55);
+
+    .live-type { color: #ecf6f0; }
+    .live-state { color: #35e0a1; &::before { background: #35e0a1; } }
+    .live-state.is-off { color: #8da599; &::before { background: #8da599; } }
+    .live-clock { color: #ffffff; font-size: 52px; letter-spacing: -0.02em; }
+    .live-dist { color: #35e0a1; font-size: 16px; }
+    .live-sub { color: #9eb5aa; }
+    .live-discard { color: rgba(236, 246, 240, 0.72); }
   }
 
   /* ---- GPS 三类:全屏地图打底 + 浮层数据(2026-12-02 版式拍板,竞品同款) ----
@@ -128,12 +144,13 @@
 
   .live-flex { flex: 1; }
 
-  /* 顶部数据卡:实心(地图再花,数字永远第一眼),影向下压,把卡从图上托出来 */
+  /* 顶部悬浮数据卡（浮在全屏真实地图上半屏，大圆角高对比度） */
   .live-panel {
     gap: 6px;
-    padding: 18px 16px;
+    padding: 16px 18px;
+    border-radius: 20px;
     pointer-events: auto;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 12px 28px -10px rgba(9, 32, 22, 0.24);
   }
 
   /* GPS 状态行(搜索中/信号弱):回到数据卡里 —— 一屏的警示只在一个地方出现 */
@@ -159,17 +176,45 @@
   .live-bottom .live-discard {
     align-self: center;
     margin-top: 0;
-    color: #fff;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: $fw-bold;
     text-decoration: none;
-    padding: 13px 16px;
+    padding: 8px 18px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(11, 22, 18, 0.68);
   }
 
   .live-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .live-head-l {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .live-sig {
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: $fw-bold;
+
+    &.is-ok {
+      background: rgba(53, 224, 161, 0.16);
+      color: #35e0a1;
+    }
+    &.is-weak {
+      background: rgba(217, 119, 6, 0.2);
+      color: #fbbf24;
+    }
+    &.is-wait {
+      background: rgba(255, 255, 255, 0.12);
+      color: $color-text-secondary;
+    }
   }
 
   .live-type {
@@ -258,6 +303,64 @@
 
   .live-op { flex: 1; }
 
+  .live-hold-btn {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    min-height: 44px;
+    border-radius: $radius-pill;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+
+    &.is-primary {
+      background: $color-primary;
+      .live-hold-text { color: $color-text-inverse; }
+      .live-hold-fill { background: rgba(255, 255, 255, 0.28); }
+    }
+    &.is-secondary {
+      background: $color-bg-card;
+      border: 1.5px solid $color-primary-border;
+      .live-hold-text { color: $color-primary-dark; }
+      .live-hold-fill { background: $color-primary-bg; }
+    }
+    &.is-disabled { opacity: 0.6; }
+  }
+  .live-hold-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+  }
+  .live-hold-text {
+    position: relative;
+    z-index: 2;
+    font-size: $fs-body;
+    font-weight: $fw-bold;
+  }
+
+  .live-fill-chips {
+    display: flex;
+    gap: 6px;
+  }
+  .live-fill-chip {
+    flex: 1;
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $radius-sm;
+    background: $color-bg-soft;
+    border: 1px solid $color-border;
+    font-size: $fs-mini;
+    font-weight: $fw-bold;
+    color: $color-primary-dark;
+    font-variant-numeric: tabular-nums;
+    &:active { background: $color-primary-bg; }
+  }
+
   .live-discard {
     margin-top: 8px;
     text-align: center;
@@ -298,4 +401,24 @@
 @keyframes live-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.25; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .live-page {
+    .live-panel {
+      background: rgba(13, 25, 21, 0.92);
+      border: 1px solid rgba(53, 224, 161, 0.28);
+      box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6);
+
+      .live-type { color: #eaf6f0; }
+      .live-clock { color: #ffffff; }
+      .live-dist { color: #35e0a1; }
+      .live-sub { color: #9eb5aa; }
+      .live-state { color: #35e0a1; &::before { background: #35e0a1; } }
+      .live-split {
+        background: rgba(53, 224, 161, 0.14);
+        color: #8de7c3;
+      }
+    }
+  }
 }

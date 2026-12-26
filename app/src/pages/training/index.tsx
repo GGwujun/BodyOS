@@ -15,6 +15,9 @@ import planIcon from '@/assets/icons/plan.png';
 import logIcon from '@/assets/icons/log.png';
 import statsIcon from '@/assets/icons/stats.png';
 import compassIcon from '@/assets/icons/compass.png';
+import runIcon from '@/assets/icons/run.png';
+import dumbbellIcon from '@/assets/icons/dumbbell.png';
+import timerIcon from '@/assets/icons/timer.png';
 import {
   TRAINING_PLAN_URL, digestView,
   loadTrainingDigest, weekDotMap, type TrainingDigest
@@ -25,29 +28,37 @@ import './index.scss';
 
 const NAV = getNavMetrics();
 const WEEK_LABELS = ['一', '二', '三', '四', '五', '六', '日'];
+const WEEK_FULL = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
-const OUTDOOR: { label: string; kind: string }[] = [
-  { label: '跑步', kind: 'run' },
-  { label: '快走', kind: 'walk' },
-  { label: '骑行', kind: 'ride' },
-  { label: '跑步机', kind: 'tm' }
+const OUTDOOR: { label: string; kind: string; badge: string; hint: string }[] = [
+  { label: '跑步', kind: 'run', badge: 'GPS', hint: '实时轨迹与配速 · 自动同步热量' },
+  { label: '快走', kind: 'walk', badge: 'GPS', hint: '户外步频与里程 · 自动同步热量' },
+  { label: '骑行', kind: 'ride', badge: 'GPS', hint: '骑行轨迹与均速 · 自动同步热量' },
+  { label: '跑步机', kind: 'tm', badge: '室内', hint: '室内计时计耗 · 跑完填公里数' }
 ];
-const QUICK_SPORTS = ['跳绳', '瑜伽', '球类', '游泳', '徒步', '骑行'];
+
+const QUICK_SPORTS: { label: string; type?: string; isMore?: boolean }[] = [
+  { label: '跳绳', type: '跳绳' },
+  { label: '瑜伽', type: '瑜伽' },
+  { label: '球类', type: '球类' },
+  { label: '游泳', type: '游泳' },
+  { label: '徒步', type: '徒步' },
+  { label: '+ 更多', isMore: true }
+];
 
 const HUB_LINKS: { name: string; desc: string; url: string; icon: string; tone: 'green' | 'sky' }[] = [
-  { name: '运动历史', desc: '力量 · 有氧 · 轨迹', url: '/pages/exercise/index', icon: logIcon, tone: 'sky' },
-  { name: '训练计划', desc: '周课表 · 器材配片', url: TRAINING_PLAN_URL, icon: planIcon, tone: 'green' },
-  { name: '数据统计', desc: '热力图 · 力量纪录', url: '/pkg-exercise/stats/index', icon: statsIcon, tone: 'green' },
-  { name: '动作库', desc: '1,324 个动作图解', url: '/pkg-exercise/library/index', icon: compassIcon, tone: 'sky' }
+  { name: '训练计划', desc: '周排期 · 模板', url: TRAINING_PLAN_URL, icon: planIcon, tone: 'green' },
+  { name: '动作库', desc: '1,324 个动图', url: '/pkg-exercise/library/index', icon: compassIcon, tone: 'sky' },
+  { name: '运动历史', desc: '力量 · 轨迹明细', url: '/pages/exercise/index', icon: logIcon, tone: 'sky' },
+  { name: '数据统计', desc: '热力图 · PR 纪录', url: '/pkg-exercise/stats/index', icon: statsIcon, tone: 'green' }
 ];
 
 /**
- * 运动总台 Tab (V1.0 对齐 training.html)
- * - 顶栏深绿头图（动态避让微信右上胶囊）+ 本周运动天数/消耗 + 今日步数胶囊
- * - 未完成草稿（力量 / GPS有氧）独立置顶，绝不挤掉下方手动补记入口
- * - 有计划态：深林绿力量主卡（唯一主视觉 + 右上白胶囊「开始训练 ›」）→ 有氧快启卡
- * - 无计划态（含首次 digest=null）：有氧卡居首，下方温和展示「自由开练 / 挑套模板 / 帮我排课」
- * - 本周运动双色 7 日条（力量绿 + 有氧蓝 + 次数统计）+ 肌群恢复直通 + 2×2 核心宫格
+ * 运动总台 Tab (v1.6 沉浸式驾驶舱)
+ * 1. 与首页同源的深林绿沉浸头图（严格避让微信右上胶囊）+ 动态周出勤指标 + 步数毛玻璃胶囊
+ * 2. -18px 浮层承接本周 7 日双色节律条（力量绿 / 有氧蓝 / 选中态当日摘要 + 克制补记）
+ * 3. 唯一视觉焦点：纯净瓷白精装今日主卡（顶部状态色带 + 序号动作预览 + 实心深林绿主按钮，彻底告别「绿压绿」）
+ * 4. 双段有氧运动台（实时追踪 / 快速记时长）+ 显性肌群恢复仪表卡 + 2×2 核心宫格
  */
 export default function Training() {
   const today = todayStr();
@@ -63,6 +74,7 @@ export default function Training() {
   const [selectedDay, setSelectedDay] = useState<string>(today);
   const [liveDraft, setLiveDraft] = useState<LiveDraft | null>(null);
   const [kindIdx, setKindIdx] = useState(0);
+  const [cardioTab, setCardioTab] = useState<'live' | 'quick'>('live');
 
   const { data: sum, refresh: refreshDaily } = useAsync(async () => {
     const [daily, profile, weekActs] = await Promise.all([
@@ -108,7 +120,7 @@ export default function Training() {
 
   // 本周力量 + 有氧双色统计
   const dots = weekDotMap(digest);
-  const { cardioDays, weekKcal } = useMemo(() => {
+  const { cardioDays, weekKcal, strCount, carCount } = useMemo(() => {
     const cDays = new Set<string>();
     let kcal = 0;
     for (const a of sum?.weekActs ?? []) {
@@ -119,13 +131,23 @@ export default function Training() {
       const dayKey = localDateOf(a.startedAt);
       if (dayKey) cDays.add(dayKey);
     }
-    return { cardioDays: cDays, weekKcal: kcal };
-  }, [sum?.weekActs]);
+    const sCnt = week.filter((d) => dots[d] === 'done').length;
+    return { cardioDays: cDays, weekKcal: kcal, strCount: sCnt, carCount: cDays.size };
+  }, [sum?.weekActs, week, dots]);
 
-  const strCount = week.filter((d) => dots[d] === 'done').length;
-  const carCount = week.filter((d) => cardioDays.has(d)).length;
   const weekActiveDays = week.filter((d) => dots[d] === 'done' || cardioDays.has(d)).length;
+  const weekTarget = Math.max(3, Math.min(6, weekActiveDays > 3 ? weekActiveDays : 3));
   const cumulative = prog ? progressView(prog, 7, today).total : '';
+  const isNoPlan = !digest || digest.state === 'none';
+  const isCardioPlanDay = digest?.state === 'todo' && Boolean(digest.cardioKind);
+
+  const selIdx = Math.max(0, week.indexOf(selectedDay));
+  const selActs = useMemo(
+    () => (sum?.weekActs ?? []).filter((a) => a.source !== 'wechat_run' && localDateOf(a.startedAt) === selectedDay),
+    [sum?.weekActs, selectedDay]
+  );
+  const selHasStr = dots[selectedDay] === 'done';
+  const selHasAny = selActs.length > 0 || selHasStr;
 
   const resume = () => {
     track('training_tab_resume', 'other', { sets: brief?.sets ?? 0 });
@@ -134,7 +156,7 @@ export default function Training() {
   const dropDraft = async () => {
     const { confirm } = await Taro.showModal({
       title: '放弃那一场?',
-      content: '已经勾过的组会被清掉,不能再恢复。',
+      content: '已经勾过的组会被清掉，不能再恢复。',
       confirmText: '放弃',
       cancelText: '留着'
     });
@@ -164,195 +186,58 @@ export default function Training() {
     track('live_discard', 'record', { from: 'sport' });
   };
 
-  // 无计划或首次尚未生成小抄时，均进入温和有氧居首态，不向新手展示空的「看今天的计划」大绿卡
-  const isNoPlan = !digest || digest.state === 'none';
-
   const openQuick = (type?: string, date?: string) => {
     setQuickType(type);
     setQuickDate(date);
     setQuickOpen(true);
   };
 
-  const cardioCard = (
-    <View className="card tr-cardio">
-      <View className="tr-cd-head">
-        <View className="tr-cd-title-wrap">
-          <Text className="tr-cd-title">{liveDraft ? '新记有氧' : '有氧运动'}</Text>
-          <Text className="tr-cd-sub">GPS 计距配速 · 跑步机计时</Text>
-        </View>
-        <Text
-          className="tr-cd-manual"
-          onClick={() => {
-            track('cardio_quick_open', 'record', { from: 'sport' });
-            openQuick(undefined, undefined);
-          }}
-        >
-          + 手动补记
-        </Text>
-      </View>
-      <View className="tr-cd-bar">
-        <View className="tr-cd-pills">
-          {OUTDOOR.map((k, i) => (
-            <Text
-              key={k.kind}
-              className={`tr-cd-pill${i === kindIdx ? ' is-on' : ''}`}
-              onClick={() => setKindIdx(i)}
-            >
-              {k.label}
-            </Text>
-          ))}
-        </View>
-        <View className="tr-cd-go" onClick={startLive}>
-          <Text className="tr-cd-go__t">{liveDraft ? '重开 ›' : '开始 ›'}</Text>
-        </View>
-      </View>
-    </View>
-  );
-
-  const isCardioPlanDay = digest?.state === 'todo' && Boolean(digest.cardioKind);
-  const strengthCard = isNoPlan ? (
-    <View className="card tr-str-starter">
-      <View className="tr-st-head">
-        <Text className="tr-st-title">力量与塑形</Text>
-        <Text className="tr-st-sub">不建计划也能随时记一组</Text>
-      </View>
-      <View className="tr-st-doors">
-        <View
-          className="tr-st-door is-primary"
-          onClick={() => {
-            track('training_free_start', 'other');
-            navigate('/pkg-exercise/workout/index?free=1');
-          }}
-        >
-          <Text className="tr-st-door__t">自由开练</Text>
-          <Text className="tr-st-door__s">直接选动作</Text>
-        </View>
-        <View
-          className="tr-st-door"
-          onClick={() => {
-            track('sport_tab_plan_tpl', 'other');
-            navigate('/pkg-exercise/plan-build/index?mode=tpl');
-          }}
-        >
-          <Text className="tr-st-door__t">挑套模板</Text>
-          <Text className="tr-st-door__s">居家/健身房</Text>
-        </View>
-        <View
-          className="tr-st-door"
-          onClick={() => {
-            track('sport_tab_plan_tune', 'other');
-            navigate('/pkg-exercise/plan-build/index?mode=tune');
-          }}
-        >
-          <Text className="tr-st-door__t">帮我排课</Text>
-          <Text className="tr-st-door__s">按条件生成</Text>
-        </View>
-      </View>
-    </View>
-  ) : (
-    <View className={`tr-str-hero${isCardioPlanDay ? ' is-cardio' : digest.state === 'done' ? ' is-done' : digest.state === 'rest' || digest.state === 'off' ? ' is-rest' : ''}`}>
-      <View className="tr-sh-top">
-        <View className="tr-sh-copy">
-          <Text className="tr-sh-kicker">
-            {[
-              isCardioPlanDay
-                ? '今日有氧计划'
-                : digest.state === 'done' ? '今日已完成' : digest.state === 'rest' ? '今日休息' : digest.state === 'off' ? '今日已请假' : '今日计划',
-              digest.estMin > 0 ? `约 ${digest.estMin} 分钟` : '',
-              !isCardioPlanDay && estKcal != null ? `约 ${estKcal} kcal` : ''
-            ].filter(Boolean).join(' · ')}
-          </Text>
-          <Text className="tr-sh-name">{digest.title || view.title}</Text>
-        </View>
-        <View className="tr-sh-cta" onClick={() => navigate(view.href)}>
-          <Text className="tr-sh-cta__t">{view.action} ›</Text>
-        </View>
-      </View>
-
-      {isCardioPlanDay ? (
-        <Text className="tr-sh-moves">
-          {digest.cardioKind === 'manual' ? '完成后手动记时长 · 自动计入本周有氧蓝点' : 'GPS 自动计距配速 · 跑完自动点亮本周蓝点'}
-        </Text>
-      ) : items.length > 0 && (
-        <Text className="tr-sh-moves">
-          {items.slice(0, 4).join(' · ')}{items.length > 4 ? ` 等 ${items.length} 个动作` : ''}
-        </Text>
-      )}
-
-      <View className="tr-sh-ops">
-        <View className="tr-sh-ops-left">
-          {digest.state === 'todo' && (
-            <>
-              <Text
-                className="tr-sh-op"
-                onClick={() => {
-                  track('training_tab_switch', 'other');
-                  navigate(`${TRAINING_PLAN_URL}?switch=1`);
-                }}
-              >
-                换一套练 ›
-              </Text>
-              <Text
-                className="tr-sh-op"
-                onClick={() => {
-                  track('training_tab_off', 'other');
-                  navigate(`${TRAINING_PLAN_URL}?off=1`);
-                }}
-              >
-                今天休息 ›
-              </Text>
-            </>
-          )}
-        </View>
-        <Text
-          className="tr-sh-op"
-          onClick={() => {
-            track('training_free_start', 'other');
-            navigate('/pkg-exercise/workout/index?free=1');
-          }}
-        >
-          自由开练 ›
-        </Text>
-      </View>
-    </View>
-  );
-
   return (
     <Screen className="training-page">
-      {/* 深绿胶囊安全顶栏:仅第一行右侧避让微信胶囊，第二行标题与步数胶囊满宽排布 */}
-      <View
-        className="tr-top-hero"
-        style={{ paddingTop: `${NAV.menuTop}px` }}
-      >
+      {/* 1. 沉浸深林绿头图（与首页同源，严格避让微信右上胶囊） */}
+      <View className="tr-hero-hdr" style={{ paddingTop: `${NAV.menuTop}px` }}>
         <View
-          className="tr-top-nav"
+          className="tr-hero-bar"
           style={{
             height: `${NAV.menuHeight}px`,
             paddingRight: `${NAV.rightInset}px`
           }}
         >
-          <Text className="tr-top-brand">轻身记</Text>
+          <Text className="tr-hero-brand">轻身记</Text>
         </View>
-        <View className="tr-top-head-row">
-          <View className="tr-top-left">
-            <Text className="tr-top-title">运动</Text>
-            <Text className="tr-top-sub">
-              {weekActiveDays > 0
-                ? `本周已动 ${weekActiveDays} 天${weekKcal > 0 ? ` · 消耗 ${weekKcal.toLocaleString('en-US')} kcal` : ''}`
-                : '本周还没开始运动'}
-            </Text>
+
+        <View className="tr-hero-main">
+          <View className="tr-hero-left">
+            <Text className="tr-hero-title">运动</Text>
+            <View className="tr-hero-meta">
+              <View className="tr-mini-bars">
+                {Array.from({ length: weekTarget }, (_, i) => (
+                  <View key={i} className={`tr-mini-bar${i < weekActiveDays ? ' is-on' : ''}`} />
+                ))}
+              </View>
+              <Text className="tr-hero-sub">
+                {weekActiveDays > 0
+                  ? `本周已动 ${weekActiveDays} 天${weekKcal > 0 ? ` · ${weekKcal.toLocaleString('en-US')} kcal` : ''}`
+                  : '本周还没开练 · 随时开始'}
+              </Text>
+            </View>
           </View>
-          <Text
+
+          <View
             className="tr-steps-pill"
             onClick={() => navigate('/pages/data-sources/index')}
           >
-            {daily?.steps != null ? `今日 ${fmtSteps(daily.steps)} 步` : '连微信运动 ›'}
-          </Text>
+            <View className="tr-steps-dot" />
+            <Text className="tr-steps-t">
+              {daily?.steps != null ? `${fmtSteps(daily.steps)} 步 ›` : '连微信运动 ›'}
+            </Text>
+          </View>
         </View>
       </View>
 
+      {/* 主内容流（-18px 浮层叠入头图，形成立体景深） */}
       <View className="tr-body">
-        {/* 草稿横幅 1:未结束的力量训练 */}
+        {/* 草稿横幅 1：未结束的力量训练 */}
         {brief && (
           <View className="tr-draft-banner" onClick={resume}>
             <View className="tr-db-copy">
@@ -367,7 +252,7 @@ export default function Training() {
           </View>
         )}
 
-        {/* 草稿横幅 2:未结束的 GPS/跑步机有氧（独立置顶，不顶掉下方有氧快记卡） */}
+        {/* 草稿横幅 2：未结束的 GPS/跑步机有氧 */}
         {liveDraft && (
           <View className="tr-draft-banner is-cardio" onClick={resumeLive}>
             <View className="tr-db-copy">
@@ -384,73 +269,22 @@ export default function Training() {
           </View>
         )}
 
-        {/* 阶段里程碑进度条（纯客观天数，零鸡汤） */}
-        <View className="tr-milestone">
-          <Text className="tr-ms-t">
-            {weekActiveDays >= 3
-              ? `本周已运动 ${weekActiveDays} 天 · 已达成本周 3 练目标`
-              : `本周已运动 ${weekActiveDays}/3 天 · 再动 ${3 - weekActiveDays} 天达成「本周三练」`}
-          </Text>
-        </View>
-
-        {/* 有计划时力量主卡居首，无计划时有氧卡居首 */}
-        {isNoPlan ? (
-          <>
-            {cardioCard}
-            {strengthCard}
-          </>
-        ) : (
-          <>
-            {strengthCard}
-            {cardioCard}
-          </>
-        )}
-
-        {/* 热门轻运动快记条（1 点预选打开记时长） */}
-        <View className="card tr-quick-sports">
-          <View className="tr-qs-head">
-            <Text className="tr-qs-title">热门轻运动快记</Text>
-            <Text className="tr-qs-sub">点一下直接记时长</Text>
-          </View>
-          <View className="tr-qs-grid">
-            {QUICK_SPORTS.map((sp) => (
-              <Text
-                key={sp}
-                className="tr-qs-pill"
-                onClick={() => {
-                  track('training_quick_sport_click', 'record', { type: sp });
-                  openQuick(sp, undefined);
-                }}
-              >
-                {sp}
-              </Text>
-            ))}
-          </View>
-        </View>
-
-        {/* 本周运动双色可点周日历 + 补卡 + 选中日明细 + 肌群恢复直通 */}
-        <View className="card tr-week">
-          <View className="tr-sw-head">
-            <Text className="tr-sw-title">本周运动（点选日期看明细/补卡）</Text>
-            <View className="tr-sw-legend">
-              <View className="tr-sw-lg">
-                <View className="tr-sw-lg-dot is-str" />
-                <Text className="tr-sw-lg-t">力量 {strCount}</Text>
-              </View>
-              <View className="tr-sw-lg">
-                <View className="tr-sw-lg-dot is-car" />
-                <Text className="tr-sw-lg-t">有氧 {carCount}</Text>
-              </View>
+        {/* 2. 悬浮本周 7 日运动节律条 */}
+        <View className="tr-card tr-week-strip">
+          <View className="tr-ws-head">
+            <Text className="tr-ws-title">本周节律</Text>
+            <View className="tr-ws-legend">
+              <View className="tr-ws-lg"><View className="tr-ws-lg-dot is-str" /><Text className="tr-ws-lg-t">力量 {strCount}</Text></View>
+              <View className="tr-ws-lg"><View className="tr-ws-lg-dot is-car" /><Text className="tr-ws-lg-t">有氧 {carCount}</Text></View>
             </View>
           </View>
-          <View className="tr-sw-days">
+          <View className="tr-ws-days">
             {week.map((d, i) => {
               const hasStr = dots[d] === 'done';
               const hasCar = cardioDays.has(d);
               const isToday = d === today;
-              const isPastEmpty = d < today && !hasStr && !hasCar;
               const isSel = d === selectedDay;
-              const cls = hasStr && hasCar
+              const dotCls = hasStr && hasCar
                 ? 'is-both'
                 : hasStr
                   ? 'is-str'
@@ -461,49 +295,270 @@ export default function Training() {
                       : '';
               return (
                 <View
-                  className={`tr-sw-d${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}`}
                   key={d}
+                  className={`tr-ws-day${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}`}
                   onClick={() => {
                     setSelectedDay(d);
-                    track('training_day_tap', 'other', { date: d, isPastEmpty });
-                    if (isPastEmpty) openQuick(undefined, d);
+                    track('training_day_tap', 'other', { date: d, isPastEmpty: d < today && !hasStr && !hasCar });
                   }}
                 >
-                  <Text className="tr-sw-d-lbl">{WEEK_LABELS[i]}</Text>
-                  <View className={`tr-sw-dot ${cls}`}>
-                    {hasStr && <View className="tr-sw-core is-str" />}
-                    {hasCar && <View className="tr-sw-core is-car" />}
+                  <Text className="tr-ws-lbl">{WEEK_LABELS[i]}</Text>
+                  <View className={`tr-ws-dot ${dotCls}`}>
+                    {hasStr && <View className="tr-ws-core is-str" />}
+                    {hasCar && <View className="tr-ws-core is-car" />}
                   </View>
-                  {isPastEmpty && <Text className="tr-sw-miss">补</Text>}
                 </View>
               );
             })}
           </View>
-          {(() => {
-            const selActs = (sum?.weekActs ?? []).filter((a) => a.source !== 'wechat_run' && localDateOf(a.startedAt) === selectedDay);
-            return (
-              <View className="tr-sw-detail" onClick={() => navigate('/pages/exercise/index')}>
-                <Text className="tr-sw-detail-t">
-                  {selActs.length > 0
-                    ? `${fmtDay(selectedDay)}：${selActs.map((a) => `${a.type}${a.durationMin ? ` ${a.durationMin}分` : ''}`).join(' · ')}`
-                    : `${fmtDay(selectedDay)}暂无记录 · 点此去记或补卡`}
-                </Text>
-                <Text className="tr-sw-rec-go">明细 ›</Text>
-              </View>
-            );
-          })()}
-          <View className="tr-sw-rec" onClick={() => navigate('/pkg-exercise/muscles/index')}>
-            <Text className="tr-sw-rec-t">
-              {cumulative ? `肌群恢复与平衡 · ${cumulative}` : '肌群恢复与平衡 · 查看各部位状态'}
+          <View className="tr-ws-foot">
+            <Text className="tr-ws-summary">
+              {selActs.length > 0
+                ? `${WEEK_FULL[selIdx]} · ${selActs.map((a) => `${a.type}${a.durationMin ? ` ${a.durationMin}分` : ''}`).join(' · ')}`
+                : selHasStr
+                  ? `${WEEK_FULL[selIdx]} · 已完成力量训练`
+                  : `${WEEK_FULL[selIdx]} · 暂无运动记录`}
             </Text>
-            <Text className="tr-sw-rec-go">看恢复 ›</Text>
+            <Text
+              className={`tr-ws-act${!selHasAny && selectedDay > today ? ' is-muted' : ''}`}
+              onClick={() => {
+                if (selHasAny) {
+                  navigate('/pages/exercise/index');
+                  return;
+                }
+                if (selectedDay <= today) {
+                  track('cardio_quick_open', 'record', { from: 'sport_week' });
+                  openQuick(undefined, selectedDay);
+                }
+              }}
+            >
+              {selHasAny ? '明细 ›' : selectedDay <= today ? '+ 补记 ›' : '未到'}
+            </Text>
           </View>
         </View>
 
-        {/* 2×2 核心内页宫格 */}
+        {/* 3. 唯一视觉焦点：纯净瓷白精装今日主卡（顶部状态色带 + 唯一实心主按钮，彻底告别绿压绿） */}
+        {isNoPlan ? (
+          <View className="tr-card tr-focus-card is-starter">
+            <View className="tr-fc-accent" />
+            <View className="tr-fc-head">
+              <View className="tr-fc-copy">
+                <View className="tr-fc-eyebrow">
+                  <Image className="tr-fc-ico" src={dumbbellIcon} mode="aspectFit" />
+                  <Text className="tr-fc-kicker">力量与塑形</Text>
+                </View>
+                <Text className="tr-fc-title">今天想怎么练？</Text>
+                <Text className="tr-fc-desc">不建计划也能随时记几组，或 30 秒挑一套周课表</Text>
+              </View>
+            </View>
+            <View className="tr-st-btns">
+              <View
+                className="tr-st-btn is-primary"
+                onClick={() => {
+                  track('training_free_start', 'other');
+                  navigate('/pkg-exercise/workout/index?free=1');
+                }}
+              >
+                <Text className="tr-st-btn__t">开始自由训练 ›</Text>
+              </View>
+              <View
+                className="tr-st-btn is-ghost"
+                onClick={() => {
+                  track('sport_tab_plan_tpl', 'other');
+                  navigate('/pkg-exercise/plan-build/index?mode=tpl');
+                }}
+              >
+                <Text className="tr-st-btn__t">挑套计划模板</Text>
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View className={`tr-card tr-focus-card${isCardioPlanDay ? ' is-cardio' : digest.state === 'done' ? ' is-done' : digest.state === 'rest' || digest.state === 'off' ? ' is-rest' : ''}`}>
+            <View className="tr-fc-accent" />
+            <View className="tr-fc-head">
+              <View className="tr-fc-copy">
+                <View className="tr-fc-eyebrow">
+                  <View className="tr-fc-badge">
+                    <Text className="tr-fc-badge__t">
+                      {isCardioPlanDay
+                        ? '今日有氧'
+                        : digest.state === 'done' ? '已完成' : digest.state === 'rest' ? '休息日' : digest.state === 'off' ? '已请假' : '今日计划'}
+                    </Text>
+                  </View>
+                  <Text className="tr-fc-meta">
+                    {[
+                      digest.estMin > 0 ? `约 ${digest.estMin} 分钟` : '',
+                      !isCardioPlanDay && estKcal != null ? `约 ${estKcal} kcal` : ''
+                    ].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
+                <Text className="tr-fc-title">{digest.title || view.title}</Text>
+              </View>
+
+              <View className="tr-fc-cta" onClick={() => navigate(view.href)}>
+                <Text className="tr-fc-cta__t">{view.action} ›</Text>
+              </View>
+            </View>
+
+            {isCardioPlanDay ? (
+              <View className="tr-fc-chips">
+                <View className="tr-fc-chip">
+                  <Text className="tr-fc-chip__t">
+                    {digest.cardioKind === 'manual' ? '完成后手动记时长' : 'GPS 自动计距与配速'}
+                  </Text>
+                </View>
+              </View>
+            ) : items.length > 0 && (
+              <View className="tr-fc-chips">
+                {items.slice(0, 3).map((name, idx) => (
+                  <View key={`${name}-${idx}`} className="tr-fc-chip">
+                    <Text className="tr-fc-chip__n">{idx + 1}</Text>
+                    <Text className="tr-fc-chip__t">{name}</Text>
+                  </View>
+                ))}
+                {items.length > 3 && (
+                  <View className="tr-fc-chip is-more">
+                    <Text className="tr-fc-chip__t">共 {items.length} 个动作</Text>
+                  </View>
+                )}
+              </View>
+            )}
+
+            <View className="tr-fc-ops">
+              <View className="tr-fc-ops-l">
+                {digest.state === 'todo' && (
+                  <>
+                    <Text
+                      className="tr-fc-op"
+                      onClick={() => {
+                        track('training_tab_switch', 'other');
+                        navigate(`${TRAINING_PLAN_URL}?switch=1`);
+                      }}
+                    >
+                      换一套
+                    </Text>
+                    <Text
+                      className="tr-fc-op"
+                      onClick={() => {
+                        track('training_tab_off', 'other');
+                        navigate(`${TRAINING_PLAN_URL}?off=1`);
+                      }}
+                    >
+                      今天休息
+                    </Text>
+                  </>
+                )}
+              </View>
+              <Text
+                className="tr-fc-op is-brand"
+                onClick={() => {
+                  track('training_free_start', 'other');
+                  navigate('/pkg-exercise/workout/index?free=1');
+                }}
+              >
+                自由开练 ›
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {/* 4. 有氧与日常（双段切换台 + 柔和次级按钮，绝不抢主卡视觉） */}
+        <View className="tr-card tr-cardio">
+          <View className="tr-cd-head">
+            <View className="tr-cd-title-row">
+              <Image className="tr-cd-ico" src={cardioTab === 'live' ? runIcon : timerIcon} mode="aspectFit" />
+              <Text className="tr-cd-title">有氧与日常</Text>
+            </View>
+            <View className="tr-seg">
+              <Text
+                className={`tr-seg-item${cardioTab === 'live' ? ' is-on' : ''}`}
+                onClick={() => setCardioTab('live')}
+              >
+                实时追踪
+              </Text>
+              <Text
+                className={`tr-seg-item${cardioTab === 'quick' ? ' is-on' : ''}`}
+                onClick={() => setCardioTab('quick')}
+              >
+                快速记时长
+              </Text>
+            </View>
+          </View>
+
+          {cardioTab === 'live' ? (
+            <>
+              <View className="tr-gps-grid">
+                {OUTDOOR.map((k, i) => (
+                  <View
+                    key={k.kind}
+                    className={`tr-gps-item${i === kindIdx ? ' is-on' : ''}`}
+                    onClick={() => setKindIdx(i)}
+                  >
+                    <Text className="tr-gps-badge">{k.badge}</Text>
+                    <Text className="tr-gps-lbl">{k.label}</Text>
+                  </View>
+                ))}
+              </View>
+              <View className="tr-cd-bar">
+                <Text className="tr-cd-hint">{OUTDOOR[kindIdx].hint}</Text>
+                <View className="tr-cd-go" onClick={startLive}>
+                  <Text className="tr-cd-go__t">
+                    {liveDraft ? '重开 ›' : `开始${OUTDOOR[kindIdx].label} ›`}
+                  </Text>
+                </View>
+              </View>
+            </>
+          ) : (
+            <>
+              <View className="tr-quick-grid">
+                {QUICK_SPORTS.map((sp) => (
+                  <View
+                    key={sp.label}
+                    className={`tr-q-pill${sp.isMore ? ' is-more' : ''}`}
+                    onClick={() => {
+                      if (sp.isMore) {
+                        track('cardio_quick_open', 'record', { from: 'sport_more' });
+                        openQuick(undefined, undefined);
+                      } else {
+                        track('training_quick_sport_click', 'record', { type: sp.type });
+                        openQuick(sp.type, undefined);
+                      }
+                    }}
+                  >
+                    <Text className="tr-q-pill__t">{sp.label}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text className="tr-cd-hint">点选项目填时长，自动按体重估算消耗</Text>
+            </>
+          )}
+        </View>
+
+        {/* 5. 肌群恢复与解剖图入口卡 */}
+        <View
+          className="tr-card tr-muscle-strip"
+          onClick={() => navigate(isNoPlan ? '/pkg-exercise/muscle-explore/index' : '/pkg-exercise/muscles/index')}
+        >
+          <View className="tr-ms-icon">
+            <Image className="tr-ms-icon__img" src={dumbbellIcon} mode="aspectFit" />
+          </View>
+          <View className="tr-ms-copy">
+            <Text className="tr-ms-title">{isNoPlan ? '按肌肉找动作' : '肌群恢复与解剖图'}</Text>
+            <Text className="tr-ms-sub">
+              {isNoPlan
+                ? '点选正背面解剖部位，直达对应动作'
+                : (cumulative || '查看胸背腿肩各部位恢复度与推拉平衡')}
+            </Text>
+          </View>
+          <View className="tr-ms-pill">
+            <Text className="tr-ms-go">{isNoPlan ? '去点选 ›' : '看解剖 ›'}</Text>
+          </View>
+        </View>
+
+        {/* 6. 2×2 核心工具宫格 */}
         <View className="tr-hub-grid">
           {HUB_LINKS.map((l) => (
-            <View className="card tr-hub-cell" key={l.url} onClick={() => navigate(l.url)}>
+            <View className="tr-card tr-hub-cell" key={l.url} onClick={() => navigate(l.url)}>
               <View className={`tr-hub-icon is-${l.tone}`}>
                 <Image className="tr-hub-icon__img" src={l.icon} mode="aspectFit" />
               </View>

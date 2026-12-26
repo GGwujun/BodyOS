@@ -97,28 +97,14 @@ export default function BackupPage() {
 
   return (
     <Screen className="bk-page">
-      <View className="card bk-head">
-        <Text className="fs-h1">导出与备份</Text>
-        <Text className="fs-caption">
-          训练数据平时在「训练数据同步」里传到云端。这里给你一份能带走的文本:
-          复制到备忘录、发给自己,换手机或清缓存之后粘回来就能恢复。
-        </Text>
-      </View>
-
       {/* ---- 导出 ---- */}
       <View className="card bk-block">
-        <Text className="bk-title">导出</Text>
-        <Text className="fs-mini text-secondary bk-note">
-          文本里是计划、训练记录、力量基准、动作备注和器材清单。
-        </Text>
-        <Button className="btn btn--primary btn--block" onClick={doExport}>生成备份内容</Button>
-        {/* 本机什么都没有的时候,点了只会弹一句「没有数据」—— 那等于把用户堵在这页。
-            顺手给个能真的产生数据的出口(练一次),别让他再自己找路。 */}
+        <Text className="bk-title">导出本机备份</Text>
+        <Text className="fs-mini text-secondary bk-note">含计划、训练记录、力量基准、备注与器材</Text>
+        <Button className="btn btn--primary btn--block" onClick={doExport}>复制备份文本</Button>
         {!anything && (
           <>
-            <Text className="fs-mini text-secondary bk-note">
-              这台设备上还没有训练数据,暂时没什么可备份的。
-            </Text>
+            <Text className="fs-mini text-secondary bk-note">暂无训练数据可导出</Text>
             <Button
               className="btn btn--secondary btn--block"
               onClick={() => navigate('/pkg-exercise/workout/index')}

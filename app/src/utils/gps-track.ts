@@ -392,3 +392,53 @@ export function readLiveTracks(): LiveTrack[] {
     return [];
   }
 }
+
+export interface ColoredPolyline {
+  points: { latitude: number; longitude: number }[];
+  color: string;
+  width: number;
+}
+
+const COLOR_FAST = '#0E7A5D';
+const COLOR_AVG = '#2579CC';
+const COLOR_SLOW = '#D97706';
+
+/**
+ * 将历史轨迹按局部速度相对整趟中位速度拆成配速色带折线（快绿 / 均蓝 / 慢橙）。
+ * 相邻同色段合并，避免小程序 Map polyline 段数过多导致渲染掉帧。
+ */
+export function paceColorPolylines(pts: GeoPoint[], width = 4): ColoredPolyline[] {
+  if (pts.length < 2) return [];
+  const segSpeeds: number[] = [];
+  for (let i = 1; i < pts.length; i++) {
+    const dt = (pts[i].t - pts[i - 1].t) / 1000;
+    const d = haversineM(pts[i - 1], pts[i]);
+    segSpeeds.push(dt > 0 && d > 0 ? d / dt : 0);
+  }
+  const valid = segSpeeds.filter((v) => v > 0.4).sort((a, b) => a - b);
+  if (valid.length < 3) {
+    return [{
+      points: pts.map((p) => ({ latitude: p.lat, longitude: p.lng })),
+      color: COLOR_FAST,
+      width
+    }];
+  }
+  const med = valid[Math.floor(valid.length / 2)];
+  const fastTh = med * 1.12;
+  const slowTh = med * 0.85;
+
+  const out: ColoredPolyline[] = [];
+  for (let i = 1; i < pts.length; i++) {
+    const v = segSpeeds[i - 1];
+    const color = v >= fastTh ? COLOR_FAST : v <= slowTh ? COLOR_SLOW : COLOR_AVG;
+    const p0 = { latitude: pts[i - 1].lat, longitude: pts[i - 1].lng };
+    const p1 = { latitude: pts[i].lat, longitude: pts[i].lng };
+    const prev = out[out.length - 1];
+    if (prev && prev.color === color) {
+      prev.points.push(p1);
+    } else {
+      out.push({ points: [p0, p1], color, width });
+    }
+  }
+  return out;
+}

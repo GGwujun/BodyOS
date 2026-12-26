@@ -19,6 +19,7 @@
  * 一个不跟着动的数 —— 同一页上两套时间口径,是这一页最不该有的东西。
  */
 import Taro from '@tarojs/taro';
+import { parseDay } from './date';
 
 const KEY = 'bodyos.training.progress';
 
@@ -117,7 +118,7 @@ export function saveTrainingProgress(p: TrainingProgress): void {
 
 /** `days` 天前那天的日期(本地)。**只用来定窗口边界**,别拿它当「多久以前」的意思 */
 export function daysAgo(days: number, today: string): string {
-  const d = new Date(`${today}T00:00:00`);
+  const d = parseDay(today);
   d.setDate(d.getDate() - days);
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 }

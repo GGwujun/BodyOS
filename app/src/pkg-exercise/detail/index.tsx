@@ -46,7 +46,7 @@ const MODE_ZH: Record<LoadMode, string> = { pairs: '每边', single: '单栈', n
 const MODE_DESC: Record<LoadMode, string> = {
   pairs: '杠铃:总重扣掉杆重后,左右各挂一半',
   single: '单栈:片全挂在一处(地雷管、挂片器械、雪橇)',
-  none: '不显示配片行 —— 重量照常记,只是不算每边挂什么'
+  none: '仅记录重量，不显示配片'
 };
 
 export default function DetailTools({
@@ -108,7 +108,7 @@ export default function DetailTools({
         </View>
         <View className="exlib-ref-row">
           <Text className="exlib-ref-k">上次</Text>
-          <Text className="exlib-ref-sub">{lastLine ?? '还没有记录 —— 第一次练会从计划里的起始重量开始'}</Text>
+          <Text className="exlib-ref-sub">{lastLine ?? '暂无记录'}</Text>
         </View>
         <Text
           className="exlib-ref-more"
@@ -200,7 +200,7 @@ export default function DetailTools({
                     </Text>
                     {load.missing > 0.001 && (
                       <Text className="exlib-plate-warn">
-                        还差 {kg(load.missing)}kg —— 登记的片凑不出这个重量
+                        还差 {kg(load.missing)}kg，当前杠铃片凑不出该重量
                       </Text>
                     )}
                   </>

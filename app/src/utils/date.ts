@@ -20,9 +20,12 @@ export function todayStr(): string {
   return isoOf(new Date());
 }
 
-/** YYYY-MM-DD → 当地零点的 Date(别用 new Date('2026-10-01'),那是 UTC) */
+/** YYYY-MM-DD → 当地零点的 Date(用数值构造避开老版本 iOS/微信 SDK 对 ISO 字符串解析差异及 UTC 偏移) */
 export function parseDay(date: string): Date {
-  return new Date(`${date}T00:00:00`);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+  const d = new Date(`${date}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? new Date() : d;
 }
 
 /**

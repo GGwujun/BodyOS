@@ -112,7 +112,7 @@ export default function WaterQuickAdd({ onBusy, onSaved, date, dayName = '今天
     >
       {water != null
         ? (reached ? `${dayName}已达标` : `还差 ${fmt(remain)} ml`)
-        : failed ? `${dayName}水量没读到 —— 点这里重试` : `正在读${dayName}的饮水量…`}
+        : failed ? `加载失败，点击重试` : `正在加载…`}
     </Text>
     <Text className="water-label">记一杯</Text>
     <View className="water-chips">

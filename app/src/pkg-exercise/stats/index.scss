@@ -25,9 +25,8 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .st-legend { font-size: $fs-nano; color: $color-text-secondary; }
-  /* 卡片标题右侧的「全部 ›」—— 同一条 legend 位置,但它是能点的,给主色 */
-  .st-legend-link { color: $color-info; font-weight: $fw-medium; }
+  .st-legend { font-size: 11px; color: $color-text-secondary; }
+  .st-legend-link { color: $color-primary-dark; font-weight: $fw-bold; }
   .st-foot { line-height: 1.7; }
 
   /* 顶上四个数 —— 进来先给结论:练了多少次、这个月、连着几天、总共几天。
@@ -44,13 +43,14 @@
     & + .st-tile { border-left: 1px solid $color-divider; }
   }
   .st-tile-v {
-    font-size: $fs-h1;
+    font-size: 22px;
     font-weight: $fw-bold;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
     color: $color-text-primary;
     font-variant-numeric: tabular-nums;
 
-    /* 「连着几天」这一格用品牌色:它是四个数里唯一会掉的那个,也最该被看见 */
-    &--accent { color: $color-primary-dark; }
+    &--accent { color: $color-primary; }
   }
 
   /* 肌肉平衡 */
@@ -77,12 +77,13 @@
     &--high { background: $color-muscle-high; }
     &--none { background: $color-border; }
   }
-  .st-bal-rows { display: flex; flex-direction: column; gap: 7px; }
-  .st-bal-row { display: flex; align-items: center; gap: 8px; }
+  .st-bal-rows { display: flex; flex-direction: column; gap: 10px; }
+  .st-bal-row { display: flex; align-items: center; gap: 10px; }
   .st-bal-name {
-    width: 62px;
+    width: 56px;
     flex-shrink: 0;
-    font-size: $fs-small;
+    font-size: 13px;
+    font-weight: $fw-medium;
     color: $color-text-primary;
 
     &.is-on { color: $color-primary-dark; font-weight: $fw-bold; }
@@ -92,7 +93,7 @@
     min-width: 0;
     height: 8px;
     border-radius: $radius-pill;
-    background: $color-fill;
+    background: $color-bg-soft;
     overflow: hidden;
   }
   .st-bal-fill {
@@ -117,7 +118,8 @@
   .st-bal-more {
     display: block;
     text-align: center;
-    color: $color-info;
+    color: $color-primary-dark;
+    font-weight: $fw-bold;
     font-weight: $fw-medium;
     padding-top: 2px;
   }
@@ -211,7 +213,7 @@
   .st-ranges { display: flex; gap: 6px; }
   .st-chip {
     font-size: $fs-mini;
-    padding: 11px 16px;
+    padding: 6px 13px;
     border-radius: $radius-pill;
     background: $color-fill;
     color: $color-text-secondary;

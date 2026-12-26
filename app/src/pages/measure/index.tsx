@@ -256,8 +256,7 @@ export default function MeasurePage() {
                 </View>
               </View>
               <Text className="fs-mini text-secondary mc-foot">
-                腰臀比反映脂肪堆在腰腹还是臀腿。同样体重,腰细臀圆比腰粗臀平更省心 ——
-                所以腰围比体重值得盯。想降它,靠的是整体减脂,练腹肌练不掉肚子上那层。
+                腰臀比反映脂肪分布，持续跟踪腰围更有参考价值。
               </Text>
             </View>
           )}
@@ -396,7 +395,7 @@ export default function MeasurePage() {
               <Text className={`mc-mg-addbtn${newName.trim() ? '' : ' is-dim'}`} onClick={addSite}>添加</Text>
             </View>
             <Text className="fs-mini text-secondary mc-mg-foot">
-              自建部位跟着账号同步 —— 换台设备登录,名字和显隐都在。
+              自建部位自动随账号云端同步。
             </Text>
           </ScrollView>
         </View>
